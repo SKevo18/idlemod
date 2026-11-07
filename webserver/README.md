@@ -16,6 +16,13 @@ You can access it live at [https://idlemod.svit.ac](https://idlemod.svit.ac).
     - The webserver operates as a socket file. You can use `systemd` to manage it (see `idlemod.service` for example), or simply run `./start.sh` to start the Flask app.
 5. Place your original data files in `../data/` (see `../data/README.md` for more info);
 
+## Docker (production)
+
+`compose.yml` in the repository root runs the webserver with the CLI built in (`Dockerfile`). It reads the original
+data files from `/var/lib/idlemod/data`, writes packed files to `/var/lib/idlemod/cache` (both owned by `www-data`)
+and listens on `127.0.0.1:8081`. The front proxy serves `/cache/` from that directory and proxies everything else.
+Put `BOT_TOKEN_SECRET=<openssl rand -hex 32>` in `.env` next to `compose.yml`, then `docker compose up -d --build`.
+
 ### Caddy
 
 ```caddyfile
