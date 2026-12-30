@@ -1,0 +1,253 @@
+package launch
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"testing"
+
+	"github.com/SKevo18/idlemod/internal/archive"
+	"github.com/SKevo18/idlemod/internal/game"
+	"github.com/SKevo18/idlemod/internal/mod"
+)
+
+func writeFile(t *testing.T, path, content string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func loadMod(t *testing.T, id string, files map[string]string) mod.Mod {
+	t.Helper()
+	dir := filepath.Join(t.TempDir(), id)
+	for name, content := range files {
+		writeFile(t, filepath.Join(dir, name), content)
+	}
+	m, err := mod.Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return m
+}
+
+// installKart2 makes a small Moorhuhn Kart 2 in a folder.
+func installKart2(t *testing.T, dir string) game.Install {
+	t.Helper()
+	g, err := game.ByID("mhk_2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	install := game.Install{Game: g, Dir: dir}
+	files := map[string]archive.File{
+		"data/karts.txt": {Data: []byte("speed 1\r\nweight 1\r\n")},
+		"data/a.bmp":     {Data: bytes.Repeat([]byte("abcdefg"), 5000)},
+		"data/b.bmp":     {Data: bytes.Repeat([]byte("0123456789"), 9000)},
+	}
+	image, err := archive.Create(g.Format, files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, install.ExePath(), "")
+	if err := os.MkdirAll(filepath.Dir(install.DataPath()), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := image.WriteFile(install.DataPath()); err != nil {
+		t.Fatal(err)
+	}
+	return install
+}
+
+func testMods(t *testing.T) []mod.Mod {
+	return []mod.Mod{
+		loadMod(t, "fast", map[string]string{"mod.gopatch": "@ + data/karts.txt 1 0 true\nspeed 9"}),
+		loadMod(t, "faster", map[string]string{"mod.gopatch": "@ + data/karts.txt 1 0 true\nspeed 99"}),
+		loadMod(t, "look", map[string]string{
+			"source/data/a.bmp":        strings.Repeat("new", 4000),
+			"source/data/new/file.txt": "added",
+		}),
+	}
+}
+
+// served puts the archive together from the manifest, as the runtime does.
+func served(t *testing.T, p *Plan) []byte {
+	t.Helper()
+	manifest, err := os.ReadFile(p.Manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	base, err := os.ReadFile(p.Install.DataPath())
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(filepath.Join(p.Dir, dataName))
+	if err != nil {
+		t.Fatal(err)
+	}
+	header, pieces, _ := strings.Cut(string(manifest), "\n")
+	if header != `file data\mhk2-00.dat` {
+		t.Errorf("the manifest starts with %q", header)
+	}
+	var whole []byte
+	for line := range strings.Lines(pieces) {
+		var kind string
+		var offset, size int
+		if _, err := fmt.Sscan(line, &kind, &offset, &size); err != nil {
+			t.Fatalf("line %q: %v", line, err)
+		}
+		source := map[string][]byte{"base": base, "data": data}[kind]
+		whole = append(whole, source[offset:offset+size]...)
+	}
+	return whole
+}
+
+func TestPrepare(t *testing.T) {
+	install := installKart2(t, t.TempDir())
+	original, err := os.ReadFile(install.DataPath())
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, err := Prepare(install, testMods(t), filepath.Join(t.TempDir(), "plan"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := (mod.Conflict{File: "data/karts.txt", Mod: "faster", Over: "fast"}); len(plan.Conflicts) != 1 || plan.Conflicts[0] != want {
+		t.Errorf("conflicts %v; want %v", plan.Conflicts, want)
+	}
+
+	path := filepath.Join(t.TempDir(), "served.dat")
+	writeFile(t, path, string(served(t, plan)))
+	a, err := archive.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer a.Close()
+	for name, want := range map[string]string{
+		"data/karts.txt":    "speed 99\r\nweight 1\r\n",
+		"data/a.bmp":        strings.Repeat("new", 4000),
+		"data/b.bmp":        strings.Repeat("0123456789", 9000),
+		"data/new/file.txt": "added",
+	} {
+		if got, err := a.ReadFile(name); err != nil || string(got) != want {
+			t.Errorf("%s = %.30q, %v; want %.30q", name, got, err, want)
+		}
+	}
+	if now, err := os.ReadFile(install.DataPath()); err != nil || !bytes.Equal(now, original) {
+		t.Error("the archive of the game changed")
+	}
+}
+
+func TestPrepareWithoutFiles(t *testing.T) {
+	install := installKart2(t, t.TempDir())
+	script := loadMod(t, "script", map[string]string{"init.lua": ""})
+	plan, err := Prepare(install, []mod.Mod{script}, filepath.Join(t.TempDir(), "plan"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plan.Manifest != "" || len(plan.Scripts) != 1 || plan.Scripts[0] != script.Dir {
+		t.Errorf("plan %+v; want only the script", plan)
+	}
+}
+
+func TestProblems(t *testing.T) {
+	plan := &Plan{Dir: t.TempDir()}
+	if got := plan.Problems(); len(got) != 1 {
+		t.Errorf("problems without a log: %q; want one", got)
+	}
+	writeFile(t, filepath.Join(plan.Dir, logName), strings.Join([]string{
+		"12:00:00.000 idlemod runtime, C:\\error\\game.exe",
+		"12:00:00.001 error: mod a not loaded: no reason",
+		"12:00:00.002 mod loaded: b",
+	}, "\r\n"))
+	if got := plan.Problems(); len(got) != 1 || got[0] != "mod a not loaded: no reason" {
+		t.Errorf("problems %q", got)
+	}
+}
+
+func TestWindowsPaths(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("paths are Windows paths already")
+	}
+	h := &host{prefix: "/home/me/Bottles/Games"}
+	for file, want := range map[string]string{
+		"/home/me/Bottles/Games/drive_c/Games/Kart 2/a.exe": `C:\Games\Kart 2\a.exe`,
+		"/home/me/mods/turbo":                               `Z:\home\me\mods\turbo`,
+	} {
+		if got := h.path(file); got != want {
+			t.Errorf("path(%q) = %q; want %q", file, got, want)
+		}
+	}
+	if _, err := hostOf("/home/me/games/kart"); err == nil {
+		t.Error("a game outside of a prefix has a host")
+	}
+}
+
+// This test runs a Windows program with the runtime. It needs i686-w64-mingw32-gcc and, unless it runs on Windows, a
+// wine prefix or a CrossOver bottle in IDLEMOD_TEST_PREFIX.
+func TestRuntimeServesArchive(t *testing.T) {
+	parent := os.TempDir()
+	if runtime.GOOS != "windows" {
+		prefix := os.Getenv("IDLEMOD_TEST_PREFIX")
+		if prefix == "" {
+			t.Skip("IDLEMOD_TEST_PREFIX is not set")
+		}
+		parent = filepath.Join(prefix, "drive_c")
+	}
+	compiler, err := exec.LookPath("i686-w64-mingw32-gcc")
+	if err != nil {
+		t.Skip("no compiler for 32-bit Windows programs")
+	}
+	launcher, err := Extract(filepath.Join(t.TempDir(), "runtime"))
+	if errors.Is(err, ErrNoRuntime) {
+		t.Skip(err)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	temp, err := os.MkdirTemp(parent, "idlemod-test-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(temp) })
+	install := installKart2(t, filepath.Join(temp, "Schatzjäger Тест"))
+	writeFile(t, filepath.Join(install.Dir, "other.txt"), "plain")
+	if out, err := exec.Command(compiler, "-O1", "-static", "-o", install.ExePath(), "testdata/reader.c").CombinedOutput(); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+
+	plan, err := Prepare(install, testMods(t), filepath.Join(temp, "план"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd, err := plan.Command(launcher)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd.Dir = install.Dir
+	out, err := cmd.Output()
+	log, _ := os.ReadFile(filepath.Join(plan.Dir, logName))
+	if err != nil || !bytes.Contains(out, []byte("ok")) {
+		t.Fatalf("%v\noutput: %s\nlog: %s", err, out, log)
+	}
+	if problems := plan.Problems(); problems != nil {
+		t.Errorf("problems: %q", problems)
+	}
+	if !bytes.Contains(log, []byte(filepath.Base(install.Dir)+`\data\mhk2-00.dat, `)) {
+		t.Errorf("the log does not name the archive:\n%s", log)
+	}
+	want := served(t, plan)
+	for _, name := range []string{"stdio.out", "seek.out", "position.out"} {
+		if got, err := os.ReadFile(filepath.Join(install.Dir, name)); err != nil || !bytes.Equal(got, want) {
+			t.Errorf("%s has %d bytes that differ from the modified archive with %d bytes (%v)", name, len(got), len(want), err)
+		}
+	}
+}

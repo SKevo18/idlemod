@@ -1,0 +1,185 @@
+// Package launch starts games with mods.
+//
+// The game folder is never changed. A small Windows program starts the game and loads a DLL into it, which gives the
+// game modified archives and runs the scripts of the mods. On macOS and Linux both run in the game's own bottle.
+package launch
+
+import (
+	"bufio"
+	"bytes"
+	"crypto/sha256"
+	"embed"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+
+	"github.com/SKevo18/idlemod/internal/archive"
+	"github.com/SKevo18/idlemod/internal/game"
+	"github.com/SKevo18/idlemod/internal/mod"
+)
+
+//go:embed all:runtime
+var runtimeFiles embed.FS
+
+const (
+	launcherName = "idlemod-launch.exe"
+	manifestName = "files.txt"
+	dataName     = "data.bin"
+	logName      = "idlemod.log"
+)
+
+// ErrNoRuntime is returned by a build without the Windows programs.
+var ErrNoRuntime = errors.New("this build has no runtime, run runtime/build.sh and build again")
+
+// Extract writes the Windows programs into a folder and returns the path of the launcher.
+func Extract(dir string) (string, error) {
+	files, err := fs.Sub(runtimeFiles, "runtime")
+	if err != nil {
+		return "", err
+	}
+	if _, err := fs.Stat(files, launcherName); err != nil {
+		return "", ErrNoRuntime
+	}
+	err = fs.WalkDir(files, ".", func(name string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		target := filepath.Join(dir, filepath.FromSlash(name))
+		if d.IsDir() {
+			return os.MkdirAll(target, 0o755)
+		}
+		content, err := fs.ReadFile(files, name)
+		if err != nil {
+			return err
+		}
+		// Files of a game that is running cannot be replaced on Windows, and do not have to be.
+		if old, err := os.ReadFile(target); err == nil && bytes.Equal(old, content) {
+			return nil
+		}
+		return os.WriteFile(target, content, 0o755)
+	})
+	return filepath.Join(dir, launcherName), err
+}
+
+// SupportsScripts reports whether the runtime knows an exe. Scripts use fixed addresses, so they only work with the
+// exact versions that the runtime lists.
+func SupportsScripts(exe string) (bool, error) {
+	index, err := runtimeFiles.ReadFile("runtime/lua/games/index.lua")
+	if err != nil {
+		return false, ErrNoRuntime
+	}
+	content, err := os.ReadFile(exe)
+	if err != nil {
+		return false, err
+	}
+	return bytes.Contains(index, fmt.Appendf(nil, "%x", sha256.Sum256(content))), nil
+}
+
+// A Plan is what a game starts with.
+type Plan struct {
+	Install   game.Install
+	Dir       string // holds the manifest, the new data and the log
+	Manifest  string // empty when no mod changes files
+	Scripts   []string
+	Conflicts []mod.Conflict
+}
+
+// Prepare merges the mods and writes the files for the launch into a folder.
+func Prepare(install game.Install, mods []mod.Mod, dir string) (*Plan, error) {
+	if err := os.RemoveAll(dir); err != nil {
+		return nil, err
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return nil, err
+	}
+	plan := &Plan{Install: install, Dir: dir}
+	for _, m := range mods {
+		if m.Script {
+			plan.Scripts = append(plan.Scripts, m.Dir)
+		}
+	}
+
+	a, err := archive.Open(install.DataPath())
+	if err != nil {
+		return nil, err
+	}
+	defer a.Close()
+	changes, err := mod.Merge(a, mods)
+	if err != nil {
+		return nil, err
+	}
+	plan.Conflicts = changes.Conflicts
+	if len(changes.Files) == 0 {
+		return plan, nil
+	}
+	image, err := a.Replace(changes.Files)
+	if err != nil {
+		return nil, err
+	}
+	plan.Manifest = filepath.Join(dir, manifestName)
+	return plan, writeImage(image, install.Data, plan.Manifest, filepath.Join(dir, dataName))
+}
+
+// writeImage writes the new data into one file, and a manifest that says where each piece of the archive is.
+func writeImage(image *archive.Image, name, manifestPath, dataPath string) error {
+	data, err := os.Create(dataPath)
+	if err != nil {
+		return err
+	}
+	var manifest strings.Builder
+	fmt.Fprintf(&manifest, "file %s\n", strings.ReplaceAll(name, "/", `\`))
+	w := bufio.NewWriter(data)
+	var offset int64
+	for _, p := range image.Pieces {
+		if p.FromBase() {
+			fmt.Fprintf(&manifest, "base %d %d\n", p.Offset, p.Size)
+			continue
+		}
+		fmt.Fprintf(&manifest, "data %d %d\n", offset, p.Size)
+		one := archive.Image{Pieces: []archive.Piece{p}}
+		if _, err := one.WriteTo(w); err != nil {
+			return errors.Join(err, data.Close())
+		}
+		offset += p.Size
+	}
+	if err := errors.Join(w.Flush(), data.Close()); err != nil {
+		return err
+	}
+	return os.WriteFile(manifestPath, []byte(manifest.String()), 0o644)
+}
+
+// Command returns the command that starts the game and runs until the game ends.
+func (p *Plan) Command(launcher string) (*exec.Cmd, error) {
+	host, err := hostOf(p.Install.Dir)
+	if err != nil {
+		return nil, err
+	}
+	args := []string{host.path(launcher), "--log", host.path(filepath.Join(p.Dir, logName))}
+	if p.Manifest != "" {
+		args = append(args, "--files", host.path(p.Manifest))
+	}
+	args = append(args, host.path(p.Install.ExePath()))
+	for _, dir := range p.Scripts {
+		args = append(args, host.path(dir))
+	}
+	return host.command(args), nil
+}
+
+// Problems returns the errors that the runtime wrote into its log.
+func (p *Plan) Problems() []string {
+	log, err := os.ReadFile(filepath.Join(p.Dir, logName))
+	if err != nil {
+		return []string{"The game did not start with the runtime."}
+	}
+	var problems []string
+	for line := range strings.Lines(string(log)) {
+		if _, problem, ok := strings.Cut(strings.TrimSpace(line), " error"); ok {
+			problems = append(problems, strings.TrimLeft(problem, ": "))
+		}
+	}
+	return problems
+}
