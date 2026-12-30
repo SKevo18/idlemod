@@ -1,0 +1,143 @@
+name: Build
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  runtime:
+    name: Runtime for the games
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo apt-get update && sudo apt-get install -y gcc-mingw-w64-i686 gcc-multilib
+      - run: runtime/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runtime
+          path: internal/launch/runtime
+          if-no-files-found: error
+
+  test:
+    name: Tests on ${{ matrix.os }}
+    needs: runtime
+    strategy:
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - uses: actions/download-artifact@v5
+        with:
+          name: runtime
+          path: internal/launch/runtime
+      # The test for the runtime builds a small 32-bit program.
+      - uses: msys2/setup-msys2@v2
+        id: msys2
+        if: runner.os == 'Windows'
+        with:
+          msystem: MINGW32
+          install: mingw-w64-i686-gcc
+      - if: runner.os == 'Windows'
+        shell: bash
+        run: cygpath -w '${{ steps.msys2.outputs.msys2-location }}\mingw32\bin' >> "$GITHUB_PATH"
+      - if: runner.os == 'Linux'
+        run: test -z "$(gofmt -l app cmd internal)"
+      - run: go vet ./cmd/... ./internal/...
+      - run: go test -v ./cmd/... ./internal/...
+
+  app:
+    name: App for ${{ matrix.name }}
+    needs: runtime
+    strategy:
+      matrix:
+        include:
+          - { name: windows-amd64, os: windows-latest }
+          - { name: macos-arm64, os: macos-latest }
+          - { name: linux-amd64, os: ubuntu-24.04 }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/frontend/package-lock.json
+      - uses: actions/download-artifact@v5
+        with:
+          name: runtime
+          path: internal/launch/runtime
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev libwebkitgtk-6.0-dev
+      - run: go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
+      - run: wails3 task package
+        working-directory: app
+      - run: go vet ./app
+      - name: Pack
+        working-directory: app/bin
+        run: |
+          case "$RUNNER_OS" in
+            macOS) ditto -c -k --keepParent Idlemod.app "../../idlemod-${{ matrix.name }}.zip" ;;
+            Windows) 7z a "../../idlemod-${{ matrix.name }}.zip" idlemod.exe ;;
+            Linux) tar -czf "../../idlemod-${{ matrix.name }}.tar.gz" idlemod ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        with:
+          name: idlemod-${{ matrix.name }}
+          path: idlemod-${{ matrix.name }}.*
+          if-no-files-found: error
+
+  cli:
+    name: Command-line tool
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - name: Build
+        run: |
+          for target in windows/amd64 windows/arm64 linux/amd64 linux/arm64 darwin/amd64 darwin/arm64; do
+            os=${target%/*} arch=${target#*/}
+            name=idlemod-cli
+            [ "$os" = windows ] && name=$name.exe
+            CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags="-s -w" -o "$name" ./cmd/idlemod
+            tar -czf "idlemod-cli-$os-$arch.tar.gz" "$name" LICENSE README.md
+            rm "$name"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: idlemod-cli
+          path: idlemod-cli-*.tar.gz
+          if-no-files-found: error
+
+  release:
+    name: Add the files to the release
+    if: github.event_name == 'release'
+    needs: [test, app, cli]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: idlemod-*
+          merge-multiple: true
+      - run: gh release upload "${{ github.event.release.tag_name }}" idlemod-* --repo "${{ github.repository }}"
+        env:
+          GH_TOKEN: ${{ github.token }}
