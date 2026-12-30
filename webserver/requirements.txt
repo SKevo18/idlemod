@@ -1,4 +1,0 @@
-quart
-aiofiles
-hypercorn[uvloop]
-orjson

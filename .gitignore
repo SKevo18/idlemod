@@ -1,13 +1,19 @@
-/build/
-__pycache__/
-.venv/
-*.sock
 .DS_Store
+.venv/
+/build/
+/exes/
+/internal/launch/runtime/*
+!/internal/launch/runtime/.gitkeep
+/app/bin/
+/app/frontend/bindings/
+/app/frontend/dist/*
+!/app/frontend/dist/.gitkeep
+/app/frontend/node_modules/
+/app/build/darwin/icons.icns
+/app/build/windows/icon.ico
+/app/*.syso
 
 /data/*
 !/data/README.md
 /unpacked/*
 !/unpacked/*.sh
-
-**/merge/out.txt
-.env
