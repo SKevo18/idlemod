@@ -69,6 +69,7 @@ local menu = idlemod.menu
 local shield = menu.toggle("shield", "Nothing can hit you")
 menu.toggle("free_shop", "Everything is free", idlemod.patches{{0x4C47DC, "89 94 81 1C 08 00 00", "0F 1F 80 00 00 00 00"}})
 menu.number("speed", "Speed of your kart", {min = 1, max = 5, step = 0.5}, function(value) end)
+local walls = menu.mode("walls", "What the walls do", {"normal", "off", "bouncy"}, function(state) end)
 menu.choice("item", "Give yourself an item", {"rocket", "turbo"}, function(name, position) end)
 menu.action("win", "Win the race", function() end)
 
@@ -77,6 +78,6 @@ idlemod.on_frame(function()
 end)
 ```
 
-`menu.print(format, ...)` writes into the console. The console also has the commands `help`, `clear` and `lua`, which runs a line of Lua in the game: `lua idlemod.game.name`.
+A `mode` changes at once, and a `choice` only does something with Enter. `menu.print(format, ...)` writes into the console. The console also has the commands `help`, `clear` and `lua`, which runs a line of Lua in the game: `lua idlemod.game.name`.
 
 Every game has a mod with the ID `cheat_menu` that shows how this works.

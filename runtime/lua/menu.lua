@@ -84,16 +84,45 @@ function menu.number(name, description, range, handler)
     return add(entry)
 end
 
+-- The position of a name that the user typed, which can be only its beginning or its number.
+local function position_of(entry, names, word)
+    for i, name in ipairs(names) do
+        if name:lower():sub(1, #word) == word:lower() then return i end
+    end
+    if names[tonumber(word)] then return tonumber(word) end
+    menu.print("%s is one of: %s", entry.name, table.concat(names, ", "))
+end
+
+-- A switch with several states. The first one is the normal state. handler(state) runs after each change, and
+-- entry.state always has the state.
+function menu.mode(name, description, states, handler)
+    local entry = {name = name, description = description, handler = handler, state = states[1]}
+    local position = 1
+    function entry.set(new)
+        if new == position then return end
+        local old = position
+        position, entry.state = new, states[new]
+        if not run(entry, entry.state) then position, entry.state = old, states[old] end
+    end
+    function entry.command(word)
+        local new = position % #states + 1
+        if word then new = position_of(entry, states, word) end
+        if not new then return end
+        entry.set(new)
+        menu.print("%s is %s", name, entry.state)
+    end
+    function entry.change(by) entry.set((position - 1 + by) % #states + 1) end
+    function entry.show() return ("< %s >"):format(entry.state), position > 1 and COLOR.on end
+    return add(entry)
+end
+
 -- One of several names. handler(name, position) runs when the user presses Enter.
 function menu.choice(name, description, names, handler)
     local entry = {name = name, description = description, handler = handler, position = 1}
     function entry.command(word)
         if word then
-            local found = tonumber(word)
-            for i, n in ipairs(names) do
-                if n:lower():sub(1, #word) == word:lower() then found = i break end
-            end
-            if not names[found] then return menu.print("%s is one of: %s", name, table.concat(names, ", ")) end
+            local found = position_of(entry, names, word)
+            if not found then return end
             entry.position = found
         end
         if run(entry, names[entry.position], entry.position) then menu.print("%s %s", name, names[entry.position]) end
