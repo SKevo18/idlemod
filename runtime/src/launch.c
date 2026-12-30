@@ -61,7 +61,7 @@ int wmain(int argc, wchar_t **argv) {
     }
     SetEnvironmentVariableW(L"IDLEMOD_MODS", *mods ? mods : NULL);
 
-    STARTUPINFOW startup = {.cb = sizeof startup, .dwFlags = STARTF_USESHOWWINDOW, .wShowWindow = SW_SHOWNOACTIVATE};
+    STARTUPINFOW startup = {.cb = sizeof startup};
     PROCESS_INFORMATION child;
     if (!CreateProcessW(game, NULL, NULL, NULL, FALSE, CREATE_SUSPENDED, NULL, folder, &startup, &child))
         return fail("cannot start the game");
