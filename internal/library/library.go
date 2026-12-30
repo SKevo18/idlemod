@@ -1,0 +1,291 @@
+// Package library is the state behind the app, which is the games on this computer, their mods and what runs.
+package library
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+
+	"github.com/SKevo18/idlemod/internal/archive"
+	"github.com/SKevo18/idlemod/internal/game"
+	"github.com/SKevo18/idlemod/internal/launch"
+	"github.com/SKevo18/idlemod/internal/mod"
+)
+
+const (
+	settingsFile = "settings.json"
+	ownMods      = "mods"          // mods of the user
+	officialMods = "official-mods" // mods from the repository, replaced as a whole by an update
+	runtimeDir   = "runtime"
+	plansDir     = "plans"
+
+	scanLevels = 5
+)
+
+// ErrNoGame is returned for a folder without a supported game.
+var ErrNoGame = errors.New("there is no supported game in this folder")
+
+// settings are what stays between two starts of the app.
+type settings struct {
+	Folders []string            `json:"folders"` // folders that the user added
+	Mods    map[string][]string `json:"mods"`    // game folder to the IDs of its active mods, in order
+}
+
+// A Library holds the games and mods. Its methods can be called from several goroutines.
+type Library struct {
+	dir     string
+	changed func()
+
+	mu       sync.Mutex
+	settings settings
+	games    []*entry
+}
+
+// entry is a game with what is only known at run time.
+type entry struct {
+	game.Install
+	icon     string
+	scripts  bool // scripts work with this exe
+	running  bool
+	problems []string // of the last run
+}
+
+// Open loads the settings from a folder, which it creates if needed. It calls changed when a game ends.
+func Open(dir string, changed func()) (*Library, error) {
+	l := &Library{dir: dir, changed: changed, settings: settings{Mods: map[string][]string{}}}
+	if err := os.MkdirAll(filepath.Join(dir, ownMods), 0o755); err != nil {
+		return nil, err
+	}
+	data, err := os.ReadFile(filepath.Join(dir, settingsFile))
+	if errors.Is(err, fs.ErrNotExist) {
+		return l, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if err := json.Unmarshal(data, &l.settings); err != nil {
+		return nil, fmt.Errorf("%s: %w", settingsFile, err)
+	}
+	if l.settings.Mods == nil {
+		l.settings.Mods = map[string][]string{}
+	}
+	return l, nil
+}
+
+// save writes the settings. The caller holds the lock.
+func (l *Library) save() error {
+	data, err := json.MarshalIndent(l.settings, "", "  ")
+	if err != nil {
+		return err
+	}
+	path := filepath.Join(l.dir, settingsFile)
+	if err := os.WriteFile(path+".new", data, 0o644); err != nil {
+		return err
+	}
+	return os.Rename(path+".new", path)
+}
+
+// Scan searches the usual places and the folders of the user for games.
+func (l *Library) Scan() {
+	l.mu.Lock()
+	folders := slices.Clone(l.settings.Folders)
+	l.mu.Unlock()
+	l.addInstalls(game.Find(append(usualFolders(), folders...), scanLevels))
+}
+
+// AddFolder searches a folder for games and remembers it.
+func (l *Library) AddFolder(dir string) error {
+	installs := game.Find([]string{dir}, scanLevels)
+	if len(installs) == 0 {
+		return ErrNoGame
+	}
+	l.addInstalls(installs)
+
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if slices.Contains(l.settings.Folders, dir) {
+		return nil
+	}
+	l.settings.Folders = append(l.settings.Folders, dir)
+	return l.save()
+}
+
+func (l *Library) addInstalls(installs []game.Install) {
+	var entries []*entry
+	for _, i := range installs {
+		// Both are only decoration for the list, so a game without them is still useful.
+		icon, _ := game.Icon(i.ExePath())
+		scripts, _ := launch.SupportsScripts(i.ExePath())
+		entries = append(entries, &entry{Install: i, icon: icon, scripts: scripts})
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	for _, e := range entries {
+		if l.find(e.Dir) == nil {
+			l.games = append(l.games, e)
+		}
+	}
+	slices.SortFunc(l.games, func(a, b *entry) int {
+		order := func(e *entry) int {
+			return slices.IndexFunc(game.All, func(g game.Game) bool { return g.ID == e.ID })
+		}
+		if d := order(a) - order(b); d != 0 {
+			return d
+		}
+		return strings.Compare(a.Dir, b.Dir)
+	})
+}
+
+// find returns the game in a folder, or nil. The caller holds the lock.
+func (l *Library) find(dir string) *entry {
+	i := slices.IndexFunc(l.games, func(e *entry) bool { return e.Dir == dir })
+	if i < 0 {
+		return nil
+	}
+	return l.games[i]
+}
+
+// ModsFolder returns the folder for the user's own mods of a game.
+func (l *Library) ModsFolder(gameID string) (string, error) {
+	dir := filepath.Join(l.dir, ownMods, gameID)
+	return dir, os.MkdirAll(dir, 0o755)
+}
+
+// mods returns the mods of a game. The user's own mod counts when it has the ID of an official one.
+func (l *Library) mods(gameID string) ([]mod.Mod, error) {
+	mods, err := mod.List(filepath.Join(l.dir, ownMods, gameID))
+	if err != nil {
+		return nil, err
+	}
+	official, err := mod.List(filepath.Join(l.dir, officialMods, gameID))
+	if err != nil {
+		return nil, err
+	}
+	for _, m := range official {
+		if !slices.ContainsFunc(mods, func(own mod.Mod) bool { return own.ID == m.ID }) {
+			mods = append(mods, m)
+		}
+	}
+	return mods, nil
+}
+
+// modsByID returns mods of a game in the order of the IDs. Mods that do not exist are left out.
+func (l *Library) modsByID(gameID string, ids []string) ([]mod.Mod, error) {
+	all, err := l.mods(gameID)
+	if err != nil {
+		return nil, err
+	}
+	var mods []mod.Mod
+	for _, id := range ids {
+		if i := slices.IndexFunc(all, func(m mod.Mod) bool { return m.ID == id }); i >= 0 {
+			mods = append(mods, all[i])
+		}
+	}
+	return mods, nil
+}
+
+// SetMods sets the active mods of a game and their order.
+func (l *Library) SetMods(dir string, ids []string) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.find(dir) == nil {
+		return ErrNoGame
+	}
+	l.settings.Mods[dir] = slices.Clone(ids)
+	return l.save()
+}
+
+// Check merges mods for a game without starting it. It returns the changes that get lost, or the reason why the mods do
+// not fit the game.
+func (l *Library) Check(dir string, ids []string) ([]mod.Conflict, error) {
+	l.mu.Lock()
+	e := l.find(dir)
+	if e == nil {
+		l.mu.Unlock()
+		return nil, ErrNoGame
+	}
+	mods, err := l.modsByID(e.ID, ids)
+	l.mu.Unlock()
+	if err != nil || len(mods) == 0 {
+		return nil, err
+	}
+	a, err := archive.Open(e.DataPath())
+	if err != nil {
+		return nil, err
+	}
+	defer a.Close()
+	changes, err := mod.Merge(a, mods)
+	if err != nil {
+		return nil, err
+	}
+	return changes.Conflicts, nil
+}
+
+// ErrRunning is returned when a game that runs is started again.
+var ErrRunning = errors.New("the game is already running")
+
+// Play starts a game with its active mods. It returns when the game has started.
+func (l *Library) Play(dir string) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	e := l.find(dir)
+	if e == nil {
+		return ErrNoGame
+	}
+	if e.running {
+		return ErrRunning
+	}
+	mods, err := l.modsByID(e.ID, l.settings.Mods[dir])
+	if err != nil {
+		return err
+	}
+	if !e.scripts {
+		if i := slices.IndexFunc(mods, func(m mod.Mod) bool { return m.Script }); i >= 0 {
+			return fmt.Errorf("%s is a script, which this version of the game does not support", mods[i].Title)
+		}
+	}
+	launcher, err := launch.Extract(filepath.Join(l.dir, runtimeDir))
+	if err != nil {
+		return err
+	}
+	plan, err := launch.Prepare(e.Install, mods, filepath.Join(l.dir, plansDir, planName(dir)))
+	if err != nil {
+		return err
+	}
+	cmd, err := plan.Command(launcher)
+	if err != nil {
+		return err
+	}
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	e.running, e.problems = true, nil
+	go func() {
+		err := cmd.Wait()
+		problems := plan.Problems()
+		if err != nil {
+			problems = append(problems, fmt.Sprintf("The launcher failed: %v", err))
+		}
+		l.mu.Lock()
+		e.running, e.problems = false, problems
+		l.mu.Unlock()
+		l.changed()
+	}()
+	return nil
+}
+
+// planName turns a game folder into the name of a folder.
+func planName(dir string) string {
+	return strings.Map(func(r rune) rune {
+		if strings.ContainsRune(`/\: `, r) {
+			return '_'
+		}
+		return r
+	}, strings.Trim(dir, `/\`))
+}

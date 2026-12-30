@@ -1,0 +1,15 @@
+import download from "lucide-static/icons/download.svg?raw";
+import folderOpen from "lucide-static/icons/folder-open.svg?raw";
+import folderPlus from "lucide-static/icons/folder-plus.svg?raw";
+import grip from "lucide-static/icons/grip-vertical.svg?raw";
+import info from "lucide-static/icons/info.svg?raw";
+import loader from "lucide-static/icons/loader-circle.svg?raw";
+import play from "lucide-static/icons/play.svg?raw";
+import refresh from "lucide-static/icons/refresh-cw.svg?raw";
+import script from "lucide-static/icons/scroll-text.svg?raw";
+import warning from "lucide-static/icons/triangle-alert.svg?raw";
+import close from "lucide-static/icons/x.svg?raw";
+
+export const icons = {
+  close, download, folderOpen, folderPlus, grip, info, loader, play, refresh, script, warning,
+};

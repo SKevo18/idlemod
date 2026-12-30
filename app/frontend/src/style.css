@@ -1,0 +1,97 @@
+:root {
+  color-scheme: light dark;
+  --ground: light-dark(#f4eedd, #1d211b);
+  --raised: light-dark(#fffaee, #292f26);
+  --ink: light-dark(#26301f, #ece9dc);
+  --muted: light-dark(#5b6352, #a9ae9b);
+  --side: light-dark(#28452f, #141813);
+  --side-raised: light-dark(#3a5f43, #2b3328);
+  --side-ink: #eef2e2;
+  --side-muted: #b4c4ad;
+  --accent: #d5411f;
+  --accent-strong: #b93416;
+  --on: light-dark(#3c8a47, #57a862);
+  --off: light-dark(#b9b49f, #535a4d);
+  --warning: light-dark(#8a4b00, #ecb45c);
+  --gap: 8px;
+  --page: 28px;
+  font: 14px/1.45 system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--ground);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--on);
+  outline-offset: 2px;
+}
+
+h1,
+h2 {
+  font-family: "Lilita One", system-ui, sans-serif;
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+h1 {
+  font-size: 32px;
+}
+
+h2 {
+  font-size: 18px;
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: var(--muted);
+}
+
+.icon-button:hover:not(:disabled) {
+  background: var(--raised);
+  color: var(--ink);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 8px;
+  color: #fff;
+  background: var(--accent);
+}
+
+.button:hover:not(:disabled) {
+  background: var(--accent-strong);
+}
+
+.button:disabled {
+  opacity: 0.6;
+}

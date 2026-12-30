@@ -1,0 +1,50 @@
+version: "3"
+
+vars:
+  GOOS: "{{.GOOS | default OS}}"
+  ARCH: "{{.ARCH | default ARCH}}"
+  OUTPUT: 'bin/idlemod{{if eq .GOOS "windows"}}.exe{{end}}'
+  BUNDLE: bin/Idlemod.app
+  LDFLAGS: '-w -s{{if eq .GOOS "windows"}} -H windowsgui{{end}}'
+
+tasks:
+  frontend:
+    summary: Builds the frontend and its bindings to the Go code
+    cmds:
+      - npm --prefix frontend ci --no-fund --no-audit
+      - wails3 generate bindings -clean=true -ts -i
+      - npm --prefix frontend run check
+      - npm --prefix frontend run build
+
+  build:
+    summary: Builds the app into the folder bin
+    deps: [frontend]
+    cmds:
+      - wails3 generate icons -input build/appicon.png -macfilename build/darwin/icons.icns -windowsfilename build/windows/icon.ico
+      # Only builds for Windows use this file, because of its name.
+      - wails3 generate syso -arch {{.ARCH}} -icon build/windows/icon.ico -manifest build/windows/wails.exe.manifest -info build/windows/info.json -out wails_windows_{{.ARCH}}.syso
+      - go build -tags production -trimpath -buildvcs=false -ldflags="{{.LDFLAGS}}" -o {{.OUTPUT}}
+    env:
+      GOOS: "{{.GOOS}}"
+      GOARCH: "{{.ARCH}}"
+      CGO_ENABLED: '{{if eq .GOOS "windows"}}0{{else}}1{{end}}'
+      MACOSX_DEPLOYMENT_TARGET: "13.0"
+
+  package:
+    summary: Builds the app, on macOS as an app bundle
+    deps: [build]
+    cmds:
+      - cmd: |
+          rm -rf {{.BUNDLE}}
+          mkdir -p {{.BUNDLE}}/Contents/MacOS {{.BUNDLE}}/Contents/Resources
+          cp {{.OUTPUT}} {{.BUNDLE}}/Contents/MacOS/
+          cp build/darwin/icons.icns {{.BUNDLE}}/Contents/Resources/
+          cp build/darwin/Info.plist {{.BUNDLE}}/Contents/
+          codesign --force --deep --sign - {{.BUNDLE}}
+        platforms: [darwin]
+
+  run:
+    summary: Builds and runs the app
+    deps: [build]
+    cmds:
+      - "{{.OUTPUT}}"

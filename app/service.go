@@ -1,0 +1,91 @@
+package main
+
+import (
+	"context"
+
+	"github.com/SKevo18/idlemod/internal/library"
+	"github.com/SKevo18/idlemod/internal/mod"
+	"github.com/wailsapp/wails/v3/pkg/application"
+)
+
+// App has the functions that the frontend calls.
+type App struct {
+	app     *application.App
+	library *library.Library
+	err     error // why there is no library
+}
+
+// State is everything that the window shows.
+type State struct {
+	Games      []library.Game `json:"games"`
+	Downloaded bool           `json:"downloaded"` // the official mods are there
+}
+
+// State returns the current state.
+func (a *App) State() (State, error) {
+	if a.err != nil {
+		return State{}, a.err
+	}
+	games, err := a.library.Games()
+	return State{games, a.library.HasOfficialMods()}, err
+}
+
+// Scan searches the computer for games.
+func (a *App) Scan() (State, error) {
+	if a.err != nil {
+		return State{}, a.err
+	}
+	a.library.Scan()
+	return a.State()
+}
+
+// AddFolder lets the user choose a folder with games.
+func (a *App) AddFolder() (State, error) {
+	dir, err := a.app.Dialog.OpenFile().
+		SetTitle("Choose a folder with games").
+		CanChooseDirectories(true).
+		CanChooseFiles(false).
+		PromptForSingleSelection()
+	if err != nil {
+		return State{}, err
+	}
+	if dir != "" {
+		if err := a.library.AddFolder(dir); err != nil {
+			return State{}, err
+		}
+	}
+	return a.State()
+}
+
+// DownloadMods gets the official mods.
+func (a *App) DownloadMods(ctx context.Context) (State, error) {
+	if err := a.library.DownloadMods(ctx); err != nil {
+		return State{}, err
+	}
+	return a.State()
+}
+
+// SetMods sets the active mods of a game in their order.
+func (a *App) SetMods(dir string, ids []string) error { return a.library.SetMods(dir, ids) }
+
+// Check returns the changes that later mods replace. It fails if the mods do not fit the game.
+func (a *App) Check(dir string, ids []string) ([]mod.Conflict, error) {
+	return a.library.Check(dir, ids)
+}
+
+// Play starts a game with its active mods.
+func (a *App) Play(dir string) (State, error) {
+	if err := a.library.Play(dir); err != nil {
+		return State{}, err
+	}
+	return a.State()
+}
+
+// OpenModsFolder shows the folder for the user's own mods of a game.
+func (a *App) OpenModsFolder(gameID string) error {
+	dir, err := a.library.ModsFolder(gameID)
+	if err != nil {
+		return err
+	}
+	return a.app.Env.OpenFileManager(dir, false)
+}

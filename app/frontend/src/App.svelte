@@ -1,0 +1,130 @@
+<script lang="ts">
+  import { Events, System } from "@wailsio/runtime";
+  import { App as Backend, type State } from "../bindings/github.com/SKevo18/idlemod/app";
+  import GameView from "./GameView.svelte";
+  import Icon from "./Icon.svelte";
+  import Sidebar from "./Sidebar.svelte";
+
+  let current: State = $state({ games: [], downloaded: false });
+  let selected = $state("");
+  let error = $state("");
+  // What runs at the moment. Scanning is the first thing that happens.
+  let busy: "" | "scan" | "download" | "play" = $state("scan");
+
+  const games = $derived(current.games ?? []);
+  const game = $derived(games.find((g) => g.dir === selected) ?? games[0]);
+
+  async function run(name: typeof busy, action: () => Promise<State>) {
+    busy = name;
+    error = "";
+    try {
+      current = await action();
+    } catch (e) {
+      error = message(e);
+    } finally {
+      busy = "";
+    }
+  }
+
+  function message(e: unknown) {
+    const text = e instanceof Error ? e.message : String(e);
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  }
+
+  $effect(() => {
+    void run("scan", Backend.Scan);
+    return Events.On("changed", async () => {
+      current = await Backend.State();
+    });
+  });
+</script>
+
+<div class={["window", { mac: System.IsMac() }]}>
+  <Sidebar
+    {games}
+    selected={game?.dir}
+    scanning={busy === "scan"}
+    onselect={(dir) => (selected = dir)}
+    onadd={() => run("", Backend.AddFolder)}
+    onscan={() => run("scan", Backend.Scan)}
+  />
+  <main>
+    {#if game}
+      {#key game.dir}
+        <GameView
+          {game}
+          downloaded={current.downloaded}
+          {busy}
+          onplay={() => run("play", () => Backend.Play(game.dir))}
+          ondownload={() => run("download", Backend.DownloadMods)}
+          onerror={(e) => (error = message(e))}
+        />
+      {/key}
+    {:else if busy !== "scan" && !error}
+      <div class="empty">
+        <h1>No games found</h1>
+        <p>Choose the folder where a Moorhuhn game is installed.</p>
+        <button class="button" onclick={() => run("", Backend.AddFolder)}>
+          <Icon name="folderPlus" />Choose folder
+        </button>
+      </div>
+    {/if}
+  </main>
+  {#if error}
+    <div class="error" role="alert">
+      <Icon name="warning" />
+      <p>{error}</p>
+      <button aria-label="Close" onclick={() => (error = "")}><Icon name="close" /></button>
+    </div>
+  {/if}
+</div>
+
+<style>
+  .window {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    height: 100%;
+    --top: 20px;
+  }
+
+  /* The buttons of a macOS window are on top of the sidebar. */
+  .mac {
+    --top: 48px;
+  }
+
+  main {
+    min-height: 0;
+  }
+
+  .empty {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 16px;
+    height: 100%;
+    color: var(--muted);
+  }
+
+  .empty h1 {
+    color: var(--ink);
+  }
+
+  .error {
+    position: fixed;
+    inset: auto var(--page) 20px calc(240px + var(--page));
+    display: flex;
+    gap: 12px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    color: #fff;
+    background: #9c2710;
+    box-shadow: 0 6px 24px rgb(0 0 0 / 0.3);
+  }
+
+  .error p {
+    flex: 1;
+    overflow-wrap: anywhere;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+</style>
