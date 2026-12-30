@@ -13,6 +13,13 @@ mhk2.symbols = {
     start_race = {0x4122E0, "int (__thiscall *)(void *)", "6A FF 68 BF 6F 58 00"},
     -- vehicle, seconds; adds the forces of the engine, the wheels and the air for one step of the physics
     drive = {0x43F700, "void (__cdecl *)(mhk2_vehicle *, float)", "81 EC D0 00 00 00 53"},
+    -- physics, pairs of bodies that are close, how many, room for the contacts, how many fit; returns the contacts found
+    find_contacts = {0x4DC870, "unsigned (__cdecl *)(void *, void *, unsigned, mhk2_contact *, unsigned)",
+                     "83 EC 54 8B 4C 24 60"},
+    -- physics; writes down for each vehicle which meshes it touches
+    note_contacts = {0x43F2D0, "void *(__cdecl *)(void *)", "83 EC 40 53 57 8B 7C 24 4C"},
+    -- car; ends the siren, shield or turbo that is running
+    end_powerup = {0x42CEB0, "void (__thiscall *)(void *)", "56 8B F1 8B 86 74 02 00 00"},
 }
 
 mhk2.items = {
@@ -23,7 +30,25 @@ for name, id in pairs(mhk2.items) do mhk2.item_names[id] = name end
 
 ffi.cdef [[
 #pragma pack(push, 1)
-typedef struct { uint8_t _0[0x268]; float accel_factor; float speed_factor; } mhk2_vehicle;
+typedef struct {
+    uint8_t _0[0x268];
+    float accel_factor, speed_factor;
+    uint8_t _270[0x294 - 0x270];
+    uint32_t touched[10];          /* addresses of the meshes that the vehicle touches */
+    int32_t touched_count;
+} mhk2_vehicle;
+/* Two bodies that touch. A body of several meshes has the number of the mesh in part, any other 0xFFFF. */
+typedef struct {
+    uint8_t _0[0xB4];
+    uint32_t body_a; uint16_t part_a; uint8_t _BA[2];
+    uint32_t body_b; uint16_t part_b; uint8_t _C2[0xE0 - 0xC2];
+} mhk2_contact;
+typedef struct {
+    uint8_t _0[0x88];
+    uint32_t *borders, *borders_end;   /* meshes that set a kart back */
+    uint8_t _90[8];
+    uint32_t *gaps, *gaps_end;         /* meshes that let a kart fall */
+} mhk2_track;
 typedef struct {
     uint8_t _0[0x44];
     mhk2_vehicle *vehicle;
@@ -64,6 +89,7 @@ end
 mhk2.car_manager = pointer("mhk2_car_manager", 0x5E8520)
 mhk2.parameters = pointer("mhk2_parameters", 0x5E84EC)
 mhk2.settings = pointer("mhk2_settings", 0x5E8588)
+mhk2.track = pointer("mhk2_track", 0x5E8500)
 
 local program = pointer("void *", 0x5E851C)
 function mhk2.menu()
@@ -92,10 +118,13 @@ end
 mhk2.start_race = idlemod.func(mhk2.symbols.start_race)
 
 -- on_powerup(function(car, item) return other_item end): a kart uses its item
+-- mhk2.used_item is the item while the game starts its effect, and nil at any other time.
 local powerup = idlemod.event()
 mhk2.on_powerup = powerup.add
 idlemod.hook(mhk2.symbols.activate_powerup, function(original, car, item)
-    original(car, powerup.fire(ffi.cast("mhk2_car *", car), item))
+    mhk2.used_item = powerup.fire(ffi.cast("mhk2_car *", car), item)
+    original(car, mhk2.used_item)
+    mhk2.used_item = nil
 end)
 
 return mhk2
