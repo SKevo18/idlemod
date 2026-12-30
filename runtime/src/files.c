@@ -14,6 +14,7 @@ typedef struct {
 
 typedef struct {
     wchar_t path[MAX_PATH];
+    char name[MAX_PATH * 3]; // the path for the log
     HANDLE original;
     int64_t size;
     Piece *pieces;
@@ -69,19 +70,38 @@ static ServedFile *find_served(const wchar_t *path, DWORD access, DWORD disposit
     return NULL;
 }
 
-static HANDLE serve(ServedFile *file, HANDLE handle) {
+static void forget(OpenFileEntry *entry) {
+    entry->file = NULL;
+    open_count--;
+    LeaveCriticalSection(&lock);
+}
+
+// Remembers a new handle. The file is NULL for a handle of any other file.
+static HANDLE opened(ServedFile *file, HANDLE handle) {
     if (handle == INVALID_HANDLE_VALUE) return handle;
     DWORD error = GetLastError();
-    EnterCriticalSection(&lock);
-    OpenFileEntry *entry = NULL;
-    for (int i = 0; i < MAX_OPEN && !entry; i++)
-        if (!open_files[i].file) entry = &open_files[i];
-    if (entry) {
-        *entry = (OpenFileEntry){handle, file, 0};
-        open_count++;
+    OpenFileEntry *old = find_open(handle);
+    if (old && old->file == file) {
+        // CreateFileA can call CreateFileW, and then both hooks see the new handle.
+        old->position = 0;
+        LeaveCriticalSection(&lock);
+        file = NULL;
+    } else if (old) {
+        // The game closed the old handle in a way that no hook sees.
+        forget(old);
     }
-    LeaveCriticalSection(&lock);
-    log_line(entry ? "the game opened %ls" : "too many open files, %ls is not modified", file->path);
+    if (file) {
+        EnterCriticalSection(&lock);
+        OpenFileEntry *entry = NULL;
+        for (int i = 0; i < MAX_OPEN && !entry; i++)
+            if (!open_files[i].file) entry = &open_files[i];
+        if (entry) {
+            *entry = (OpenFileEntry){handle, file, 0};
+            open_count++;
+        }
+        LeaveCriticalSection(&lock);
+        log_line(entry ? "the game opened %s" : "error: too many open files, %s is not modified", file->name);
+    }
     SetLastError(error);
     return handle;
 }
@@ -89,8 +109,7 @@ static HANDLE serve(ServedFile *file, HANDLE handle) {
 static HANDLE WINAPI hook_CreateFileW(LPCWSTR path, DWORD access, DWORD share, LPSECURITY_ATTRIBUTES security,
                                       DWORD disposition, DWORD flags, HANDLE template) {
     HANDLE handle = real_CreateFileW(path, access, share, security, disposition, flags, template);
-    ServedFile *file = path ? find_served(path, access, disposition) : NULL;
-    return file ? serve(file, handle) : handle;
+    return opened(path ? find_served(path, access, disposition) : NULL, handle);
 }
 
 static HANDLE WINAPI hook_CreateFileA(LPCSTR path, DWORD access, DWORD share, LPSECURITY_ATTRIBUTES security,
@@ -99,18 +118,12 @@ static HANDLE WINAPI hook_CreateFileA(LPCSTR path, DWORD access, DWORD share, LP
     ServedFile *file = NULL;
     if (path && MultiByteToWideChar(CP_ACP, 0, path, -1, wide, MAX_PATH))
         file = find_served(wide, access, disposition);
-    // CreateFileW may also pass through its own hook here, so a served file goes to the original directly.
-    if (file) return serve(file, real_CreateFileW(wide, access, share, security, disposition, flags, template));
-    return real_CreateFileA(path, access, share, security, disposition, flags, template);
+    return opened(file, real_CreateFileA(path, access, share, security, disposition, flags, template));
 }
 
 static BOOL WINAPI hook_CloseHandle(HANDLE handle) {
     OpenFileEntry *entry = find_open(handle);
-    if (entry) {
-        entry->file = NULL;
-        open_count--;
-        LeaveCriticalSection(&lock);
-    }
+    if (entry) forget(entry);
     return real_CloseHandle(handle);
 }
 
@@ -238,8 +251,10 @@ static BOOL WINAPI hook_GetFileInformationByHandle(HANDLE handle, LPBY_HANDLE_FI
 }
 
 static void warn_mapping(HANDLE handle) {
+    static LONG warned;
     int64_t size;
-    if (served_size(handle, &size)) log_line("error: the game maps its archive into memory, mods with files do not work");
+    if (served_size(handle, &size) && !InterlockedExchange(&warned, 1))
+        log_line("error: the game maps its archive into memory, mods with files do not work");
 }
 
 static HANDLE WINAPI hook_CreateFileMappingA(HANDLE handle, LPSECURITY_ATTRIBUTES security, DWORD protect, DWORD high,
@@ -264,8 +279,9 @@ static BOOL add_file(const wchar_t *folder, const wchar_t *name) {
     ServedFile *file = &files[file_count++];
     wcscpy_s(file->path, MAX_PATH, folder);
     wcscat_s(file->path, MAX_PATH, name);
+    to_utf8(file->path, file->name, sizeof file->name);
     file->original = open_source(file->path);
-    if (file->original == INVALID_HANDLE_VALUE) log_line("error: cannot open %ls (error %lu)", file->path, GetLastError());
+    if (file->original == INVALID_HANDLE_VALUE) log_line("error: cannot open %s (error %lu)", file->name, GetLastError());
     return file->original != INVALID_HANDLE_VALUE;
 }
 
@@ -308,7 +324,7 @@ BOOL files_start(const wchar_t *manifest_path, const wchar_t *game_folder) {
     const wchar_t *slash = wcsrchr(manifest_path, L'\\');
     FILE *manifest = _wfopen(manifest_path, L"rb");
     if (!manifest || !slash || slash - manifest_path > MAX_PATH - 16) {
-        log_line("error: cannot open the manifest %ls", manifest_path);
+        log_line("error: cannot open the manifest");
         if (manifest) fclose(manifest);
         return FALSE;
     }
@@ -329,8 +345,12 @@ BOOL files_start(const wchar_t *manifest_path, const wchar_t *game_folder) {
         HOOK(GetFileSize), HOOK(GetFileSizeEx), HOOK(GetFileInformationByHandle), HOOK(CreateFileMappingA),
         HOOK(CreateFileMappingW), HOOK(CloseHandle),
     };
+    // The functions of kernel32 only jump to kernelbase, and the C library of Windows calls kernelbase directly.
+    HMODULE kernel32 = GetModuleHandleW(L"kernel32.dll"), kernelbase = GetModuleHandleW(L"kernelbase.dll");
     for (size_t i = 0; i < sizeof hooks / sizeof *hooks; i++) {
-        MH_STATUS status = MH_CreateHookApi(L"kernel32", hooks[i].name, hooks[i].hook, hooks[i].real);
+        FARPROC target = kernelbase ? GetProcAddress(kernelbase, hooks[i].name) : NULL;
+        if (!target) target = GetProcAddress(kernel32, hooks[i].name);
+        MH_STATUS status = MH_CreateHook((void *)target, hooks[i].hook, hooks[i].real);
         if (status != MH_OK) {
             log_line("error: cannot hook %s: %s", hooks[i].name, MH_StatusToString(status));
             return FALSE;
@@ -338,6 +358,6 @@ BOOL files_start(const wchar_t *manifest_path, const wchar_t *game_folder) {
     }
     if (MH_EnableHook(MH_ALL_HOOKS) != MH_OK) return FALSE;
     for (int i = 0; i < file_count; i++)
-        log_line("serving %ls, %lld bytes in %d pieces", files[i].path, files[i].size, files[i].count);
+        log_line("serving %s, %lld bytes in %d pieces", files[i].name, files[i].size, files[i].count);
     return TRUE;
 }

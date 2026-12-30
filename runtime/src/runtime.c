@@ -1,4 +1,4 @@
-#include <locale.h>
+#include <errno.h>
 #include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -17,7 +17,21 @@ static DWORD main_thread;
 static uint8_t *entry_point;
 static uint8_t entry_bytes[5];
 static wchar_t runtime_dir[MAX_PATH];
-static UINT code_page; // of narrow strings
+
+void to_utf8(const wchar_t *text, char *out, int size) {
+    if (!WideCharToMultiByte(CP_UTF8, 0, text, -1, out, size, NULL, NULL)) *out = 0;
+}
+
+// Lua uses this function instead of fopen, whose names cannot have every character. See build.sh.
+FILE *idlemod_fopen(const char *name, const char *mode) {
+    wchar_t wide_name[MAX_PATH], wide_mode[16];
+    if (!MultiByteToWideChar(CP_UTF8, 0, name, -1, wide_name, MAX_PATH) ||
+        !MultiByteToWideChar(CP_UTF8, 0, mode, -1, wide_mode, 16)) {
+        errno = EINVAL;
+        return NULL;
+    }
+    return _wfopen(wide_name, wide_mode);
+}
 
 void log_line(const char *format, ...) {
     if (!log_file) return;
@@ -168,8 +182,8 @@ static void start_lua(const wchar_t *mods, const char *hash) {
     static const luaL_Reg functions[] = {
         {"log", l_log}, {"hook", l_hook}, {"unhook", l_unhook}, {"write", l_write}, {NULL, NULL}};
     static char lua_dir[MAX_PATH * 3], lua_mods[32768 * 3];
-    WideCharToMultiByte(code_page, 0, runtime_dir, -1, lua_dir, sizeof lua_dir, NULL, NULL);
-    WideCharToMultiByte(code_page, 0, mods, -1, lua_mods, sizeof lua_mods, NULL, NULL);
+    to_utf8(runtime_dir, lua_dir, sizeof lua_dir);
+    to_utf8(mods, lua_mods, sizeof lua_mods);
 
     lua_State *L = luaL_newstate();
     if (!L) {
@@ -202,8 +216,6 @@ static void start(void) {
 
     write_code(entry_point, entry_bytes, sizeof entry_bytes);
     main_thread = GetCurrentThreadId();
-    // With this locale, the log can hold any path, and fopen takes UTF-8 names. Lua opens files with fopen.
-    code_page = setlocale(LC_CTYPE, ".UTF8") ? CP_UTF8 : CP_ACP;
 
     GetModuleFileNameW(NULL, exe, MAX_PATH);
     wcscpy_s(folder, MAX_PATH, exe);
@@ -211,7 +223,9 @@ static void start(void) {
     if (!GetEnvironmentVariableW(L"IDLEMOD_LOG", log_path, MAX_PATH))
         _snwprintf_s(log_path, MAX_PATH + 16, _TRUNCATE, L"%lsidlemod.log", folder);
     log_file = _wfopen(log_path, L"w");
-    log_line("idlemod runtime, %ls", exe);
+    static char exe_name[MAX_PATH * 3];
+    to_utf8(exe, exe_name, sizeof exe_name);
+    log_line("idlemod runtime, %s", exe_name);
     AddVectoredExceptionHandler(1, log_crash);
 
     if (MH_Initialize() != MH_OK) {

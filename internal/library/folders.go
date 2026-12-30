@@ -18,7 +18,7 @@ func scanLevels() int {
 func usualFolders() []string {
 	if runtime.GOOS == "windows" {
 		var folders []string
-		for _, variable := range []string{"ProgramFiles", "ProgramFiles(x86)", "ProgramW6432"} {
+		for _, variable := range []string{"ProgramFiles", "ProgramFiles(x86)"} {
 			if dir := os.Getenv(variable); dir != "" {
 				folders = append(folders, dir, filepath.Join(dir, `Steam\steamapps\common`))
 			}

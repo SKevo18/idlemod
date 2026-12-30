@@ -34,7 +34,7 @@ else
 fi
 if [ ! -f "$DEPS/luajit/src/libluajit.a" ]; then
     make -C "$DEPS/luajit/src" -j1 libluajit.a \
-        HOST_SYS="$(uname -s)" HOST_CC="$HOST_CC" CROSS="$CROSS" CC=gcc TARGET_SYS=Windows BUILDMODE=static \
+        TARGET_CFLAGS=-Dfopen=idlemod_fopen HOST_SYS="$(uname -s)" HOST_CC="$HOST_CC" CROSS="$CROSS" CC=gcc TARGET_SYS=Windows BUILDMODE=static \
         MINILUA_T="host/minilua$EXE" MINILUA_X="$RUN host/minilua$EXE" \
         BUILDVM_T="host/buildvm$EXE" BUILDVM_X="$RUN host/buildvm$EXE"
 fi

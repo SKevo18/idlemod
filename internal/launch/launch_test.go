@@ -205,19 +205,18 @@ func TestRuntimeServesArchive(t *testing.T) {
 	if err != nil {
 		t.Skip("no compiler for 32-bit Windows programs")
 	}
-	launcher, err := Extract(filepath.Join(t.TempDir(), "runtime"))
+	temp, err := os.MkdirTemp(parent, "idlemod-test-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(temp) })
+	launcher, err := Extract(filepath.Join(temp, "Програма"))
 	if errors.Is(err, ErrNoRuntime) {
 		t.Skip(err)
 	}
 	if err != nil {
 		t.Fatal(err)
 	}
-
-	temp, err := os.MkdirTemp(parent, "idlemod-test-")
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { os.RemoveAll(temp) })
 	install := installKart2(t, filepath.Join(temp, "Schatzjäger Тест"))
 	writeFile(t, filepath.Join(install.Dir, "other.txt"), "plain")
 	// The linker cannot write to a folder with such a name.
@@ -229,7 +228,8 @@ func TestRuntimeServesArchive(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	plan, err := Prepare(install, testMods(t), filepath.Join(temp, "план"))
+	script := loadMod(t, "script", map[string]string{"init.lua": ""})
+	plan, err := Prepare(install, append(testMods(t), script), filepath.Join(temp, "план"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -243,8 +243,9 @@ func TestRuntimeServesArchive(t *testing.T) {
 	if err != nil || !bytes.Contains(out, []byte("ok")) {
 		t.Fatalf("%v\noutput: %s\nlog: %s", err, out, log)
 	}
-	if problems := plan.Problems(); problems != nil {
-		t.Errorf("problems: %q", problems)
+	// Lua starts, and refuses to run a script in this program, which it does not know.
+	if problems := plan.Problems(); len(problems) != 1 || !strings.HasPrefix(problems[0], "no scripts for this exe") {
+		t.Errorf("problems: %q; want only the unknown exe", problems)
 	}
 	if !bytes.Contains(log, []byte(filepath.Base(install.Dir)+`\data\mhk2-00.dat, `)) {
 		t.Errorf("the log does not name the archive:\n%s", log)

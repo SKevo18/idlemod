@@ -2,6 +2,9 @@
 
 #include <windows.h>
 
+// Writes an empty text if the buffer is too small.
+void to_utf8(const wchar_t *text, char *out, int size);
+
 void log_line(const char *format, ...) __attribute__((format(gnu_printf, 1, 2)));
 
 // Serves modified archives to the game. The game opens its own archive as always, and reads give it the pieces that
