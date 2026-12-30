@@ -6,6 +6,7 @@ import (
 	"io"
 	"maps"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 )
@@ -42,6 +43,17 @@ func (im *Image) add(pieces ...Piece) {
 			im.Pieces = append(im.Pieces, p)
 		}
 	}
+}
+
+// ImageOf returns an image that is only a file.
+func ImageOf(f File) (*Image, error) {
+	piece, err := f.piece()
+	if err != nil {
+		return nil, err
+	}
+	im := &Image{}
+	im.add(piece)
+	return im, nil
 }
 
 // Size returns the size of the archive in bytes.
@@ -102,33 +114,61 @@ func (im *Image) WriteFile(path string) (err error) {
 	return err
 }
 
+// A Part is one of the files that an archive consists of. Most archives are a single file.
+type Part struct {
+	*Image
+	Ext string // the extension if it is not the one of the archive
+}
+
+// Path returns the path of the part for the path of the archive.
+func (p Part) Path(archive string) string {
+	if p.Ext == "" {
+		return archive
+	}
+	return withExt(archive, p.Ext)
+}
+
+func withExt(path, ext string) string { return strings.TrimSuffix(path, filepath.Ext(path)) + ext }
+
 // Replace returns the archive with the given files replaced or added. The names are paths with forward slashes.
-func (a *Archive) Replace(files map[string]File) (*Image, error) {
-	im, err := layouts[a.Format].build(a, sortedChanges(files))
+func (a *Archive) Replace(files map[string]File) ([]Part, error) {
+	parts, err := layouts[a.Format].build(a, sortedChanges(files))
 	if err != nil {
 		return nil, err
 	}
-	return checked(im)
+	return checked(parts)
 }
 
 // Create returns a new archive with the given files.
-func Create(format Format, files map[string]File) (*Image, error) {
+func Create(format Format, files map[string]File) ([]Part, error) {
 	l, ok := layouts[format]
 	if !ok {
 		return nil, fmt.Errorf("unknown archive format %q", format)
 	}
-	im, err := l.build(nil, sortedChanges(files))
+	parts, err := l.build(nil, sortedChanges(files))
 	if err != nil {
 		return nil, err
 	}
-	return checked(im)
+	return checked(parts)
 }
 
-func checked(im *Image) (*Image, error) {
-	if size := im.Size(); size > maxSize {
-		return nil, fmt.Errorf("the archive would have %d bytes, more than its format allows", size)
+func checked(parts []Part) ([]Part, error) {
+	for _, p := range parts {
+		if size := p.Size(); size > maxSize {
+			return nil, fmt.Errorf("the archive would have %d bytes, more than its format allows", size)
+		}
 	}
-	return im, nil
+	return parts, nil
+}
+
+// WriteParts writes all parts of an archive.
+func WriteParts(parts []Part, archive string) error {
+	for _, p := range parts {
+		if err := p.WriteFile(p.Path(archive)); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // sortedChanges makes the result independent of the order of the map.

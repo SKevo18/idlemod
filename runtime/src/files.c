@@ -27,10 +27,10 @@ typedef struct {
     int64_t position;
 } OpenFileEntry;
 
-#define MAX_FILES 16
-#define MAX_OPEN 64
+#define MAX_OPEN 256
+#define FILL_SIZE (16 << 20) // of a mapping at once, a multiple of the 64 KB that views start at
 
-static ServedFile files[MAX_FILES];
+static ServedFile *files; // does not move after the start
 static int file_count;
 static HANDLE data_file;
 
@@ -49,6 +49,12 @@ static BOOL(WINAPI *real_GetFileInformationByHandle)(HANDLE, LPBY_HANDLE_FILE_IN
 static HANDLE(WINAPI *real_CreateFileMappingA)(HANDLE, LPSECURITY_ATTRIBUTES, DWORD, DWORD, DWORD, LPCSTR);
 static HANDLE(WINAPI *real_CreateFileMappingW)(HANDLE, LPSECURITY_ATTRIBUTES, DWORD, DWORD, DWORD, LPCWSTR);
 static BOOL(WINAPI *real_CloseHandle)(HANDLE);
+static HANDLE(WINAPI *real_FindFirstFileA)(LPCSTR, LPWIN32_FIND_DATAA);
+static HANDLE(WINAPI *real_FindFirstFileW)(LPCWSTR, LPWIN32_FIND_DATAW);
+static HANDLE(WINAPI *real_FindFirstFileExA)(LPCSTR, FINDEX_INFO_LEVELS, LPVOID, FINDEX_SEARCH_OPS, LPVOID, DWORD);
+static HANDLE(WINAPI *real_FindFirstFileExW)(LPCWSTR, FINDEX_INFO_LEVELS, LPVOID, FINDEX_SEARCH_OPS, LPVOID, DWORD);
+static BOOL(WINAPI *real_GetFileAttributesExA)(LPCSTR, GET_FILEEX_INFO_LEVELS, LPVOID);
+static BOOL(WINAPI *real_GetFileAttributesExW)(LPCWSTR, GET_FILEEX_INFO_LEVELS, LPVOID);
 
 // Returns the entry of a handle and keeps the lock, or returns NULL without the lock.
 static OpenFileEntry *find_open(HANDLE handle) {
@@ -60,14 +66,23 @@ static OpenFileEntry *find_open(HANDLE handle) {
     return NULL;
 }
 
-static ServedFile *find_served(const wchar_t *path, DWORD access, DWORD disposition) {
+static ServedFile *find_served(const wchar_t *path) {
     wchar_t full[MAX_PATH];
-    if ((access & GENERIC_WRITE) || (disposition != OPEN_EXISTING && disposition != OPEN_ALWAYS)) return NULL;
+    if (!path) return NULL;
     DWORD length = GetFullPathNameW(path, MAX_PATH, full, NULL);
     if (!length || length >= MAX_PATH) return NULL;
     for (int i = 0; i < file_count; i++)
         if (!_wcsicmp(files[i].path, full)) return &files[i];
     return NULL;
+}
+
+static ServedFile *find_served_a(const char *path) {
+    wchar_t wide[MAX_PATH];
+    return path && MultiByteToWideChar(CP_ACP, 0, path, -1, wide, MAX_PATH) ? find_served(wide) : NULL;
+}
+
+static BOOL only_reads(DWORD access, DWORD disposition) {
+    return !(access & GENERIC_WRITE) && (disposition == OPEN_EXISTING || disposition == OPEN_ALWAYS);
 }
 
 static void forget(OpenFileEntry *entry) {
@@ -108,16 +123,13 @@ static HANDLE opened(ServedFile *file, HANDLE handle) {
 
 static HANDLE WINAPI hook_CreateFileW(LPCWSTR path, DWORD access, DWORD share, LPSECURITY_ATTRIBUTES security,
                                       DWORD disposition, DWORD flags, HANDLE template) {
-    HANDLE handle = real_CreateFileW(path, access, share, security, disposition, flags, template);
-    return opened(path ? find_served(path, access, disposition) : NULL, handle);
+    ServedFile *file = only_reads(access, disposition) ? find_served(path) : NULL;
+    return opened(file, real_CreateFileW(path, access, share, security, disposition, flags, template));
 }
 
 static HANDLE WINAPI hook_CreateFileA(LPCSTR path, DWORD access, DWORD share, LPSECURITY_ATTRIBUTES security,
                                       DWORD disposition, DWORD flags, HANDLE template) {
-    wchar_t wide[MAX_PATH];
-    ServedFile *file = NULL;
-    if (path && MultiByteToWideChar(CP_ACP, 0, path, -1, wide, MAX_PATH))
-        file = find_served(wide, access, disposition);
+    ServedFile *file = only_reads(access, disposition) ? find_served_a(path) : NULL;
     return opened(file, real_CreateFileA(path, access, share, security, disposition, flags, template));
 }
 
@@ -174,7 +186,7 @@ static BOOL WINAPI hook_ReadFile(HANDLE handle, LPVOID buffer, DWORD wanted, LPD
 
     if (read) *read = done > 0 ? (DWORD)done : 0;
     if (done < 0) {
-        log_line("cannot read the modified archive at %lld (error %lu)", position, GetLastError());
+        log_line("cannot read a modified file at %lld (error %lu)", position, GetLastError());
         return FALSE;
     }
     if (overlapped) {
@@ -250,23 +262,111 @@ static BOOL WINAPI hook_GetFileInformationByHandle(HANDLE handle, LPBY_HANDLE_FI
     return TRUE;
 }
 
-static void warn_mapping(HANDLE handle) {
-    static LONG warned;
-    int64_t size;
-    if (served_size(handle, &size) && !InterlockedExchange(&warned, 1))
-        log_line("error: the game maps its archive into memory, mods with files do not work");
+// Some C libraries take the size of a file from its folder. A game must not see the size of the original there.
+static void set_size(const ServedFile *file, DWORD *low, DWORD *high) {
+    if (!file) return;
+    *low = (DWORD)file->size;
+    *high = (DWORD)(file->size >> 32);
+}
+
+static HANDLE WINAPI hook_FindFirstFileA(LPCSTR path, LPWIN32_FIND_DATAA data) {
+    HANDLE handle = real_FindFirstFileA(path, data);
+    DWORD error = GetLastError();
+    if (handle != INVALID_HANDLE_VALUE) set_size(find_served_a(path), &data->nFileSizeLow, &data->nFileSizeHigh);
+    SetLastError(error);
+    return handle;
+}
+
+static HANDLE WINAPI hook_FindFirstFileW(LPCWSTR path, LPWIN32_FIND_DATAW data) {
+    HANDLE handle = real_FindFirstFileW(path, data);
+    DWORD error = GetLastError();
+    if (handle != INVALID_HANDLE_VALUE) set_size(find_served(path), &data->nFileSizeLow, &data->nFileSizeHigh);
+    SetLastError(error);
+    return handle;
+}
+
+static HANDLE WINAPI hook_FindFirstFileExA(LPCSTR path, FINDEX_INFO_LEVELS level, LPVOID data,
+                                           FINDEX_SEARCH_OPS search, LPVOID filter, DWORD flags) {
+    HANDLE handle = real_FindFirstFileExA(path, level, data, search, filter, flags);
+    WIN32_FIND_DATAA *found = data;
+    DWORD error = GetLastError();
+    if (handle != INVALID_HANDLE_VALUE) set_size(find_served_a(path), &found->nFileSizeLow, &found->nFileSizeHigh);
+    SetLastError(error);
+    return handle;
+}
+
+static HANDLE WINAPI hook_FindFirstFileExW(LPCWSTR path, FINDEX_INFO_LEVELS level, LPVOID data,
+                                           FINDEX_SEARCH_OPS search, LPVOID filter, DWORD flags) {
+    HANDLE handle = real_FindFirstFileExW(path, level, data, search, filter, flags);
+    WIN32_FIND_DATAW *found = data;
+    DWORD error = GetLastError();
+    if (handle != INVALID_HANDLE_VALUE) set_size(find_served(path), &found->nFileSizeLow, &found->nFileSizeHigh);
+    SetLastError(error);
+    return handle;
+}
+
+static BOOL WINAPI hook_GetFileAttributesExA(LPCSTR path, GET_FILEEX_INFO_LEVELS level, LPVOID data) {
+    WIN32_FILE_ATTRIBUTE_DATA *found = data;
+    if (!real_GetFileAttributesExA(path, level, data)) return FALSE;
+    set_size(find_served_a(path), &found->nFileSizeLow, &found->nFileSizeHigh);
+    return TRUE;
+}
+
+static BOOL WINAPI hook_GetFileAttributesExW(LPCWSTR path, GET_FILEEX_INFO_LEVELS level, LPVOID data) {
+    WIN32_FILE_ATTRIBUTE_DATA *found = data;
+    if (!real_GetFileAttributesExW(path, level, data)) return FALSE;
+    set_size(find_served(path), &found->nFileSizeLow, &found->nFileSizeHigh);
+    return TRUE;
+}
+
+static BOOL fill_mapping(HANDLE mapping, const ServedFile *file, int64_t size) {
+    for (int64_t done = 0; done < size; done += FILL_SIZE) {
+        DWORD part = size - done < FILL_SIZE ? (DWORD)(size - done) : FILL_SIZE;
+        void *view = MapViewOfFile(mapping, FILE_MAP_WRITE, (DWORD)(done >> 32), (DWORD)done, part);
+        if (!view) return FALSE;
+        BOOL ok = read_pieces(file, done, view, part) == part;
+        UnmapViewOfFile(view);
+        if (!ok) return FALSE;
+    }
+    return TRUE;
+}
+
+// Returns a mapping with the content of a served file, which has no file behind it. So the game can map any part of
+// it without another hook. Returns NULL when the game has to use the original.
+static HANDLE map_served(HANDLE handle, DWORD protect, DWORD high, DWORD low) {
+    OpenFileEntry *entry = find_open(handle);
+    if (!entry) return NULL;
+    const ServedFile *file = entry->file;
+    LeaveCriticalSection(&lock);
+
+    if (protect & (PAGE_READWRITE | PAGE_EXECUTE_READWRITE)) {
+        log_line("error: the game wants to write to %s, which is not modified", file->name);
+        return NULL;
+    }
+    int64_t size = (int64_t)high << 32 | low;
+    if (!size || size > file->size) size = file->size;
+    HANDLE mapping = real_CreateFileMappingW(INVALID_HANDLE_VALUE, NULL, PAGE_READWRITE, (DWORD)(size >> 32),
+                                             (DWORD)size, NULL);
+    if (mapping && fill_mapping(mapping, file, size)) {
+        log_line("the game mapped %s", file->name);
+        SetLastError(NO_ERROR);
+        return mapping;
+    }
+    log_line("error: cannot map %s (error %lu), it is not modified", file->name, GetLastError());
+    if (mapping) real_CloseHandle(mapping);
+    return NULL;
 }
 
 static HANDLE WINAPI hook_CreateFileMappingA(HANDLE handle, LPSECURITY_ATTRIBUTES security, DWORD protect, DWORD high,
                                              DWORD low, LPCSTR name) {
-    warn_mapping(handle);
-    return real_CreateFileMappingA(handle, security, protect, high, low, name);
+    HANDLE mapping = map_served(handle, protect, high, low);
+    return mapping ? mapping : real_CreateFileMappingA(handle, security, protect, high, low, name);
 }
 
 static HANDLE WINAPI hook_CreateFileMappingW(HANDLE handle, LPSECURITY_ATTRIBUTES security, DWORD protect, DWORD high,
                                              DWORD low, LPCWSTR name) {
-    warn_mapping(handle);
-    return real_CreateFileMappingW(handle, security, protect, high, low, name);
+    HANDLE mapping = map_served(handle, protect, high, low);
+    return mapping ? mapping : real_CreateFileMappingW(handle, security, protect, high, low, name);
 }
 
 static HANDLE open_source(const wchar_t *path) {
@@ -275,8 +375,14 @@ static HANDLE open_source(const wchar_t *path) {
 }
 
 static BOOL add_file(const wchar_t *folder, const wchar_t *name) {
-    if (file_count == MAX_FILES || wcslen(folder) + wcslen(name) >= MAX_PATH) return FALSE;
+    if (wcslen(folder) + wcslen(name) >= MAX_PATH) return FALSE;
+    if (file_count % 64 == 0) {
+        ServedFile *grown = realloc(files, (file_count + 64) * sizeof *grown);
+        if (!grown) return FALSE;
+        files = grown;
+    }
     ServedFile *file = &files[file_count++];
+    *file = (ServedFile){0};
     wcscpy_s(file->path, MAX_PATH, folder);
     wcscat_s(file->path, MAX_PATH, name);
     to_utf8(file->path, file->name, sizeof file->name);
@@ -298,7 +404,7 @@ static BOOL add_piece(BOOL from_data, int64_t offset, int64_t size) {
     return TRUE;
 }
 
-// The manifest has a line "file <path in the game folder>" for each archive, and below it a line
+// The manifest has a line "file <path in the game folder>" for each modified file, and below it a line
 // "base <offset> <size>" or "data <offset> <size>" for each piece.
 static BOOL read_manifest(FILE *manifest, const wchar_t *game_folder) {
     char line[1024];
@@ -343,7 +449,8 @@ BOOL files_start(const wchar_t *manifest_path, const wchar_t *game_folder) {
     } hooks[] = {
         HOOK(CreateFileA), HOOK(CreateFileW), HOOK(ReadFile), HOOK(SetFilePointer), HOOK(SetFilePointerEx),
         HOOK(GetFileSize), HOOK(GetFileSizeEx), HOOK(GetFileInformationByHandle), HOOK(CreateFileMappingA),
-        HOOK(CreateFileMappingW), HOOK(CloseHandle),
+        HOOK(CreateFileMappingW), HOOK(CloseHandle), HOOK(FindFirstFileA), HOOK(FindFirstFileW),
+        HOOK(FindFirstFileExA), HOOK(FindFirstFileExW), HOOK(GetFileAttributesExA), HOOK(GetFileAttributesExW),
     };
     // The functions of kernel32 only jump to kernelbase, and the C library of Windows calls kernelbase directly.
     HMODULE kernel32 = GetModuleHandleW(L"kernel32.dll"), kernelbase = GetModuleHandleW(L"kernelbase.dll");

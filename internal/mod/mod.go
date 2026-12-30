@@ -79,8 +79,11 @@ func List(dir string) ([]Mod, error) {
 	return mods, nil
 }
 
-// gameSuffix is the end of titles such as "Crazy Powerups for Moorhuhn Kart 2 (en)".
-var gameSuffix = regexp.MustCompile(`(?i)(\s+mod)?(\s+for)?\s+Moorhuhn Kart.*$`)
+// gameSuffix is the end of titles such as "Crazy Powerups for Moorhuhn Kart 2 (en)". A Moorhuhn alone can also be what
+// the mod is about.
+var gameSuffix = regexp.MustCompile(`(?i)(\s+mod)?(\s+Moorhuhn Kart|\s+for\s+(` +
+	`Moorhuhn(jagd|:|\s+(-|\d|X\b|Kart|Winter|Wanted|Remake|Invasion|Piraten|Director|Atlantis|Schatz|Fluch|Tiger))|` +
+	`Schatzjäger|Schatz des|Fluch des|(Das )?Verbotene Schloss|Tiger (and|&) Chicken|TINcan)).*$`)
 
 var authorLine = regexp.MustCompile(`(?i)^\*\*(?:made|created) by:?\*\*:?\s*(.+)$`)
 

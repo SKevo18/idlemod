@@ -36,19 +36,15 @@ func (a *Archive) Unpack(dir string) error {
 		return err
 	}
 	for _, name := range a.Names() {
-		if err = a.unpackFile(root, name); err != nil {
+		var content []byte
+		if content, err = a.ReadFile(name); err == nil {
+			err = writeIn(root, name, content)
+		}
+		if err != nil {
 			break
 		}
 	}
 	return errors.Join(err, root.Close())
-}
-
-func (a *Archive) unpackFile(root *os.Root, name string) error {
-	content, err := a.ReadFile(name)
-	if err != nil {
-		return err
-	}
-	return writeIn(root, name, content)
 }
 
 func writeIn(root *os.Root, name string, content []byte) error {

@@ -52,7 +52,7 @@ func installKart2(t *testing.T, dir string) game.Install {
 		"data/a.bmp":     {Data: bytes.Repeat([]byte("abcdefg"), 5000)},
 		"data/b.bmp":     {Data: bytes.Repeat([]byte("0123456789"), 9000)},
 	}
-	image, err := archive.Create(g.Format, files)
+	parts, err := archive.Create(g.Format, files)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -60,7 +60,7 @@ func installKart2(t *testing.T, dir string) game.Install {
 	if err := os.MkdirAll(filepath.Dir(install.DataPath()), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := image.WriteFile(install.DataPath()); err != nil {
+	if err := archive.WriteParts(parts, install.DataPath()); err != nil {
 		t.Fatal(err)
 	}
 	return install
@@ -154,6 +154,29 @@ func TestPrepareWithoutFiles(t *testing.T) {
 	}
 	if plan.Manifest != "" || len(plan.Scripts) != 1 || plan.Scripts[0] != script.Dir {
 		t.Errorf("plan %+v; want only the script", plan)
+	}
+}
+
+func TestPrepareSeveralFiles(t *testing.T) {
+	g, err := game.ByID("tincan_escape")
+	if err != nil {
+		t.Fatal(err)
+	}
+	install := game.Install{Game: g, Dir: t.TempDir()}
+	writeFile(t, filepath.Join(install.Dir, "media/sfx/a.ogg"), "old")
+	writeFile(t, filepath.Join(install.Dir, "media/sfx/b.ogg"), "same")
+	look := loadMod(t, "look", map[string]string{"source/media/sfx/a.ogg": "new sound"})
+	plan, err := Prepare(install, []mod.Mod{look}, filepath.Join(t.TempDir(), "plan"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	manifest, err := os.ReadFile(plan.Manifest)
+	if want := "file media\\sfx\\a.ogg\ndata 0 9\n"; err != nil || string(manifest) != want {
+		t.Errorf("manifest %q, %v; want %q", manifest, err, want)
+	}
+	unknown := loadMod(t, "unknown", map[string]string{"source/media/sfx/c.ogg": "x"})
+	if _, err := Prepare(install, []mod.Mod{unknown}, filepath.Join(t.TempDir(), "plan")); err == nil {
+		t.Error("a new file outside of an archive is accepted")
 	}
 }
 
@@ -307,7 +330,7 @@ func TestRuntimeServesArchive(t *testing.T) {
 		t.Errorf("the log does not name the archive:\n%s", log)
 	}
 	want := served(t, plan)
-	for _, name := range []string{"stdio.out", "seek.out", "position.out"} {
+	for _, name := range []string{"stdio.out", "seek.out", "position.out", "mapping.out"} {
 		if got, err := os.ReadFile(filepath.Join(install.Dir, name)); err != nil || !bytes.Equal(got, want) {
 			t.Errorf("%s has %d bytes that differ from the modified archive with %d bytes (%v)", name, len(got), len(want), err)
 		}

@@ -19,11 +19,14 @@ type Game struct {
 	Exe     string // name of the exe
 	Data    string // path of the archive in the game folder, with forward slashes
 	Format  archive.Format
+	// Paths are the files and folders with the data of a game that has more than one archive. Data is then only one of
+	// the archives, which all have the same format and extension.
+	Paths []string
 	// Overlay is an archive that the game loads on top of Data, if it can do that.
 	Overlay string
 }
 
-// All are the supported games. Dino and Aliens is missing, because its data is not a single archive.
+// All are the supported games. Dino and Aliens is missing, because it works with other tools only.
 var All = []Game{
 	{ID: "mhk", Name: "Moorhuhn Kart", Exe: "MHK-XXL.exe", Data: "mhk.dat", Format: archive.Zip},
 	{
@@ -40,10 +43,37 @@ var All = []Game{
 		Exe: "mhk4.exe", Data: "data.sar", Format: archive.SarBack, Overlay: "data.s01",
 	},
 	{ID: "tincan", Name: "TINcan Race", Exe: "TINCan Race.exe", Data: "data.sar", Format: archive.SarFront},
+
+	{ID: "mh_1", Name: "Moorhuhnjagd", Exe: "Moorhuhn.exe", Data: "MOORHUHN.DAT", Format: archive.Jagd},
+	{ID: "mh_2", Name: "Moorhuhn 2", Exe: "Moorhuhn2.exe", Data: "moorhuhn2.wtn", Format: archive.Wtn},
+	{ID: "mh_winter", Name: "Moorhuhn Winter", Exe: "MoorhuhnWinter.exe", Data: "moorhuhnwinter.dat", Format: archive.BlockWinter},
+	{ID: "mh_3", Name: "Moorhuhn 3", Exe: "Moorhuhn3.exe", Data: "moorhuhn3.dat", Format: archive.Block3},
+	{ID: "mh_x", Name: "Moorhuhn X", Exe: "MHX-XXL.exe", Data: "data/moorhuhnx.dat", Format: archive.BlockX},
+	{ID: "mh_wanted", Name: "Moorhuhn Wanted", Exe: "MHW-XXL.exe", Data: "MHW.dat", Format: archive.Wanted},
+	{ID: "mh_remake", Name: "Moorhuhn Remake", Exe: "MoorhuhnRemake.exe", Data: "data/MHRemake.dat", Format: archive.BlockRemake},
+	{ID: "mh_invasion", Name: "Moorhuhn Invasion", Exe: "MoorhuhnInvasion.exe", Data: "data/datafile.dat", Format: archive.BlockInvasion},
+	{ID: "mh_piraten", Name: "Moorhuhn Piraten", Exe: "MoorhuhnPiraten.exe", Data: "data/datafile.dat", Format: archive.BlockPiraten},
 	{ID: "mhdc", Name: "Moorhuhn Director's Cut", Exe: "mhdc.exe", Data: "data.sar", Format: archive.SarBack},
+
+	{ID: "mha", Name: "Moorhuhn: Schatz des Pharao", Exe: "MHA-XXL.exe", Data: "mha.dat", Format: archive.DrivePharao},
+	{ID: "mha_2", Name: "Moorhuhn: Fluch des Goldes", Exe: "mha2.exe", Data: "mha2.dat", Format: archive.DriveFluch},
 	{ID: "schatzjaeger", Name: "Schatzjäger", Exe: "start.exe", Data: "data/datafile.dat", Format: archive.Table},
 	{ID: "schatzjaeger_2", Name: "Schatzjäger 2", Exe: "Schatzjaeger2.exe", Data: "data/datafile.dat", Format: archive.Table},
 	{ID: "schatzjaeger_3", Name: "Schatzjäger 3", Exe: "Schatzjaeger3.exe", Data: "data/datafile.dat", Format: archive.Table},
+	{ID: "mh_atlantis", Name: "Moorhuhn Atlantis", Exe: "mhatlantis.exe", Data: "da_data.idx", Format: archive.Atlantis},
+	{
+		ID: "mh_schloss", Name: "Moorhuhn: Das verbotene Schloss", Exe: "MH-DvS.exe",
+		Data: "MH-DvS_language.pack", Format: archive.Shark3D, Paths: []string{"MH-DvS.pack", "MH-DvS_language.pack"},
+	},
+	{
+		ID: "tiger_and_chicken", Name: "Moorhuhn: Tiger and Chicken", Exe: "TigerAndChicken.exe",
+		Data: "pkg/data_bin.zip", Format: archive.PlainZip, Paths: []string{"audio", "pkg"},
+	},
+
+	{
+		ID: "tincan_escape", Name: "TINcan Escape", Exe: "TINcanEscape.exe",
+		Data: "media/packs/Textures.zip", Format: archive.PlainZip, Paths: []string{"media"},
+	},
 }
 
 // ByID returns the game with an ID or an alias.

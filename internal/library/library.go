@@ -12,7 +12,6 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/SKevo18/idlemod/internal/archive"
 	"github.com/SKevo18/idlemod/internal/game"
 	"github.com/SKevo18/idlemod/internal/launch"
 	"github.com/SKevo18/idlemod/internal/mod"
@@ -243,12 +242,12 @@ func (l *Library) Check(dir string, ids []string) ([]mod.Conflict, error) {
 	if err != nil || len(mods) == 0 {
 		return nil, err
 	}
-	a, err := archive.Open(e.DataPath())
+	data, err := e.Open()
 	if err != nil {
 		return nil, err
 	}
-	defer a.Close()
-	changes, err := mod.Merge(a, mods)
+	defer data.Close()
+	changes, err := mod.Merge(data, mods)
 	if err != nil {
 		return nil, err
 	}

@@ -39,7 +39,7 @@ func read(t *testing.T, path string) string {
 }
 
 func TestCommands(t *testing.T) {
-	for _, id := range []string{"mhk_1", "mhk_2", "mhk_3", "mhk_4"} {
+	for _, id := range []string{"mhk_1", "mhk_2", "mhk_3", "mhk_4", "mh_1", "mh_2", "mh_x", "mh_wanted", "mh_atlantis", "mha", "mha_2"} {
 		t.Run(id, func(t *testing.T) {
 			dir := t.TempDir()
 			path := func(name string) string { return filepath.Join(dir, name) }
@@ -49,9 +49,9 @@ func TestCommands(t *testing.T) {
 			write(t, path("second/mod.gopatch"), "@ + a.txt 1 0 true\nsecond")
 
 			for _, args := range [][]string{
-				{"pack", id, path("game.dat"), path("game")},
-				{"packmod", id, path("game.dat"), path("modded.dat"), path("first"), path("second")},
-				{"unpack", id, path("modded.dat"), path("modded")},
+				{"pack", id, path("game.idx"), path("game")},
+				{"packmod", id, path("game.idx"), path("modded.idx"), path("first"), path("second")},
+				{"unpack", id, path("modded.idx"), path("modded")},
 			} {
 				out, err := run(t, args...)
 				if err != nil {
@@ -68,7 +68,7 @@ func TestCommands(t *testing.T) {
 				t.Errorf("the modded archive has %d files, %v; want 2", len(files), err)
 			}
 
-			_, err := run(t, "overlay", id, path("game.dat"), path("overlay.dat"), path("first"))
+			_, err := run(t, "overlay", id, path("game.idx"), path("overlay.dat"), path("first"))
 			if hasOverlay := id == "mhk_2" || id == "mhk_4"; (err == nil) != hasOverlay {
 				t.Fatalf("overlay: %v", err)
 			} else if !hasOverlay {
@@ -81,6 +81,27 @@ func TestCommands(t *testing.T) {
 				t.Errorf("the overlay has %d files, %v; want only the changed one", len(files), err)
 			}
 		})
+	}
+}
+
+func TestSeveralArchives(t *testing.T) {
+	dir := t.TempDir()
+	path := func(name string) string { return filepath.Join(dir, name) }
+	write(t, path("files/media/packs/Textures.zip/0.dds"), "texture")
+	write(t, path("files/media/lvls/001.scene"), "one\ntwo")
+	write(t, path("mod/source/media/packs/Textures.zip/0.dds"), "red")
+	write(t, path("mod/mod.gopatch"), "@ + media/lvls/001.scene 2 0 true\nthree")
+	for _, args := range [][]string{
+		{"pack", "tincan_escape", path("game"), path("files")},
+		{"packmod", "tincan_escape", path("game"), path("modded"), path("mod")},
+		{"unpack", "tincan_escape", path("modded"), path("result")},
+	} {
+		if _, err := run(t, args...); err != nil {
+			t.Fatalf("%s: %v", args[0], err)
+		}
+	}
+	if got := read(t, path("result/media/packs/Textures.zip/0.dds")) + "|" + read(t, path("result/media/lvls/001.scene")); got != "red|one\nthree" {
+		t.Errorf("got %q", got)
 	}
 }
 

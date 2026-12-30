@@ -11,3 +11,6 @@ void log_line(const char *format, ...) __attribute__((format(gnu_printf, 1, 2)))
 // the manifest lists. A piece is a range of the original archive or of the file data.bin next to the manifest.
 // The game folder ends with a backslash.
 BOOL files_start(const wchar_t *manifest_path, const wchar_t *game_folder);
+
+// The thread that runs the game's entry point. Only this one may use Lua.
+extern DWORD main_thread;

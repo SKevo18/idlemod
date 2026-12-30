@@ -20,11 +20,11 @@ func install(t *testing.T, id, dir string) {
 	if err := os.MkdirAll(filepath.Dir(i.DataPath()), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	image, err := archive.Create(g.Format, map[string]archive.File{"a.bin": {Data: []byte("x")}})
+	parts, err := archive.Create(g.Format, map[string]archive.File{"a.bin": {Data: []byte("x")}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := image.WriteFile(i.DataPath()); err != nil {
+	if err := archive.WriteParts(parts, i.DataPath()); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(dir, strings.ToUpper(g.Exe)), nil, 0o755); err != nil {

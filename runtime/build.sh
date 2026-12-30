@@ -40,10 +40,16 @@ if [ ! -f "$DEPS/luajit/src/libluajit.a" ]; then
 fi
 
 FLAGS="-std=gnu11 -O2 -Wall -Wextra -static -s"
-"${CROSS}gcc" $FLAGS -municode -o "$OUT/idlemod-launch.exe" src/launch.c
+"${CROSS}gcc" $FLAGS -municode -o "$OUT/idlemod-launch.exe" launch.c
 "${CROSS}gcc" $FLAGS -shared -o "$OUT/idlemod-runtime.dll" \
     -I"$DEPS/luajit/src" -I"$DEPS/minhook/include" \
-    src/runtime.c src/files.c "$DEPS"/minhook/src/*.c "$DEPS"/minhook/src/hde/hde32.c "$DEPS/luajit/src/libluajit.a" -ladvapi32
+    src/*.c "$DEPS"/minhook/src/*.c "$DEPS"/minhook/src/hde/hde32.c "$DEPS/luajit/src/libluajit.a" -ladvapi32 -lgdi32 -luser32
+
+"${CROSS}gcc" $FLAGS -municode -DIDLEMOD_CHECK -Wl,--image-base,0x20000000 -o "$DEPS/check.exe" \
+    -Isrc -I"$DEPS/luajit/src" -I"$DEPS/minhook/include" \
+    test/check.c src/*.c "$DEPS"/minhook/src/*.c "$DEPS"/minhook/src/hde/hde32.c "$DEPS/luajit/src/libluajit.a" \
+    -ladvapi32 -lgdi32 -luser32
+rm -rf "$DEPS/lua" && cp -R lua "$DEPS/lua"
 
 rm -rf "$OUT/lua" "$OUT/licenses"
 cp -R lua "$OUT/lua"

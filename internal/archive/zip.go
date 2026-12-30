@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"hash/crc32"
 	"io"
+	"os"
 )
 
 // zipKey covers the whole ZIP file. A byte's key depends on its position in the file.
@@ -27,8 +28,8 @@ const (
 	dosEpoch      = 1<<5 | 1 // 1 January 1980
 )
 
-// zipLayout is a ZIP file under an XOR key, followed by a checksum of the encrypted bytes.
-type zipLayout struct{}
+// zipLayout is a ZIP file. With a key, the whole file is encrypted and a checksum of the encrypted bytes follows.
+type zipLayout struct{ keyed bool }
 
 func applyKey(data []byte, position int64) {
 	k := int(position % int64(len(zipKey)))
@@ -40,22 +41,27 @@ func applyKey(data []byte, position int64) {
 	}
 }
 
-func readKeyed(r io.ReaderAt, offset, size int64) ([]byte, error) {
+func (l zipLayout) readAt(r io.ReaderAt, offset, size int64) ([]byte, error) {
 	data := make([]byte, size)
 	if _, err := r.ReadAt(data, offset); err != nil {
 		return nil, err
 	}
-	applyKey(data, offset)
+	if l.keyed {
+		applyKey(data, offset)
+	}
 	return data, nil
 }
 
 // directory returns the central directory and its offset.
-func (zipLayout) directory(r io.ReaderAt, size int64) ([]byte, int64, error) {
-	if size < endSize+checksumSize {
+func (l zipLayout) directory(r io.ReaderAt, size int64) ([]byte, int64, error) {
+	endOffset := size - endSize
+	if l.keyed {
+		endOffset -= checksumSize
+	}
+	if endOffset < 0 {
 		return nil, 0, io.ErrUnexpectedEOF
 	}
-	endOffset := size - checksumSize - endSize
-	end, err := readKeyed(r, endOffset, endSize)
+	end, err := l.readAt(r, endOffset, endSize)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -63,12 +69,12 @@ func (zipLayout) directory(r io.ReaderAt, size int64) ([]byte, int64, error) {
 	if string(end[:4]) != endMagic || offset+length > endOffset {
 		return nil, 0, errors.New("no ZIP directory at the end of the archive")
 	}
-	directory, err := readKeyed(r, offset, length)
+	directory, err := l.readAt(r, offset, length)
 	return directory, offset, err
 }
 
-func (l zipLayout) read(r io.ReaderAt, size int64) ([]Entry, error) {
-	directory, _, err := l.directory(r, size)
+func (l zipLayout) read(f *os.File, size int64) ([]Entry, error) {
+	directory, _, err := l.directory(f, size)
 	if err != nil {
 		return nil, err
 	}
@@ -87,7 +93,7 @@ func (l zipLayout) read(r io.ReaderAt, size int64) ([]Entry, error) {
 		directory = directory[length:]
 
 		localOffset := int64(binary.LittleEndian.Uint32(record[42:]))
-		local, err := readKeyed(r, localOffset, localSize)
+		local, err := l.readAt(f, localOffset, localSize)
 		if err != nil {
 			return nil, err
 		}
@@ -104,8 +110,10 @@ func (l zipLayout) read(r io.ReaderAt, size int64) ([]Entry, error) {
 	return entries, nil
 }
 
-func (zipLayout) decode(e *Entry, stored []byte) ([]byte, error) {
-	applyKey(stored, e.offset)
+func (l zipLayout) decode(e *Entry, stored []byte) ([]byte, error) {
+	if l.keyed {
+		applyKey(stored, e.offset)
+	}
 	switch method := binary.LittleEndian.Uint16(e.record[10:]); method {
 	case methodStore:
 		return stored, nil
@@ -123,7 +131,7 @@ func (zipLayout) decode(e *Entry, stored []byte) ([]byte, error) {
 	}
 }
 
-func (l zipLayout) build(a *Archive, changes []change) (*Image, error) {
+func (l zipLayout) build(a *Archive, changes []change) ([]Part, error) {
 	im := &Image{}
 	var next int64
 	var checksum uint32
@@ -134,14 +142,18 @@ func (l zipLayout) build(a *Archive, changes []change) (*Image, error) {
 		}
 		im.base = a.file
 		im.add(Piece{Size: next})
-		if checksum, err = sumRange(a.file, next); err != nil {
-			return nil, err
+		if l.keyed {
+			if checksum, err = sumRange(a.file, next); err != nil {
+				return nil, err
+			}
 		}
 	}
-	// add takes plain bytes and stores them under the key.
+	// add takes plain bytes and stores them under the key, if there is one.
 	add := func(data []byte) {
-		applyKey(data, next)
-		checksum += signedSum(data)
+		if l.keyed {
+			applyKey(data, next)
+			checksum += signedSum(data)
+		}
 		im.add(dataPiece(data))
 		next += int64(len(data))
 	}
@@ -175,8 +187,10 @@ func (l zipLayout) build(a *Archive, changes []change) (*Image, error) {
 	binary.LittleEndian.PutUint32(end[12:], uint32(len(directory)))
 	binary.LittleEndian.PutUint32(end[16:], uint32(next))
 	add(append(directory, end...))
-	im.add(dataPiece(binary.LittleEndian.AppendUint32(nil, checksum)))
-	return im, nil
+	if l.keyed {
+		im.add(dataPiece(binary.LittleEndian.AppendUint32(nil, checksum)))
+	}
+	return []Part{{Image: im}}, nil
 }
 
 // zipRecords returns the local header with the compressed content, and the record for the central directory.

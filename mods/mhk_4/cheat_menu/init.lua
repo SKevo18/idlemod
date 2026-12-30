@@ -1,0 +1,74 @@
+local mhk4, menu = idlemod.game, idlemod.menu
+local scale = require("games.scale")()
+
+-- The other special items need the animations of their own driver and crash the game with another one.
+local ITEMS = {"speed", "shield", "rocket", "freeze", "oil", "fake_box", "bananas", "mole_hole", "my_special",
+               "health", "quad_damage", "hammer"}
+
+local function player()
+    local kart = mhk4.player()
+    if not kart then menu.print("this works only in a race") end
+    return kart
+end
+
+local infinite_items = menu.toggle("infinite_items", "Your items are never used up")
+menu.choice("item", "Give yourself an item", ITEMS, function(name)
+    local kart = player()
+    if kart then kart.item = mhk4.items[name] or kart.special_item end
+end)
+local invincible = menu.toggle("invincible", "Items of the others do not hurt you")
+local speed = menu.number("speed", "Speed of your kart", {min = 0.5, max = 3, step = 0.25, value = 1})
+local rivals = menu.number("rivals", "Speed of the other karts", {min = 0.25, max = 2, step = 0.25, value = 1})
+
+-- Each kind of upgrade has a place that compares the price with the money and one that takes the price away. The
+-- second one is followed by a jump for amounts below zero, which has to be taken now.
+menu.toggle("free_shop", "Everything in the shop is free", idlemod.patches{
+    {0x4809A9, "7D 0A", "EB 0A"}, {0x47FFA5, "29 86 9C 00 00 00 79 0A", "66 0F 1F 44 00 00 EB 0A"},
+    {0x4809E9, "7D 0A", "EB 0A"}, {0x480063, "29 96 9C 00 00 00 79 0A", "66 0F 1F 44 00 00 EB 0A"},
+    {0x480A2A, "7D 0A", "EB 0A"}, {0x48018C, "29 96 9C 00 00 00 79 0A", "66 0F 1F 44 00 00 EB 0A"},
+    {0x480A6A, "7D 0A", "EB 0A"}, {0x4802AC, "29 96 9C 00 00 00 79 0A", "66 0F 1F 44 00 00 EB 0A"},
+    {0x480AAA, "7D 0A", "EB 0A"}, {0x4803C8, "29 96 9C 00 00 00 79 0A", "66 0F 1F 44 00 00 EB 0A"},
+    {0x480AEA, "7D 0A", "EB 0A"}, {0x4804E8, "29 96 9C 00 00 00 79 0A", "66 0F 1F 44 00 00 EB 0A"},
+})
+menu.action("money", "Get 1000 more, then open the shop again", function()
+    local money = mhk4.money()
+    if not money then return menu.print("choose a profile first") end
+    mhk4.set_money(money + 1000)
+end)
+menu.action("win_race", "End the race as the winner", function()
+    local kart = player()
+    if not kart then return end
+    -- The same as the command "win" of the game's own debug console. In the arena the last one alive wins.
+    local mode = mhk4.race().settings.mode
+    if mode == mhk4.modes.last_man_standing then
+        for _, rival in ipairs(mhk4.rivals()) do rival.health = 0 end
+        return
+    end
+    for _, rival in ipairs(mhk4.rivals()) do rival.finish_time = 3540 end
+    -- Only a time race needs a good time. In the others it would be a record that nobody can beat.
+    kart.finish_time = mode == mhk4.modes.time and 1 or 3500
+    kart.finished = 1
+end)
+
+local last_item
+idlemod.on_frame(function()
+    local kart = mhk4.player()
+    if not kart then
+        last_item = nil
+        return
+    end
+
+    if kart.item ~= mhk4.items.none then
+        -- The turbine of the frog counts down from three uses.
+        local is_used_turbine = kart.item == mhk4.items.turbine_2 or kart.item == mhk4.items.turbine_1
+        last_item = is_used_turbine and mhk4.items.turbine or kart.item
+    elseif infinite_items.on and last_item and kart.finished == 0 then
+        kart.item = last_item
+    end
+
+    if invincible.on then kart.shell_ticks = math.max(kart.shell_ticks, 100) end
+
+    scale("speed", kart, "speed", speed.value)
+    scale("force", kart, "force", speed.value)
+    for _, rival in ipairs(mhk4.rivals()) do scale(rival.number, rival, "base_speed", rivals.value) end
+end)

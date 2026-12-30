@@ -7,6 +7,7 @@ A mod loader for the Moorhuhn games. Choose a game, turn on some mods and press 
 - Never changes the game folder, so there is nothing to back up or restore
 - Combines several mods in the order you choose, and shows where they get in each other's way
 - Runs scripts inside the game that can change how it works, not only how it looks
+- Has a cheat menu for almost every game, in a console that opens with the key left of the 1
 
 ## Install
 
@@ -18,16 +19,33 @@ Games on macOS and Linux need [CrossOver](https://www.codeweavers.com/crossover)
 
 | Game | ID | Mods in this repository | Scripts |
 | --- | --- | --- | --- |
-| Moorhuhn Kart | `mhk` | | |
-| Moorhuhn Kart Extra | `mhk_1` | yes | |
+| Moorhuhn Kart | `mhk` | yes | one version |
+| Moorhuhn Kart Extra | `mhk_1` | yes | one version |
 | Moorhuhn Kart 2 | `mhk_2` | yes | German V1.0 |
-| Moorhuhn Kart 3 | `mhk_3` | yes | |
-| Moorhuhn Kart Thunder | `mhk_4` | yes | |
+| Moorhuhn Kart 3 | `mhk_3` | yes | one version |
+| Moorhuhn Kart Thunder | `mhk_4` | yes | one version |
 | TINcan Race | `tincan` | | |
-| Moorhuhn Director's Cut | `mhdc` | | |
-| Schatzjäger 1, 2 and 3 | `schatzjaeger`, `schatzjaeger_2`, `schatzjaeger_3` | | |
+| Moorhuhnjagd | `mh_1` | yes | one version |
+| Moorhuhn 2 | `mh_2` | yes | one version |
+| Moorhuhn Winter | `mh_winter` | yes | one version |
+| Moorhuhn 3 | `mh_3` | yes | one version |
+| Moorhuhn X | `mh_x` | yes | one version |
+| Moorhuhn Wanted | `mh_wanted` | yes | one version |
+| Moorhuhn Remake | `mh_remake` | yes | one version |
+| Moorhuhn Invasion | `mh_invasion` | yes | one version |
+| Moorhuhn Piraten | `mh_piraten` | yes | one version |
+| Moorhuhn Director's Cut | `mhdc` | yes | one version |
+| Moorhuhn: Schatz des Pharao | `mha` | yes | one version |
+| Moorhuhn: Fluch des Goldes | `mha_2` | yes | one version |
+| Schatzjäger | `schatzjaeger` | yes | one version |
+| Schatzjäger 2 | `schatzjaeger_2` | yes | one version |
+| Schatzjäger 3 | `schatzjaeger_3` | yes | one version |
+| Moorhuhn Atlantis | `mh_atlantis` | yes | one version |
+| Moorhuhn: Das verbotene Schloss | `mh_schloss` | yes | one version |
+| Moorhuhn: Tiger and Chicken | `tiger_and_chicken` | yes | one version |
+| TINcan Escape | `tincan_escape` | yes | one version |
 
-Moorhuhn Kart 2 is tested the most. If another game does not start or ignores its mods, please open an issue.
+Scripts need the exact version of a game that [runtime/lua/games/index.lua](./runtime/lua/games/index.lua) lists. Mods that only change files work with every version. Moorhuhn Kart 2 is tested the most. If another game does not start or ignores its mods, please open an issue.
 
 ## Make mods
 
@@ -38,6 +56,8 @@ To look into a game, unpack its archive with the command-line tool, which is als
 ```bash
 idlemod-cli unpack mhk_2 "Moorhuhn Kart 2/data/mhk2-00.dat" unpacked
 ```
+
+Das verbotene Schloss, Tiger and Chicken and TINcan Escape have more than one archive. For them, give the tool the game folder instead of an archive.
 
 It also has the commands `pack` for a new archive from a folder, `packmod` for a complete archive with mods, and `overlay` for a small archive that Moorhuhn Kart 2 and Thunder load on top of their own. When mods change the same thing, the last one counts. Dino and Aliens (`dino_aliens`) works with `unpack` and `pack` only.
 

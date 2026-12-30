@@ -1,7 +1,6 @@
 -- Test only: changes the music of Moorhuhn Kart 2 a hundred times, each time while the timer thread refills it.
 -- That is the moment in which the game can crash without mods/mhk_2/music_crash_fix.
 local ffi = require "ffi"
-local mhk2 = idlemod.game
 
 ffi.cdef [[
 void *__stdcall GetCurrentProcess(void);
@@ -12,7 +11,7 @@ local change_music = idlemod.func {0x420780, "void (__cdecl *)(void)", "A1 7C 85
 local music = ffi.cast("uint8_t **", 0x5E857C)
 
 local changes, during_refill, frames = 0, 0, 0
-mhk2.on_frame(function()
+idlemod.on_frame(function()
     frames = frames + 1
     if frames < 100 or music[0] == nil then return end
 

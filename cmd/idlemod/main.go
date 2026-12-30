@@ -12,8 +12,11 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// dinoAliens is the one game whose data is a folder with several archives.
+// dinoAliens is a game that works with unpack and pack only.
 const dinoAliens = "dino_aliens"
+
+const gameFolders = "\nTiger and Chicken, TINcan Escape and Das verbotene Schloss have more than one archive. For them, the\n" +
+	"archive is the game folder, or a folder for the new files. The archive of Moorhuhn Atlantis is da_data.idx."
 
 func main() {
 	if err := command().Execute(); err != nil {
@@ -43,24 +46,25 @@ func command() *cobra.Command {
 		&cobra.Command{
 			Use:   "unpack <game> <archive> <folder>",
 			Short: "Unpack an archive into a folder",
+			Long:  "Unpack an archive into a folder." + gameFolders,
 			Args:  cobra.ExactArgs(3),
 			RunE:  func(_ *cobra.Command, args []string) error { return unpack(args[0], args[1], args[2]) },
 		},
 		&cobra.Command{
 			Use:   "pack <game> <archive> <folder>",
 			Short: "Pack a folder into a new archive",
-			Long:  "Pack a folder into a new archive.\nThe folder needs all files of the game, as unpack writes them.",
+			Long:  "Pack a folder into a new archive.\nThe folder needs all files of the game, as unpack writes them." + gameFolders,
 			Args:  cobra.ExactArgs(3),
 			RunE:  func(_ *cobra.Command, args []string) error { return pack(args[0], args[1], args[2]) },
 		},
 		&cobra.Command{
 			Use:   "packmod <game> <original archive> <new archive> <mod>...",
 			Short: "Write a complete archive with mods",
-			Long:  "Write a complete archive with mods.\nWhen two mods change the same thing, the later one wins.",
+			Long:  "Write a complete archive with mods.\nWhen two mods change the same thing, the later one wins." + gameFolders,
 			Args:  cobra.MinimumNArgs(4),
 			RunE: func(cmd *cobra.Command, args []string) error {
-				return packMods(cmd, args, func(a *archive.Archive, files map[string]archive.File) (*archive.Image, error) {
-					return a.Replace(files)
+				return packMods(cmd, args, func(d *game.Data, files map[string]archive.File) ([]game.Part, error) {
+					return d.Replace(files)
 				})
 			},
 		},
@@ -79,8 +83,8 @@ func command() *cobra.Command {
 				if g.Overlay == "" {
 					return fmt.Errorf("%s loads only its own archive, use packmod", g.Name)
 				}
-				return packMods(cmd, args, func(a *archive.Archive, files map[string]archive.File) (*archive.Image, error) {
-					return archive.Create(a.Format, files)
+				return packMods(cmd, args, func(_ *game.Data, files map[string]archive.File) ([]game.Part, error) {
+					return g.Create(files)
 				})
 			},
 		},
@@ -92,12 +96,16 @@ func unpack(id, path, dir string) error {
 	if id == dinoAliens {
 		return archive.UnpackDino(path, dir)
 	}
-	a, err := openFor(id, path)
+	g, err := game.ByID(id)
 	if err != nil {
 		return err
 	}
-	defer a.Close()
-	return a.Unpack(dir)
+	data, err := g.Open(path)
+	if err != nil {
+		return err
+	}
+	defer data.Close()
+	return data.Unpack(dir)
 }
 
 func pack(id, path, dir string) error {
@@ -112,27 +120,31 @@ func pack(id, path, dir string) error {
 	if err != nil {
 		return err
 	}
-	image, err := archive.Create(g.Format, files)
+	parts, err := g.Create(files)
 	if err != nil {
 		return err
 	}
-	return image.WriteFile(path)
+	return g.Write(parts, path)
 }
 
-type buildFunc func(*archive.Archive, map[string]archive.File) (*archive.Image, error)
+type buildFunc func(*game.Data, map[string]archive.File) ([]game.Part, error)
 
 func packMods(cmd *cobra.Command, args []string, build buildFunc) error {
+	g, err := game.ByID(args[0])
+	if err != nil {
+		return err
+	}
 	original, target := args[1], args[2]
 	if same, err := sameFile(original, target); err != nil {
 		return err
 	} else if same {
-		return fmt.Errorf("%s is the original archive, choose another name for the new one", target)
+		return fmt.Errorf("%s is the original, choose another name for the new one", target)
 	}
-	a, err := openFor(args[0], original)
+	data, err := g.Open(original)
 	if err != nil {
 		return err
 	}
-	defer a.Close()
+	defer data.Close()
 
 	var mods []mod.Mod
 	for _, dir := range args[3:] {
@@ -148,39 +160,26 @@ func packMods(cmd *cobra.Command, args []string, build buildFunc) error {
 		}
 		mods = append(mods, m)
 	}
-	changes, err := mod.Merge(a, mods)
+	changes, err := mod.Merge(data, mods)
 	if err != nil {
 		return err
 	}
 	for _, c := range changes.Conflicts {
 		fmt.Fprintf(cmd.ErrOrStderr(), "warning: %s replaces a change of %s in %s\n", c.Mod, c.Over, c.File)
 	}
-	image, err := build(a, changes.Files)
+	parts, err := build(data, changes.Files)
 	if err != nil {
 		return err
 	}
-	if err := image.WriteFile(target); err != nil {
+	if err := g.Write(parts, target); err != nil {
 		return err
 	}
-	fmt.Fprintf(cmd.OutOrStdout(), "%s: %d changed files, %d bytes\n", target, len(changes.Files), image.Size())
+	var size int64
+	for _, p := range parts {
+		size += p.Size()
+	}
+	fmt.Fprintf(cmd.OutOrStdout(), "%s: %d changed files, %d bytes\n", target, len(changes.Files), size)
 	return nil
-}
-
-// openFor opens an archive and checks that it belongs to the game.
-func openFor(id, path string) (*archive.Archive, error) {
-	g, err := game.ByID(id)
-	if err != nil {
-		return nil, err
-	}
-	a, err := archive.Open(path)
-	if err != nil {
-		return nil, err
-	}
-	if a.Format != g.Format {
-		a.Close()
-		return nil, fmt.Errorf("%s is not an archive of %s", path, g.Name)
-	}
-	return a, nil
 }
 
 func sameFile(a, b string) (bool, error) {

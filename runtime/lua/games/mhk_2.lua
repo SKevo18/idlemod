@@ -7,12 +7,12 @@ local ffi = require "ffi"
 local mhk2 = {name = "Moorhuhn Kart 2 XXL V1.0"}
 
 mhk2.symbols = {
-    -- the frame loop calls it once per frame, and nothing else does
-    frame = {0x44AEC0, "void (__thiscall *)(void *)", "6A FF 68 98 A5 58 00"},
     -- car, item
     activate_powerup = {0x42D320, "void (__thiscall *)(void *, int)", "56 57 8B F1 E8 87 FB FF FF"},
     -- menu; starts the race that the game parameters describe
     start_race = {0x4122E0, "int (__thiscall *)(void *)", "6A FF 68 BF 6F 58 00"},
+    -- vehicle, seconds; adds the forces of the engine, the wheels and the air for one step of the physics
+    drive = {0x43F700, "void (__cdecl *)(mhk2_vehicle *, float)", "81 EC D0 00 00 00 53"},
 }
 
 mhk2.items = {
@@ -27,7 +27,10 @@ typedef struct { uint8_t _0[0x268]; float accel_factor; float speed_factor; } mh
 typedef struct {
     uint8_t _0[0x44];
     mhk2_vehicle *vehicle;
-    uint8_t _48[0x270 - 0x48];
+    uint8_t _48[0x258 - 0x48];
+    float lap_times[3];
+    int32_t laps;                  /* finished laps, the race ends at 3 */
+    uint8_t _268[8];
     int32_t held_item;
     int32_t active_item;
     float active_item_time;
@@ -35,6 +38,7 @@ typedef struct {
     int32_t state;
     uint8_t _2D4[0x304 - 0x2D4];
     int32_t number;
+    uint8_t is_player;
 } mhk2_car;
 typedef struct { uint8_t _0[0x10]; mhk2_car **cars, **cars_end; uint8_t _18[8]; float race_time; } mhk2_car_manager;
 typedef struct {
@@ -42,6 +46,9 @@ typedef struct {
     int32_t engine_class;
     uint8_t _14[8];
     int32_t mode, track, championship, tracks[4];
+    uint8_t _38[0xFD08 - 0x38];
+    int32_t unlocked_class;
+    uint32_t championship_2_classes;   /* a bit for each class whose second championship is open */
 } mhk2_parameters;
 typedef struct { uint8_t _0[0x24]; float box_respawn, rocket_speed, rocket_arm_delay, rocket_life_time; } mhk2_settings;
 #pragma pack(pop)
@@ -73,15 +80,16 @@ function mhk2.cars()
     return list
 end
 
-mhk2.start_race = idlemod.func(mhk2.symbols.start_race)
+-- The karts that a person drives: one, or two with a split screen.
+function mhk2.players()
+    local list = {}
+    for _, car in ipairs(mhk2.cars()) do
+        if car.is_player ~= 0 then list[#list + 1] = car end
+    end
+    return list
+end
 
--- on_frame(function() ... end)
-local frame = idlemod.event()
-mhk2.on_frame = frame.add
-idlemod.hook(mhk2.symbols.frame, function(original, this)
-    original(this)
-    frame.fire()
-end)
+mhk2.start_race = idlemod.func(mhk2.symbols.start_race)
 
 -- on_powerup(function(car, item) return other_item end): a kart uses its item
 local powerup = idlemod.event()

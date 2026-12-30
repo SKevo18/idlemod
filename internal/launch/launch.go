@@ -103,12 +103,12 @@ func Prepare(install game.Install, mods []mod.Mod, dir string) (*Plan, error) {
 		}
 	}
 
-	a, err := archive.Open(install.DataPath())
+	data, err := install.Open()
 	if err != nil {
 		return nil, err
 	}
-	defer a.Close()
-	changes, err := mod.Merge(a, mods)
+	defer data.Close()
+	changes, err := mod.Merge(data, mods)
 	if err != nil {
 		return nil, err
 	}
@@ -116,35 +116,37 @@ func Prepare(install game.Install, mods []mod.Mod, dir string) (*Plan, error) {
 	if len(changes.Files) == 0 {
 		return plan, nil
 	}
-	image, err := a.Replace(changes.Files)
+	parts, err := data.Replace(changes.Files)
 	if err != nil {
 		return nil, err
 	}
 	plan.Manifest = filepath.Join(dir, manifestName)
-	return plan, writeImage(image, install.Data, plan.Manifest, filepath.Join(dir, dataName))
+	return plan, writeParts(parts, plan.Manifest, filepath.Join(dir, dataName))
 }
 
-// writeImage writes the new data into one file, and a manifest that says where each piece of the archive is.
-func writeImage(image *archive.Image, name, manifestPath, dataPath string) error {
+// writeParts writes the new data into one file, and a manifest that says where each piece of the game's files is.
+func writeParts(parts []game.Part, manifestPath, dataPath string) error {
 	data, err := os.Create(dataPath)
 	if err != nil {
 		return err
 	}
 	var manifest strings.Builder
-	fmt.Fprintf(&manifest, "file %s\n", strings.ReplaceAll(name, "/", `\`))
 	w := bufio.NewWriter(data)
 	var offset int64
-	for _, p := range image.Pieces {
-		if p.FromBase() {
-			fmt.Fprintf(&manifest, "base %d %d\n", p.Offset, p.Size)
-			continue
+	for _, part := range parts {
+		fmt.Fprintf(&manifest, "file %s\n", strings.ReplaceAll(part.Path(), "/", `\`))
+		for _, p := range part.Pieces {
+			if p.FromBase() {
+				fmt.Fprintf(&manifest, "base %d %d\n", p.Offset, p.Size)
+				continue
+			}
+			fmt.Fprintf(&manifest, "data %d %d\n", offset, p.Size)
+			one := archive.Image{Pieces: []archive.Piece{p}}
+			if _, err := one.WriteTo(w); err != nil {
+				return errors.Join(err, data.Close())
+			}
+			offset += p.Size
 		}
-		fmt.Fprintf(&manifest, "data %d %d\n", offset, p.Size)
-		one := archive.Image{Pieces: []archive.Piece{p}}
-		if _, err := one.WriteTo(w); err != nil {
-			return errors.Join(err, data.Close())
-		}
-		offset += p.Size
 	}
 	if err := errors.Join(w.Flush(), data.Close()); err != nil {
 		return err

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"strings"
 
 	"golang.org/x/text/encoding/charmap"
@@ -23,16 +24,16 @@ func (l sarLayout) headerSize() int64 {
 	return 12 // magic, version, number of files
 }
 
-func (l sarLayout) read(r io.ReaderAt, size int64) ([]Entry, error) {
+func (l sarLayout) read(f *os.File, size int64) ([]Entry, error) {
 	head := make([]byte, l.headerSize())
-	if _, err := r.ReadAt(head, 0); err != nil {
+	if _, err := f.ReadAt(head, 0); err != nil {
 		return nil, err
 	}
 	start := l.headerSize()
 	if l.indexBehind {
 		start = int64(binary.LittleEndian.Uint32(head[12:]))
 	}
-	index := bufio.NewReader(io.NewSectionReader(r, start, size-start))
+	index := bufio.NewReader(io.NewSectionReader(f, start, size-start))
 
 	var entries []Entry
 	position := start
@@ -68,7 +69,7 @@ func (l sarLayout) read(r io.ReaderAt, size int64) ([]Entry, error) {
 
 func (sarLayout) decode(_ *Entry, stored []byte) ([]byte, error) { return stored, nil }
 
-func (l sarLayout) build(a *Archive, changes []change) (*Image, error) {
+func (l sarLayout) build(a *Archive, changes []change) ([]Part, error) {
 	head := make([]byte, l.headerSize())
 	if l.indexBehind {
 		copy(head, "SARCFV\x01\x01")
@@ -137,7 +138,7 @@ func (l sarLayout) build(a *Archive, changes []change) (*Image, error) {
 		im.add(dataPiece(append(head, index...)), data)
 		im.add(added...)
 	}
-	return im, nil
+	return []Part{{Image: im}}, nil
 }
 
 // sarName turns D/folder/file into D:\folder\file.

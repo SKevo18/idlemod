@@ -69,6 +69,26 @@ int main(void) {
     save("position.out", data, size);
     check(CloseHandle(h) && CloseHandle(other), "CloseHandle");
 
+    // a mapping of the whole file, and one of its start
+    WIN32_FIND_DATAA found;
+    WIN32_FILE_ATTRIBUTE_DATA attributes;
+    h = open_archive(0);
+    HANDLE mapping = CreateFileMappingA(h, NULL, PAGE_READONLY, 0, 0, NULL);
+    const void *view = MapViewOfFile(mapping, FILE_MAP_READ, 0, 0, 0);
+    check(view != NULL, "MapViewOfFile");
+    save("mapping.out", view, size);
+    check(UnmapViewOfFile(view) && CloseHandle(mapping), "UnmapViewOfFile");
+    mapping = CreateFileMappingW(h, NULL, PAGE_READONLY, 0, 100, NULL);
+    view = MapViewOfFile(mapping, FILE_MAP_READ, 0, 0, 100);
+    check(view && !memcmp(view, data, 100), "MapViewOfFile of the start");
+    check(UnmapViewOfFile(view) && CloseHandle(mapping) && CloseHandle(h), "UnmapViewOfFile of the start");
+
+    // the size without opening the file
+    h = FindFirstFileA(ARCHIVE, &found);
+    check(h != INVALID_HANDLE_VALUE && found.nFileSizeLow == size && FindClose(h), "FindFirstFileA");
+    check(GetFileAttributesExA(ARCHIVE, GetFileExInfoStandard, &attributes) && attributes.nFileSizeLow == size,
+          "GetFileAttributesExA");
+
     // a file that is not modified
     f = fopen("other.txt", "rb");
     char text[16] = "";

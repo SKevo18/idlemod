@@ -39,14 +39,14 @@ func installKart2(t *testing.T, dir string) {
 	}
 	i := game.Install{Game: g, Dir: dir}
 	write(t, i.ExePath(), "not the real exe")
-	image, err := archive.Create(g.Format, map[string]archive.File{"karts.txt": {Data: []byte("speed 1")}})
+	parts, err := archive.Create(g.Format, map[string]archive.File{"karts.txt": {Data: []byte("speed 1")}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := os.MkdirAll(filepath.Dir(i.DataPath()), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := image.WriteFile(i.DataPath()); err != nil {
+	if err := archive.WriteParts(parts, i.DataPath()); err != nil {
 		t.Fatal(err)
 	}
 }

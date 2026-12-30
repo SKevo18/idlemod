@@ -9,8 +9,6 @@ void *__stdcall GetCurrentProcess(void);
 int __stdcall TerminateProcess(void *, unsigned);
 int __stdcall QueryPerformanceCounter(int64_t *);
 int __stdcall QueryPerformanceFrequency(int64_t *);
-typedef struct { uint32_t format, type, usage, pool, size, samples, width, height; } surface_desc;
-typedef struct { int32_t pitch; uint8_t *bits; } locked_rect;
 ]]
 local C = ffi.C
 
@@ -22,48 +20,7 @@ local function now()
     return tonumber(ticks[0]) / ticks_per_second
 end
 
-local function method(object, index, ctype)
-    return ffi.cast(ctype, ffi.cast("void ***", object)[0][index])
-end
-
--- Saves the Direct3D 8 back buffer. A copy of the window would be black.
-local function picture(name)
-    local function check(result, what)
-        if result < 0 then error(("%s: 0x%08X"):format(what, result % 2 ^ 32)) end
-    end
-    local release = "unsigned long (__stdcall *)(void *)"
-    local device = ffi.cast("void **", 0x87CBD0)[0]
-    local out = ffi.new("void *[1]")
-    check(method(device, 16, "long (__stdcall *)(void *, unsigned, int, void **)")(device, 0, 0, out), "GetBackBuffer")
-    local back = out[0]
-    local desc = ffi.new("surface_desc")
-    check(method(back, 8, "long (__stdcall *)(void *, surface_desc *)")(back, desc), "GetDesc")
-    check(method(device, 27, "long (__stdcall *)(void *, unsigned, unsigned, uint32_t, void **)")(
-        device, desc.width, desc.height, desc.format, out), "CreateImageSurface")
-    local image = out[0]
-    check(method(device, 28, "long (__stdcall *)(void *, void *, void *, unsigned, void *, void *)")(
-        device, back, nil, 0, image, nil), "CopyRects")
-    local rect = ffi.new("locked_rect")
-    check(method(image, 9, "long (__stdcall *)(void *, locked_rect *, void *, unsigned long)")(image, rect, nil, 0x10),
-          "LockRect")
-
-    local depth = (desc.format == 21 or desc.format == 22) and 4 or 2
-    local row, size = desc.width * depth, desc.width * depth * desc.height
-    local rows = {}
-    for y = 0, desc.height - 1 do rows[#rows + 1] = ffi.string(rect.bits + y * rect.pitch, row) end
-    method(image, 10, "long (__stdcall *)(void *)")(image)
-    method(image, 2, release)(image)
-    method(back, 2, release)(back)
-
-    -- BI_BITFIELDS with the masks of X8R8G8B8 or R5G6B5
-    local masks = depth == 4 and {0xFF0000, 0xFF00, 0xFF} or {0xF800, 0x7E0, 0x1F}
-    local file = assert(io.open(name .. ".bmp", "wb"))
-    file:write("BM", ffi.string(ffi.new("uint32_t[3]", 66 + size, 0, 66), 12),
-               ffi.string(ffi.new("uint32_t[13]", {40, desc.width, 2 ^ 32 - desc.height, 1 + depth * 8 * 65536, 3, size,
-                                                   0, 0, 0, 0, masks[1], masks[2], masks[3]}), 52), unpack(rows))
-    file:close()
-    idlemod.log("picture: %s.bmp, %dx%d, format %d", name, desc.width, desc.height, desc.format)
-end
+local function picture(name) idlemod.screenshot(name .. ".bmp") end
 
 -- Computer karts fire an item with a chance of 1 in 800 per frame. Here they fire at once.
 idlemod.patch(0x43A5E5, "68 20 03 00 00", "68 01 00 00 00")
@@ -125,7 +82,7 @@ local function run()
 end
 
 local test = coroutine.create(run)
-mhk2.on_frame(function()
+idlemod.on_frame(function()
     local start = now()
     local ok, message = coroutine.resume(test)
     lua_time, lua_frames = lua_time + now() - start, lua_frames + 1

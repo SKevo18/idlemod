@@ -205,6 +205,28 @@ func TestDescribe(t *testing.T) {
 	}
 }
 
+func TestTitles(t *testing.T) {
+	for heading, want := range map[string]string{
+		"Crazy Powerups for Moorhuhn Kart 2 (en)":       "Crazy Powerups",
+		"OP Moorhuhn for Moorhuhn Kart 4":               "OP Moorhuhn",
+		"Faster Karts Moorhuhn Kart 2 (en)":             "Faster Karts",
+		"New Sounds mod for Moorhuhnjagd":               "New Sounds",
+		"Red Hats for Moorhuhn 3":                       "Red Hats",
+		"Red Hats for Moorhuhn X":                       "Red Hats",
+		"Red Hats for Moorhuhn: Das verbotene Schloss":  "Red Hats",
+		"Red Hats for Schatz des Pharao":                "Red Hats",
+		"Red Hats for Schatzjäger 2":                    "Red Hats",
+		"Red Hats for TINcan Escape":                    "Red Hats",
+		"Golden Moorhuhn":                               "Golden Moorhuhn",
+		"A Hat for Moorhuhn and Friends for Moorhuhn 2": "A Hat for Moorhuhn and Friends",
+	} {
+		m := Mod{}
+		if m.Describe("# " + heading); m.Title != want {
+			t.Errorf("%q gives the title %q; want %q", heading, m.Title, want)
+		}
+	}
+}
+
 // The mods in this repository must stay readable.
 func TestRepositoryMods(t *testing.T) {
 	games, err := os.ReadDir("../../mods")

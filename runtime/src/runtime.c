@@ -10,13 +10,13 @@
 #include "lauxlib.h"
 #include "lua.h"
 #include "lualib.h"
+#include "overlay.h"
 #include "runtime.h"
 
-static FILE *log_file;
-static DWORD main_thread;
-static uint8_t *entry_point;
-static uint8_t entry_bytes[5];
-static wchar_t runtime_dir[MAX_PATH];
+FILE *log_file;
+DWORD main_thread;
+static const void *game_base;
+wchar_t runtime_dir[MAX_PATH]; // with a backslash at the end
 
 void to_utf8(const wchar_t *text, char *out, int size) {
     if (!WideCharToMultiByte(CP_UTF8, 0, text, -1, out, size, NULL, NULL)) *out = 0;
@@ -47,14 +47,14 @@ void log_line(const char *format, ...) {
 }
 
 // Logs the place of an access violation and the likely callers, then lets the game handle it as before.
-static LONG CALLBACK log_crash(EXCEPTION_POINTERS *info) {
+LONG CALLBACK log_crash(EXCEPTION_POINTERS *info) {
     static LONG count;
     if (info->ExceptionRecord->ExceptionCode != EXCEPTION_ACCESS_VIOLATION || InterlockedIncrement(&count) > 3)
         return EXCEPTION_CONTINUE_SEARCH;
 
     char callers[256] = "";
     int length = 0;
-    uint8_t *base = (uint8_t *)GetModuleHandleW(NULL);
+    uint8_t *base = (uint8_t *)(game_base ? game_base : GetModuleHandleW(NULL));
     uint8_t *code = base + 0x1000, *code_end = code;
     MEMORY_BASIC_INFORMATION region;
     if (VirtualQuery(code, &region, sizeof region)) code_end = (uint8_t *)region.BaseAddress + region.RegionSize;
@@ -88,7 +88,7 @@ static uint8_t *put_jump(uint8_t *at, const void *target) {
 }
 
 // SHA-256 of a file as lower-case hex.
-static BOOL sha256_file(const wchar_t *path, char hex[65]) {
+BOOL sha256_file(const wchar_t *path, char hex[65]) {
     BOOL ok = FALSE;
     HCRYPTPROV provider = 0;
     HCRYPTHASH hash = 0;
@@ -177,10 +177,13 @@ static int traceback(lua_State *L) {
     return 1;
 }
 
-// Runs lua/idlemod.lua, which loads the mods.
-static void start_lua(const wchar_t *mods, const char *hash) {
+// Runs lua/idlemod.lua, which loads the mods. The base is the address of the exe.
+void start_lua(const wchar_t *mods, const char *hash, const void *base) {
+    game_base = base;
     static const luaL_Reg functions[] = {
-        {"log", l_log}, {"hook", l_hook}, {"unhook", l_unhook}, {"write", l_write}, {NULL, NULL}};
+        {"log", l_log},         {"hook", l_hook},   {"unhook", l_unhook}, {"write", l_write},
+        {"overlay", l_overlay}, {"panel", l_panel}, {"screen", l_screen}, {"screenshot", l_screenshot},
+        {"capture", l_capture}, {NULL, NULL}};
     static char lua_dir[MAX_PATH * 3], lua_mods[32768 * 3];
     to_utf8(runtime_dir, lua_dir, sizeof lua_dir);
     to_utf8(mods, lua_mods, sizeof lua_mods);
@@ -197,7 +200,7 @@ static void start_lua(const wchar_t *mods, const char *hash) {
     if (!failed) {
         lua_newtable(L);
         luaL_register(L, NULL, functions);
-        lua_pushnumber(L, (uintptr_t)GetModuleHandleW(NULL));
+        lua_pushnumber(L, (uintptr_t)base);
         lua_setfield(L, -2, "base");
         lua_pushstring(L, hash);
         lua_setfield(L, -2, "sha256");
@@ -209,6 +212,11 @@ static void start_lua(const wchar_t *mods, const char *hash) {
     }
     if (failed) log_line("error: %s", lua_tostring(L, -1));
 }
+
+// The rest makes the DLL start by itself. test/check.c has its own start.
+#ifndef IDLEMOD_CHECK
+static uint8_t *entry_point;
+static uint8_t entry_bytes[5];
 
 static void start(void) {
     static wchar_t exe[MAX_PATH], folder[MAX_PATH], log_path[MAX_PATH + 16], manifest[MAX_PATH], mods[32768];
@@ -235,7 +243,7 @@ static void start(void) {
     if (GetEnvironmentVariableW(L"IDLEMOD_FILES", manifest, MAX_PATH) && !files_start(manifest, folder))
         log_line("error: the game runs with its original files");
     if (!GetEnvironmentVariableW(L"IDLEMOD_MODS", mods, sizeof mods / sizeof *mods)) return;
-    if (sha256_file(exe, hash)) start_lua(mods, hash);
+    if (sha256_file(exe, hash)) start_lua(mods, hash, GetModuleHandleW(NULL));
     else log_line("error: cannot read the exe");
 }
 
@@ -263,3 +271,4 @@ BOOL WINAPI DllMain(HINSTANCE self, DWORD reason, LPVOID reserved) {
     memcpy(jump + 1, &distance, 4);
     return write_code(entry_point, jump, sizeof jump);
 }
+#endif

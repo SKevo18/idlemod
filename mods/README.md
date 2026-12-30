@@ -12,6 +12,16 @@ The app lists the mods in this folder and downloads the ones that a user chooses
 | `config.json` | Values for `mod.gopatch`, which is then a [Go template](https://pkg.go.dev/text/template) |
 | `init.lua` | A script that runs inside the game |
 
+The paths are the ones that `idlemod-cli unpack` writes. Three games have more than one archive. Their paths start in the game folder, and an archive is like a folder with the name of its file:
+
+| Game | Examples |
+| --- | --- |
+| Moorhuhn: Das verbotene Schloss | `source/MH-DvS.pack/characters/texture/kroet.tga`, `source/MH-DvS_language.pack/controller_config.txt` |
+| Moorhuhn: Tiger and Chicken | `source/pkg/mine_a.zip/textures/arc_large_a_c.dds`, `source/audio/speech-german.fsb` |
+| TINcan Escape | `source/media/packs/Textures.zip/0.dds`, `source/media/sfx/MUSIC_01lab.ogg` |
+
+New files work inside of archives. Files outside of them, such as the music of TINcan Escape, can only be replaced.
+
 A mod needs a `README.md` and at least one of the others. Prefer `mod.gopatch` to whole text files, because then other mods can change the rest of the file.
 
 ```
@@ -23,7 +33,7 @@ This replaces line 12. The [gopatch](https://github.com/SKevo18/gopatch) reposit
 
 ## Scripts
 
-Scripts are in Lua and work with the exact version of a game for which the app knows the addresses. At the moment that is the German Moorhuhn Kart 2 V1.0. Mods that only change files work with every version.
+Scripts are in Lua and work with the exact version of a game for which the app knows the addresses, see [runtime/lua/games/index.lua](../runtime/lua/games/index.lua). Mods that only change files work with every version.
 
 ```lua
 local mhk2 = idlemod.game
@@ -36,11 +46,37 @@ end)
 Every game has these functions:
 
 - `idlemod.log(format, ...)` writes a line into the log
+- `idlemod.on_frame(handler)` runs a function before the game shows a picture
 - `idlemod.patch(address, old, new)` replaces bytes, if the old ones are there
+- `idlemod.patches{{address, old, new}, ...}` returns a function that makes several of these changes with `true` and takes them back with `false`
 - `idlemod.hook(symbol, replacement)` replaces a function of the game and passes the original one to the replacement
 - `idlemod.func(symbol)` returns a function of the game to call it
+- `idlemod.follow(type, address, offset, ...)` follows pointers of the game and returns a pointer to the value, or `nil` if there is none at the moment
+- `idlemod.screenshot(path)` saves the next picture as a BMP file
 - `idlemod.game` is the module of the game
 
-A script that fails is taken back completely, and the game goes on without it. The app shows the error after the game ends.
+A `symbol` is a table with the address, the C type and the first bytes of a function. A script that fails is taken back completely, and the game goes on without it. The app shows the error after the game ends.
 
-[runtime/lua/games/mhk2.lua](../runtime/lua/games/mhk2.lua) has everything that is there for Moorhuhn Kart 2, such as `on_frame`, `on_powerup`, `cars` and `settings`.
+The modules in [runtime/lua/games](../runtime/lua/games) list what is known about each game. Moorhuhn Kart 2 has the most, such as `on_powerup`, `cars` and `settings`.
+
+### The console
+
+Scripts can add their own commands to a console, which opens with the key left of the 1. On some keyboards that is the key next to the left Shift. Up and Down choose a command, Left and Right change its value, and Enter uses it. It is also possible to type a command, such as `speed 2`. While the console is open, the game gets no key presses.
+
+```lua
+local menu = idlemod.menu
+
+local shield = menu.toggle("shield", "Nothing can hit you")
+menu.toggle("free_shop", "Everything is free", idlemod.patches{{0x4C47DC, "89 94 81 1C 08 00 00", "0F 1F 80 00 00 00 00"}})
+menu.number("speed", "Speed of your kart", {min = 1, max = 5, step = 0.5}, function(value) end)
+menu.choice("item", "Give yourself an item", {"rocket", "turbo"}, function(name, position) end)
+menu.action("win", "Win the race", function() end)
+
+idlemod.on_frame(function()
+    if shield.on then end
+end)
+```
+
+`menu.print(format, ...)` writes into the console. The console also has the commands `help`, `clear` and `lua`, which runs a line of Lua in the game: `lua idlemod.game.name`.
+
+Every game has a mod with the ID `cheat_menu` that shows how this works.
