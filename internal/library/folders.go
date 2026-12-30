@@ -6,16 +6,24 @@ import (
 	"runtime"
 )
 
+// scanLevels returns how deep the search for games goes. It is less on Windows, because a bottle has far fewer files.
+func scanLevels() int {
+	if runtime.GOOS == "windows" {
+		return 3
+	}
+	return 5
+}
+
 // usualFolders returns the folders where games are normally installed.
 func usualFolders() []string {
 	if runtime.GOOS == "windows" {
 		var folders []string
 		for _, variable := range []string{"ProgramFiles", "ProgramFiles(x86)", "ProgramW6432"} {
 			if dir := os.Getenv(variable); dir != "" {
-				folders = append(folders, dir)
+				folders = append(folders, dir, filepath.Join(dir, `Steam\steamapps\common`))
 			}
 		}
-		return append(folders, `C:\Games`)
+		return append(folders, `C:\Games`, `C:\GOG Games`)
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {

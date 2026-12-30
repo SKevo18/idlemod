@@ -220,8 +220,13 @@ func TestRuntimeServesArchive(t *testing.T) {
 	t.Cleanup(func() { os.RemoveAll(temp) })
 	install := installKart2(t, filepath.Join(temp, "Schatzjäger Тест"))
 	writeFile(t, filepath.Join(install.Dir, "other.txt"), "plain")
-	if out, err := exec.Command(compiler, "-O1", "-static", "-o", install.ExePath(), "testdata/reader.c").CombinedOutput(); err != nil {
+	// The linker cannot write to a folder with such a name.
+	exe := filepath.Join(temp, "reader.exe")
+	if out, err := exec.Command(compiler, "-O1", "-static", "-o", exe, "testdata/reader.c").CombinedOutput(); err != nil {
 		t.Fatalf("%v\n%s", err, out)
+	}
+	if err := os.Rename(exe, install.ExePath()); err != nil {
+		t.Fatal(err)
 	}
 
 	plan, err := Prepare(install, testMods(t), filepath.Join(temp, "план"))

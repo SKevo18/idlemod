@@ -3,7 +3,6 @@ package game
 
 import (
 	"fmt"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -72,12 +71,8 @@ func (i Install) ExePath() string { return filepath.Join(i.Dir, i.Exe) }
 // DataPath returns the path of the game's archive.
 func (i Install) DataPath() string { return filepath.Join(i.Dir, filepath.FromSlash(i.Data)) }
 
-// At returns the game in a folder.
-func At(dir string) (Install, bool) {
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		return Install{}, false
-	}
+// at returns the game in a folder with the given entries.
+func at(dir string, entries []os.DirEntry) (Install, bool) {
 	for _, g := range All {
 		for _, e := range entries {
 			if e.IsDir() || !strings.EqualFold(e.Name(), g.Exe) {
@@ -104,29 +99,30 @@ var skipped = []string{"windows", "programdata", "users", "node_modules", "$recy
 func Find(roots []string, levels int) []Install {
 	var found []Install
 	for _, root := range roots {
-		// Folders that cannot be read are skipped, so the walk itself never fails.
-		_ = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
-			if err != nil {
-				return fs.SkipDir
-			}
-			if !d.IsDir() {
-				return nil
-			}
-			if path != root && (strings.HasPrefix(d.Name(), ".") || slices.Contains(skipped, strings.ToLower(d.Name()))) {
-				return fs.SkipDir
-			}
-			if install, ok := At(path); ok {
-				if !slices.ContainsFunc(found, func(i Install) bool { return i.Dir == path }) {
-					found = append(found, install)
-				}
-				return fs.SkipDir
-			}
-			below, err := filepath.Rel(root, path)
-			if err != nil || (below != "." && strings.Count(below, string(filepath.Separator))+1 >= levels) {
-				return fs.SkipDir
-			}
-			return nil
-		})
+		found = search(root, levels, found)
+	}
+	return found
+}
+
+// search adds the games in a folder to the found ones. Folders that cannot be read have no games.
+func search(dir string, levels int, found []Install) []Install {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return found
+	}
+	if install, ok := at(dir, entries); ok {
+		if !slices.ContainsFunc(found, func(i Install) bool { return i.Dir == dir }) {
+			found = append(found, install)
+		}
+		return found
+	}
+	if levels == 0 {
+		return found
+	}
+	for _, e := range entries {
+		if e.IsDir() && !strings.HasPrefix(e.Name(), ".") && !slices.Contains(skipped, strings.ToLower(e.Name())) {
+			found = search(filepath.Join(dir, e.Name()), levels-1, found)
+		}
 	}
 	return found
 }

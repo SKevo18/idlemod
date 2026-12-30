@@ -15,10 +15,10 @@ jobs:
     name: Runtime for the games
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - run: sudo apt-get update && sudo apt-get install -y gcc-mingw-w64-i686 gcc-multilib
       - run: runtime/build.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: runtime
           path: internal/launch/runtime
@@ -32,11 +32,11 @@ jobs:
         os: [ubuntu-24.04, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-go@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         with:
           name: runtime
           path: internal/launch/runtime
@@ -47,6 +47,7 @@ jobs:
         with:
           msystem: MINGW32
           install: mingw-w64-i686-gcc
+          suppress-deprecation-warnings: msystem-mingw32
       - if: runner.os == 'Windows'
         shell: bash
         run: cygpath -w '${{ steps.msys2.outputs.msys2-location }}\mingw32\bin' >> "$GITHUB_PATH"
@@ -69,16 +70,16 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-go@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: app/frontend/package-lock.json
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         with:
           name: runtime
           path: internal/launch/runtime
@@ -96,7 +97,7 @@ jobs:
             Windows) 7z a "../../idlemod-${{ matrix.name }}.zip" idlemod.exe ;;
             Linux) tar -czf "../../idlemod-${{ matrix.name }}.tar.gz" idlemod ;;
           esac
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: idlemod-${{ matrix.name }}
           path: idlemod-${{ matrix.name }}.*
@@ -106,8 +107,8 @@ jobs:
     name: Command-line tool
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-go@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
       - name: Build
@@ -120,7 +121,7 @@ jobs:
             tar -czf "idlemod-cli-$os-$arch.tar.gz" "$name" LICENSE README.md
             rm "$name"
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: idlemod-cli
           path: idlemod-cli-*.tar.gz
@@ -134,7 +135,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         with:
           pattern: idlemod-*
           merge-multiple: true

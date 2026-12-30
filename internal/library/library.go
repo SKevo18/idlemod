@@ -24,8 +24,6 @@ const (
 	officialMods = "official-mods" // mods from the repository, replaced as a whole by an update
 	runtimeDir   = "runtime"
 	plansDir     = "plans"
-
-	scanLevels = 5
 )
 
 // ErrNoGame is returned for a folder without a supported game.
@@ -96,12 +94,12 @@ func (l *Library) Scan() {
 	l.mu.Lock()
 	folders := slices.Clone(l.settings.Folders)
 	l.mu.Unlock()
-	l.addInstalls(game.Find(append(usualFolders(), folders...), scanLevels))
+	l.addInstalls(game.Find(append(usualFolders(), folders...), scanLevels()))
 }
 
 // AddFolder searches a folder for games and remembers it.
 func (l *Library) AddFolder(dir string) error {
-	installs := game.Find([]string{dir}, scanLevels)
+	installs := game.Find([]string{dir}, scanLevels())
 	if len(installs) == 0 {
 		return ErrNoGame
 	}
