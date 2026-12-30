@@ -20,6 +20,37 @@ local invincible = menu.toggle("invincible", "Items of the others do not hurt yo
 local speed = menu.number("speed", "Speed of your kart", {min = 0.5, max = 3, step = 0.25, value = 1})
 local rivals = menu.number("rivals", "Speed of the other karts", {min = 0.25, max = 2, step = 0.25, value = 1})
 
+-- A track ends at invisible upright faces that put a kart back onto the road. The game has only this one kind, so a
+-- fall zone is a face with no ground on one side, as at the sea in Dubai and at the river in Berlin.
+local ZONE_STATES = {"off", "ignore", "solid"}
+local reset_zones = menu.mode("reset_zones", "Borders on land: normal, not there, a wall", ZONE_STATES)
+local fall_zones = menu.mode("fall_zones", "Borders at water and cliffs: same choices", ZONE_STATES)
+local touch_wall = idlemod.func(mhk4.symbols.touch_wall)
+local grounds
+
+local function zone_state(contact)
+    if reset_zones.state == fall_zones.state then return reset_zones.state end
+    grounds = grounds or mhk4.grounds()
+    for _, distance in ipairs{-1.5, 1.5} do -- about the length of a kart
+        local x, z = contact.x + distance * contact.normal_x, contact.z + distance * contact.normal_z
+        if not mhk4.has_ground(grounds, x, contact.y, z) then return fall_zones.state end
+    end
+    return reset_zones.state
+end
+
+-- This runs only while a kart touches a zone, and a normal zone moves the kart away at once.
+idlemod.hook(mhk4.symbols.touch_reset_zone, function(original, settings, joint, contact)
+    local is_zone_first = contact.a.object.surface == mhk4.surfaces.reset_zone
+    local kart = (is_zone_first and contact.b or contact.a).object.kart
+    local state = kart == mhk4.player() and zone_state(contact) or "off"
+    if state == "solid" then return touch_wall(settings, joint, contact) end
+
+    local reset = kart.reset
+    original(settings, joint, contact)
+    if state == "ignore" then kart.reset = reset end
+    return joint
+end)
+
 -- Each kind of upgrade has a place that compares the price with the money and one that takes the price away. The
 -- second one is followed by a jump for amounts below zero, which has to be taken now.
 menu.toggle("free_shop", "Everything in the shop is free", idlemod.patches{
@@ -51,12 +82,18 @@ menu.action("win_race", "End the race as the winner", function()
 end)
 
 local last_item
+local was_below = false
 idlemod.on_frame(function()
     local kart = mhk4.player()
     if not kart then
-        last_item = nil
+        last_item, grounds, was_below = nil, nil, false
         return
     end
+
+    -- Behind the ignored zones the ground ends, and the game lets a kart fall forever. No track goes below -1.
+    local is_below = kart.y < -10
+    if is_below and not was_below then kart.reset = 1 end
+    was_below = is_below
 
     if kart.item ~= mhk4.items.none then
         -- The turbine of the frog counts down from three uses.
