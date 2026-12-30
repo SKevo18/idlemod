@@ -159,6 +159,31 @@ func TestScanFindsBottles(t *testing.T) {
 	}
 }
 
+func TestSetWine(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows needs no Wine")
+	}
+	data := t.TempDir()
+	wine := filepath.Join(t.TempDir(), "wine")
+	write(t, wine, "")
+	l := open(t, data)
+	if err := l.SetWine(wine, ""); err == nil {
+		t.Error("SetWine accepts a file that is not a program")
+	}
+	if err := os.Chmod(wine, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := l.SetWine(wine, ""); err != nil {
+		t.Fatal(err)
+	}
+	if got := open(t, data).Wine().Program; got != wine {
+		t.Errorf("after a restart, the program is %q; want %q", got, wine)
+	}
+	if err := l.SetWine("", ""); err != nil || l.Wine().Program != "" {
+		t.Errorf("SetWine without a program: %v, %+v", err, l.Wine())
+	}
+}
+
 func TestDamagedSettings(t *testing.T) {
 	dir := t.TempDir()
 	write(t, filepath.Join(dir, settingsFile), "{")

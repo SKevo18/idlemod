@@ -153,8 +153,8 @@ func writeImage(image *archive.Image, name, manifestPath, dataPath string) error
 }
 
 // Command returns the command that starts the game and runs until the game ends.
-func (p *Plan) Command(launcher string) (*exec.Cmd, error) {
-	host, err := hostOf(p.Install.Dir)
+func (p *Plan) Command(launcher string, wine Wine) (*exec.Cmd, error) {
+	host, err := hostOf(p.Install.Dir, wine)
 	if err != nil {
 		return nil, err
 	}

@@ -6,10 +6,11 @@ import info from "lucide-static/icons/info.svg?raw";
 import loader from "lucide-static/icons/loader-circle.svg?raw";
 import play from "lucide-static/icons/play.svg?raw";
 import refresh from "lucide-static/icons/refresh-cw.svg?raw";
+import settings from "lucide-static/icons/settings.svg?raw";
 import script from "lucide-static/icons/scroll-text.svg?raw";
 import warning from "lucide-static/icons/triangle-alert.svg?raw";
 import close from "lucide-static/icons/x.svg?raw";
 
 export const icons = {
-  close, download, folderOpen, folderPlus, grip, info, loader, play, refresh, script, warning,
+  close, download, folderOpen, folderPlus, grip, info, loader, play, refresh, script, settings, warning,
 };

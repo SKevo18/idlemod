@@ -3,9 +3,9 @@
 #
 # Needs i686-w64-mingw32-gcc. LuaJIT's build also runs two small 32-bit helper programs. On Linux they are native
 # programs (package gcc-multilib). macOS cannot run 32-bit code, so there they are Windows programs, and WINE is the
-# command that starts them:
+# command that starts them, for example:
 #
-#   WINE="$HOME/Applications/CrossOver.app/Contents/SharedSupport/CrossOver/bin/wine --bottle Games" runtime/build.sh
+#   WINE=/path/to/wine runtime/build.sh
 set -eu
 
 LUAJIT_COMMIT=b82d612fe6d4d9901e63cb9fb9d7ddd201b03180

@@ -33,6 +33,7 @@ var ErrNoGame = errors.New("there is no supported game in this folder")
 type settings struct {
 	Folders []string            `json:"folders"` // folders that the user added
 	Mods    map[string][]string `json:"mods"`    // game folder to the IDs of its active mods, in order
+	Wine    launch.Wine         `json:"wine"`
 }
 
 // A Library holds the games and mods. Its methods can be called from several goroutines.
@@ -199,6 +200,25 @@ func (l *Library) SetMods(dir string, ids []string) error {
 	return l.save()
 }
 
+// Wine returns the Wine that the user chose.
+func (l *Library) Wine() launch.Wine {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.settings.Wine
+}
+
+// SetWine chooses the Wine that starts all games. Without a program, the place of a game decides.
+func (l *Library) SetWine(program, prefix string) error {
+	wine, err := launch.NewWine(program, prefix)
+	if err != nil {
+		return err
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.settings.Wine = wine
+	return l.save()
+}
+
 // Check merges mods for a game without starting it. It returns the changes that get lost, or the reason why the mods do
 // not fit the game.
 func (l *Library) Check(dir string, ids []string) ([]mod.Conflict, error) {
@@ -256,7 +276,7 @@ func (l *Library) Play(dir string) error {
 	if err != nil {
 		return err
 	}
-	cmd, err := plan.Command(launcher)
+	cmd, err := plan.Command(launcher, l.settings.Wine)
 	if err != nil {
 		return err
 	}

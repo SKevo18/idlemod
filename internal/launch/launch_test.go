@@ -185,13 +185,69 @@ func TestWindowsPaths(t *testing.T) {
 			t.Errorf("path(%q) = %q; want %q", file, got, want)
 		}
 	}
-	if _, err := hostOf("/home/me/games/kart"); err == nil {
-		t.Error("a game outside of a prefix has a host")
+}
+
+func TestChosenWine(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows needs no Wine")
+	}
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	path := func(name string) string { return filepath.Join(home, name) }
+	writeFile(t, path("bin/wine"), "")
+	writeFile(t, path("Wine Stable.app/Contents/Resources/wine/bin/wine"), "")
+	for _, program := range []string{"bin/wine", "Wine Stable.app/Contents/Resources/wine/bin/wine"} {
+		if err := os.Chmod(path(program), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	writeFile(t, path("notes.txt"), "not a program")
+	writeFile(t, path("prefix/drive_c/x"), "")
+	writeFile(t, path("own/drive_c/kart/x"), "")
+	writeFile(t, path("bottle/cxbottle.conf"), "")
+
+	for _, bad := range [][2]string{{"~/missing", ""}, {"~/notes.txt", ""}, {"~/bin", ""}, {"~/Other.app", ""}, {"~/bin/wine", "~/bin"}} {
+		if w, err := NewWine(bad[0], bad[1]); err == nil {
+			t.Errorf("NewWine(%q, %q) = %+v; want an error", bad[0], bad[1], w)
+		}
+	}
+	if w, err := NewWine("", "~/prefix"); err != nil || w != (Wine{}) {
+		t.Errorf("NewWine without a program = %+v, %v; want none", w, err)
+	}
+	if w, err := NewWine("~/Wine Stable.app", ""); err != nil || w.Program != path("Wine Stable.app/Contents/Resources/wine/bin/wine") {
+		t.Errorf("the Wine in an app = %+v, %v", w, err)
+	}
+
+	chosen, err := NewWine("~/bin/wine", "~/prefix")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, test := range []struct {
+		name, game string
+		wine       Wine
+		prefix     string
+	}{
+		{"a game anywhere", "games/kart", chosen, "prefix"},
+		{"a game in its own prefix", "own/drive_c/kart", chosen, "own"},
+		{"a game in a bottle", "bottle/drive_c/kart", chosen, "prefix"},
+		{"the default prefix", "games/kart", Wine{Program: chosen.Program}, ".wine"},
+	} {
+		h, err := hostOf(path(test.game), test.wine)
+		if err != nil {
+			t.Errorf("%s: %v", test.name, err)
+			continue
+		}
+		if h.wine[0] != chosen.Program || h.prefix != path(test.prefix) || h.env[0] != "WINEPREFIX="+path(test.prefix) {
+			t.Errorf("%s runs with %+v; want the prefix %s", test.name, h, test.prefix)
+		}
+	}
+	if _, err := hostOf(path("games/kart"), Wine{}); err == nil {
+		t.Error("a game outside of a prefix has a host without a chosen Wine")
 	}
 }
 
 // This test runs a Windows program with the runtime. It needs i686-w64-mingw32-gcc and, unless it runs on Windows, a
-// wine prefix or a CrossOver bottle in IDLEMOD_TEST_PREFIX.
+// Wine prefix or a CrossOver bottle in IDLEMOD_TEST_PREFIX. IDLEMOD_TEST_WINE can name the Wine program for it.
 func TestRuntimeServesArchive(t *testing.T) {
 	parent := os.TempDir()
 	if runtime.GOOS != "windows" {
@@ -233,7 +289,7 @@ func TestRuntimeServesArchive(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cmd, err := plan.Command(launcher)
+	cmd, err := plan.Command(launcher, Wine{Program: os.Getenv("IDLEMOD_TEST_WINE")})
 	if err != nil {
 		t.Fatal(err)
 	}

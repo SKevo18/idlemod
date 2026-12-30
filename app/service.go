@@ -2,7 +2,9 @@ package main
 
 import (
 	"context"
+	"runtime"
 
+	"github.com/SKevo18/idlemod/internal/launch"
 	"github.com/SKevo18/idlemod/internal/library"
 	"github.com/SKevo18/idlemod/internal/mod"
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -19,6 +21,8 @@ type App struct {
 type State struct {
 	Games      []library.Game `json:"games"`
 	Downloaded bool           `json:"downloaded"` // the official mods are there
+	Wine       launch.Wine    `json:"wine"`
+	NeedsWine  bool           `json:"needsWine"` // false on Windows
 }
 
 // State returns the current state.
@@ -27,7 +31,7 @@ func (a *App) State() (State, error) {
 		return State{}, a.err
 	}
 	games, err := a.library.Games()
-	return State{games, a.library.HasOfficialMods()}, err
+	return State{games, a.library.HasOfficialMods(), a.library.Wine(), runtime.GOOS != "windows"}, err
 }
 
 // Scan searches the computer for games.
@@ -71,6 +75,29 @@ func (a *App) SetMods(dir string, ids []string) error { return a.library.SetMods
 // Check returns the changes that later mods replace. It fails if the mods do not fit the game.
 func (a *App) Check(dir string, ids []string) ([]mod.Conflict, error) {
 	return a.library.Check(dir, ids)
+}
+
+// ChooseWine lets the user choose a Wine program or an app with one. It returns an empty path if the user cancels.
+func (a *App) ChooseWine() (string, error) {
+	return a.app.Dialog.OpenFile().SetTitle("Choose a Wine program").PromptForSingleSelection()
+}
+
+// ChoosePrefix lets the user choose a Wine prefix. It returns an empty path if the user cancels.
+func (a *App) ChoosePrefix() (string, error) {
+	return a.app.Dialog.OpenFile().
+		SetTitle("Choose a Wine prefix").
+		CanChooseDirectories(true).
+		CanChooseFiles(false).
+		ShowHiddenFiles(true).
+		PromptForSingleSelection()
+}
+
+// SetWine chooses the Wine that starts all games, or none.
+func (a *App) SetWine(program, prefix string) (State, error) {
+	if err := a.library.SetWine(program, prefix); err != nil {
+		return State{}, err
+	}
+	return a.State()
 }
 
 // Play starts a game with its active mods.

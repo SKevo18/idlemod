@@ -2,6 +2,7 @@ package launch
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -16,34 +17,105 @@ type host struct {
 	env    []string
 }
 
-// ErrNoWine is returned when a game in a wine prefix has no wine to run with.
-var ErrNoWine = errors.New("no wine or CrossOver found for this game")
+// ErrNoWine is returned when there is nothing that can run a game.
+var ErrNoWine = errors.New("no Wine or CrossOver found for this game, choose a Wine program in the settings")
+
+// Wine is a Wine that the user chose. The zero value means that the place of a game decides.
+type Wine struct {
+	Program string `json:"program"`
+	Prefix  string `json:"prefix"` // empty for the default prefix of Wine
+}
+
+// NewWine checks what the user chose. The program can also be a macOS app that contains Wine.
+func NewWine(program, prefix string) (Wine, error) {
+	if program == "" {
+		return Wine{}, nil
+	}
+	var err error
+	if program, err = absolute(program); err != nil {
+		return Wine{}, err
+	}
+	if filepath.Ext(program) == ".app" {
+		// Both the builds of WineHQ and others have it there.
+		program = filepath.Join(program, "Contents/Resources/wine/bin/wine")
+	}
+	if info, err := os.Stat(program); err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0o111 == 0 {
+		return Wine{}, fmt.Errorf("there is no Wine program at %s", program)
+	}
+	if prefix == "" {
+		return Wine{Program: program}, nil
+	}
+	if prefix, err = absolute(prefix); err != nil {
+		return Wine{}, err
+	}
+	if info, err := os.Stat(filepath.Join(prefix, "drive_c")); err != nil || !info.IsDir() {
+		return Wine{}, fmt.Errorf("%s is not a Wine prefix, because it has no folder drive_c", prefix)
+	}
+	return Wine{program, prefix}, nil
+}
+
+// absolute returns the full path for a path that the user typed.
+func absolute(path string) (string, error) {
+	if rest, ok := strings.CutPrefix(path, "~/"); ok {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return "", err
+		}
+		return filepath.Join(home, rest), nil
+	}
+	return filepath.Abs(path)
+}
 
 // hostOf returns the host for a game folder.
-func hostOf(dir string) (*host, error) {
+func hostOf(dir string, chosen Wine) (*host, error) {
 	if runtime.GOOS == "windows" {
 		return &host{}, nil
 	}
-	before, _, ok := strings.Cut(filepath.ToSlash(dir)+"/", "/drive_c/")
-	if !ok {
-		return nil, errors.New("the game is not in a CrossOver bottle or a wine prefix")
+	prefix, bottle := prefixOf(dir)
+	if chosen.Program != "" {
+		// A bottle of CrossOver is only for CrossOver.
+		if prefix == "" || bottle {
+			prefix = chosen.Prefix
+		}
+		if prefix == "" {
+			home, err := os.UserHomeDir()
+			if err != nil {
+				return nil, err
+			}
+			prefix = filepath.Join(home, ".wine")
+		}
+		return newHost(chosen.Program, prefix), nil
 	}
-	h := &host{prefix: filepath.FromSlash(before)}
-	if _, err := os.Stat(filepath.Join(h.prefix, "cxbottle.conf")); err == nil {
+	if prefix == "" {
+		return nil, errors.New("the game is not in a CrossOver bottle or a Wine prefix, choose a Wine program in the settings")
+	}
+	if bottle {
 		wine, err := crossOver()
 		if err != nil {
 			return nil, err
 		}
-		h.wine = []string{wine, "--bottle", filepath.Base(h.prefix), "--no-gui"}
-		return h, nil
+		return &host{prefix: prefix, wine: []string{wine, "--bottle", filepath.Base(prefix), "--no-gui"}}, nil
 	}
 	wine, err := exec.LookPath("wine")
 	if err != nil {
 		return nil, ErrNoWine
 	}
-	h.wine = []string{wine}
-	h.env = []string{"WINEPREFIX=" + h.prefix}
-	return h, nil
+	return newHost(wine, prefix), nil
+}
+
+func newHost(wine, prefix string) *host {
+	return &host{prefix: prefix, wine: []string{wine}, env: []string{"WINEPREFIX=" + prefix}}
+}
+
+// prefixOf returns the prefix that a folder is in, and whether it is a bottle of CrossOver.
+func prefixOf(dir string) (prefix string, bottle bool) {
+	before, _, ok := strings.Cut(filepath.ToSlash(dir)+"/", "/drive_c/")
+	if !ok {
+		return "", false
+	}
+	prefix = filepath.FromSlash(before)
+	_, err := os.Stat(filepath.Join(prefix, "cxbottle.conf"))
+	return prefix, err == nil
 }
 
 // crossOver returns the path of CrossOver's wine.

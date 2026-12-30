@@ -2,13 +2,14 @@
   import type { Game } from "../bindings/github.com/SKevo18/idlemod/internal/library";
   import Icon from "./Icon.svelte";
 
-  let { games, selected, scanning, onselect, onadd, onscan }: {
+  let { games, selected, scanning, onselect, onadd, onscan, onsettings }: {
     games: Game[];
     selected?: string;
     scanning: boolean;
     onselect: (dir: string) => void;
     onadd: () => void;
     onscan: () => void;
+    onsettings?: () => void;
   } = $props();
 
   const isTwice = (game: Game) => games.filter((g) => g.id === game.id).length > 1;
@@ -38,6 +39,9 @@
     <button class="action" disabled={scanning} title="Search for games again" aria-label="Search for games again" onclick={onscan}>
       <Icon name="refresh" spin={scanning} />
     </button>
+    {#if onsettings}
+      <button class="action" title="Settings" aria-label="Settings" onclick={onsettings}><Icon name="settings" /></button>
+    {/if}
   </div>
 </nav>
 
@@ -122,7 +126,6 @@
 
   .actions {
     display: flex;
-    justify-content: space-between;
     padding: 12px;
   }
 
@@ -133,6 +136,10 @@
     height: 36px;
     padding: 0 10px;
     color: var(--side-muted);
+  }
+
+  .action:first-child {
+    margin-right: auto;
   }
 
   .action:hover:not(:disabled) {

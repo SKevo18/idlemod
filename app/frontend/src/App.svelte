@@ -3,9 +3,16 @@
   import { App as Backend, type State } from "../bindings/github.com/SKevo18/idlemod/app";
   import GameView from "./GameView.svelte";
   import Icon from "./Icon.svelte";
+  import Settings from "./Settings.svelte";
   import Sidebar from "./Sidebar.svelte";
 
-  let current: State = $state({ games: [], downloaded: false });
+  let current: State = $state({
+    games: [],
+    downloaded: false,
+    wine: { program: "", prefix: "" },
+    needsWine: false,
+  });
+  let settings = $state(false);
   let selected = $state("");
   let error = $state("");
   // What runs at the moment. Scanning is the first thing that happens.
@@ -47,6 +54,7 @@
     onselect={(dir) => (selected = dir)}
     onadd={() => run("", Backend.AddFolder)}
     onscan={() => run("scan", Backend.Scan)}
+    onsettings={current.needsWine ? () => (settings = true) : undefined}
   />
   <main>
     {#if game}
@@ -70,6 +78,16 @@
       </div>
     {/if}
   </main>
+  {#if settings}
+    <Settings
+      wine={current.wine}
+      onsaved={(state) => {
+        current = state;
+        error = "";
+      }}
+      onclose={() => (settings = false)}
+    />
+  {/if}
   {#if error}
     <div class="error" role="alert">
       <Icon name="warning" />
