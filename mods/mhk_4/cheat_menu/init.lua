@@ -20,29 +20,16 @@ local invincible = menu.toggle("invincible", "Items of the others do not hurt yo
 local speed = menu.number("speed", "Speed of your kart", {min = 0.5, max = 3, step = 0.25, value = 1})
 local rivals = menu.number("rivals", "Speed of the other karts", {min = 0.25, max = 2, step = 0.25, value = 1})
 
--- A track ends at invisible upright faces that put a kart back onto the road. The game has only this one kind, so a
--- fall zone is a face with no ground on one side, as at the sea in Dubai and at the river in Berlin.
-local ZONE_STATES = {"off", "ignore", "solid"}
-local reset_zones = menu.mode("reset_zones", "Borders on land: normal, not there, a wall", ZONE_STATES)
-local fall_zones = menu.mode("fall_zones", "Borders at water and cliffs: same choices", ZONE_STATES)
+-- A track ends at invisible upright faces that put a kart back onto the road, also at water and cliffs.
+local reset_zones = menu.mode("reset_zones", "Zones that set you back: normal, not there, or a wall",
+                              {"off", "ignore", "solid"})
 local touch_wall = idlemod.func(mhk4.symbols.touch_wall)
-local grounds
-
-local function zone_state(contact)
-    if reset_zones.state == fall_zones.state then return reset_zones.state end
-    grounds = grounds or mhk4.grounds()
-    for _, distance in ipairs{-1.5, 1.5} do -- about the length of a kart
-        local x, z = contact.x + distance * contact.normal_x, contact.z + distance * contact.normal_z
-        if not mhk4.has_ground(grounds, x, contact.y, z) then return fall_zones.state end
-    end
-    return reset_zones.state
-end
 
 -- This runs only while a kart touches a zone, and a normal zone moves the kart away at once.
 idlemod.hook(mhk4.symbols.touch_reset_zone, function(original, settings, joint, contact)
     local is_zone_first = contact.a.object.surface == mhk4.surfaces.reset_zone
     local kart = (is_zone_first and contact.b or contact.a).object.kart
-    local state = kart == mhk4.player() and zone_state(contact) or "off"
+    local state = kart == mhk4.player() and reset_zones.state or "off"
     if state == "solid" then return touch_wall(settings, joint, contact) end
 
     local reset = kart.reset
@@ -86,7 +73,7 @@ local was_below = false
 idlemod.on_frame(function()
     local kart = mhk4.player()
     if not kart then
-        last_item, grounds, was_below = nil, nil, false
+        last_item, was_below = nil, false
         return
     end
 
