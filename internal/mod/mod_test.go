@@ -113,7 +113,7 @@ func TestPatchErrors(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			_, err := Merge(fakeGame{"f": "a\nb"}, []Mod{newMod(t, "m", map[string]string{
-				readmeFile: "# Broken", patchFile: tt.patch,
+				ReadmeFile: "# Broken", patchFile: tt.patch,
 			})})
 			if err == nil || !strings.Contains(err.Error(), tt.want) || !strings.HasPrefix(err.Error(), "Broken: ") {
 				t.Errorf("error %v; want one about %q in Broken", err, tt.want)
@@ -194,8 +194,8 @@ func TestConfig(t *testing.T) {
 
 func TestDescribe(t *testing.T) {
 	m := newMod(t, "max", map[string]string{
-		readmeFile: "# Max's Retexture mod for Moorhuhn Kart: Extra\n\n> New looks\n> for everything.\n\n**Made by:** Max\n\n> Not this.\n",
-		scriptFile: "",
+		ReadmeFile: "# Max's Retexture mod for Moorhuhn Kart: Extra\n\n> New looks\n> for everything.\n\n**Made by:** Max\n\n> Not this.\n",
+		ScriptFile: "",
 	})
 	if m.Title != "Max's Retexture" || m.Description != "New looks for everything." || m.Author != "Max" || !m.Script {
 		t.Errorf("got %+v", m)

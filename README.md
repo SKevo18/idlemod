@@ -2,6 +2,7 @@
 
 A mod loader for the Moorhuhn games. Choose a game, turn on some mods and press Play.
 
+- Downloads mods one by one, from the ones in this repository
 - Finds installed games by itself, on Windows and in CrossOver bottles and Wine prefixes on macOS and Linux
 - Never changes the game folder, so there is nothing to back up or restore
 - Combines several mods in the order you choose, and shows where they get in each other's way
@@ -50,7 +51,7 @@ The app does not write a modified archive. It only works out what the new archiv
 | `cmd/idlemod` | The command-line tool |
 | `internal` | Archives, mods, finding and starting games |
 | `runtime` | The DLL, its launcher and the script API |
-| `mods` | The mods that the app downloads |
+| `mods` | The mods that the app offers |
 
 ## Build
 

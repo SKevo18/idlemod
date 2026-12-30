@@ -2,15 +2,24 @@
   import type { Mod } from "../bindings/github.com/SKevo18/idlemod/internal/library";
   import Icon from "./Icon.svelte";
 
-  let { mod, active = false, dragged = false, notes = [], ontoggle, ondrag, onmove }: {
+  let {
+    mod, active = false, dragged = false, notes = [], changing, locked, ontoggle, ondownload, onremove, ondrag, onmove,
+  }: {
     mod: Mod;
     active?: boolean;
     dragged?: boolean;
     notes?: string[];
+    changing: boolean; // a download or removal runs
+    locked: boolean; // the game uses its mods
     ontoggle: () => void;
+    ondownload: () => void;
+    onremove?: () => void;
     ondrag?: (event: PointerEvent) => void;
     onmove?: (by: number) => void;
   } = $props();
+
+  // Most mods are only a few kilobytes, which nobody needs to know.
+  const size = $derived(mod.size >= 1e6 ? `${Math.round(mod.size / 1e6)} MB` : "");
 
   function key(event: KeyboardEvent) {
     const by = { ArrowUp: -1, ArrowDown: 1 }[event.key];
@@ -39,14 +48,35 @@
     {#if !mod.usable}<p class="note">Scripts do not work with this version of the game.</p>{/if}
     {#each notes as note}<p class="note">{note}</p>{/each}
   </div>
-  <button
-    class="switch"
-    role="switch"
-    aria-checked={active}
-    aria-label={mod.title}
-    disabled={!mod.usable && !active}
-    onclick={ontoggle}
-  ></button>
+  {#if size && (!mod.downloaded || mod.outdated)}<span class="size">{size}</span>{/if}
+  {#if changing}
+    <span class="icon-button" role="status" aria-label="Working on {mod.title}"><Icon name="loader" spin /></span>
+  {:else if !mod.downloaded}
+    <button class="icon-button" title="Download" aria-label="Download {mod.title}" onclick={ondownload}>
+      <Icon name="download" />
+    </button>
+  {:else}
+    {#if mod.outdated}
+      <button class="icon-button" disabled={locked} title="Update" aria-label="Update {mod.title}" onclick={ondownload}>
+        <Icon name="download" />
+      </button>
+    {/if}
+    {#if mod.official && onremove}
+      <button class="icon-button" disabled={locked} title="Remove the download" aria-label="Remove {mod.title}" onclick={onremove}>
+        <Icon name="remove" />
+      </button>
+    {/if}
+  {/if}
+  {#if mod.downloaded}
+    <button
+      class="switch"
+      role="switch"
+      aria-checked={active}
+      aria-label={mod.title}
+      disabled={changing || (!mod.usable && !active)}
+      onclick={ontoggle}
+    ></button>
+  {/if}
 </div>
 
 <style>
@@ -103,6 +133,27 @@
 
   .description {
     color: var(--muted);
+  }
+
+  .size {
+    flex: none;
+    color: var(--muted);
+  }
+
+  .icon-button {
+    flex: none;
+  }
+
+  span.icon-button {
+    pointer-events: none;
+  }
+
+  .icon-button:disabled {
+    opacity: 0.4;
+  }
+
+  .icon-button:hover:not(:disabled) {
+    background: var(--ground);
   }
 
   .note {

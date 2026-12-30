@@ -20,8 +20,7 @@ import (
 
 const (
 	settingsFile = "settings.json"
-	ownMods      = "mods"          // mods of the user
-	officialMods = "official-mods" // mods from the repository, replaced as a whole by an update
+	ownMods      = "mods" // mods of the user
 	runtimeDir   = "runtime"
 	plansDir     = "plans"
 )
@@ -31,18 +30,21 @@ var ErrNoGame = errors.New("there is no supported game in this folder")
 
 // settings are what stays between two starts of the app.
 type settings struct {
-	Folders []string            `json:"folders"` // folders that the user added
-	Mods    map[string][]string `json:"mods"`    // game folder to the IDs of its active mods, in order
-	Wine    launch.Wine         `json:"wine"`
+	Folders  []string            `json:"folders"`  // folders that the user added
+	Mods     map[string][]string `json:"mods"`     // game folder to the IDs of its active mods, in order
+	Versions map[string]string   `json:"versions"` // game and mod ID to the version of a downloaded mod
+	Wine     launch.Wine         `json:"wine"`
 }
 
 // A Library holds the games and mods. Its methods can be called from several goroutines.
 type Library struct {
-	dir     string
-	changed func()
+	dir        string
+	changed    func()
+	repository repository
 
 	mu       sync.Mutex
 	settings settings
+	catalog  catalog
 	games    []*entry
 }
 
@@ -57,33 +59,41 @@ type entry struct {
 
 // Open loads the settings from a folder, which it creates if needed. It calls changed when a game ends.
 func Open(dir string, changed func()) (*Library, error) {
-	l := &Library{dir: dir, changed: changed, settings: settings{Mods: map[string][]string{}}}
+	l := &Library{dir: dir, changed: changed, repository: github}
 	if err := os.MkdirAll(filepath.Join(dir, ownMods), 0o755); err != nil {
 		return nil, err
 	}
-	data, err := os.ReadFile(filepath.Join(dir, settingsFile))
-	if errors.Is(err, fs.ErrNotExist) {
-		return l, nil
-	}
-	if err != nil {
+	if err := l.loadSettings(); err != nil {
 		return nil, err
 	}
-	if err := json.Unmarshal(data, &l.settings); err != nil {
-		return nil, fmt.Errorf("%s: %w", settingsFile, err)
-	}
-	if l.settings.Mods == nil {
-		l.settings.Mods = map[string][]string{}
-	}
-	return l, nil
+	return l, l.loadCatalog()
 }
 
-// save writes the settings. The caller holds the lock.
-func (l *Library) save() error {
-	data, err := json.MarshalIndent(l.settings, "", "  ")
+func (l *Library) loadSettings() error {
+	l.settings = settings{Mods: map[string][]string{}, Versions: map[string]string{}}
+	data, err := os.ReadFile(filepath.Join(l.dir, settingsFile))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
 	if err != nil {
 		return err
 	}
-	path := filepath.Join(l.dir, settingsFile)
+	if err := json.Unmarshal(data, &l.settings); err != nil {
+		return fmt.Errorf("%s: %w", settingsFile, err)
+	}
+	return nil
+}
+
+// save writes the settings. The caller holds the lock.
+func (l *Library) save() error { return l.writeJSON(settingsFile, l.settings) }
+
+// writeJSON replaces a file in the folder of the library. The caller holds the lock.
+func (l *Library) writeJSON(name string, value any) error {
+	data, err := json.MarshalIndent(value, "", "  ")
+	if err != nil {
+		return err
+	}
+	path := filepath.Join(l.dir, name)
 	if err := os.WriteFile(path+".new", data, 0o644); err != nil {
 		return err
 	}
@@ -162,7 +172,7 @@ func (l *Library) mods(gameID string) ([]mod.Mod, error) {
 	if err != nil {
 		return nil, err
 	}
-	official, err := mod.List(filepath.Join(l.dir, officialMods, gameID))
+	official, err := mod.List(l.officialDir(gameID))
 	if err != nil {
 		return nil, err
 	}

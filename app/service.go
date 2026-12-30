@@ -19,10 +19,9 @@ type App struct {
 
 // State is everything that the window shows.
 type State struct {
-	Games      []library.Game `json:"games"`
-	Downloaded bool           `json:"downloaded"` // the official mods are there
-	Wine       launch.Wine    `json:"wine"`
-	NeedsWine  bool           `json:"needsWine"` // false on Windows
+	Games     []library.Game `json:"games"`
+	Wine      launch.Wine    `json:"wine"`
+	NeedsWine bool           `json:"needsWine"` // false on Windows
 }
 
 // State returns the current state.
@@ -31,7 +30,7 @@ func (a *App) State() (State, error) {
 		return State{}, a.err
 	}
 	games, err := a.library.Games()
-	return State{games, a.library.HasOfficialMods(), a.library.Wine(), runtime.GOOS != "windows"}, err
+	return State{games, a.library.Wine(), runtime.GOOS != "windows"}, err
 }
 
 // Scan searches the computer for games.
@@ -61,9 +60,28 @@ func (a *App) AddFolder() (State, error) {
 	return a.State()
 }
 
-// DownloadMods gets the official mods.
-func (a *App) DownloadMods(ctx context.Context) (State, error) {
-	if err := a.library.DownloadMods(ctx); err != nil {
+// RefreshMods gets the current list of official mods.
+func (a *App) RefreshMods(ctx context.Context) (State, error) {
+	if a.err != nil {
+		return State{}, a.err
+	}
+	if err := a.library.RefreshMods(ctx); err != nil {
+		return State{}, err
+	}
+	return a.State()
+}
+
+// DownloadMod gets an official mod, or its new version.
+func (a *App) DownloadMod(ctx context.Context, gameID, id string) (State, error) {
+	if err := a.library.DownloadMod(ctx, gameID, id); err != nil {
+		return State{}, err
+	}
+	return a.State()
+}
+
+// RemoveMod deletes a downloaded official mod.
+func (a *App) RemoveMod(gameID, id string) (State, error) {
+	if err := a.library.RemoveMod(gameID, id); err != nil {
 		return State{}, err
 	}
 	return a.State()

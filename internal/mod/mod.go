@@ -14,12 +14,16 @@ import (
 	"strings"
 )
 
+// Files that every reader of a mod folder knows.
+const (
+	ReadmeFile = "README.md"
+	ScriptFile = "init.lua"
+)
+
 const (
 	sourceDir  = "source"
 	patchFile  = "mod.gopatch"
 	configFile = "config.json"
-	scriptFile = "init.lua"
-	readmeFile = "README.md"
 )
 
 // A Mod is a mod folder.
@@ -35,12 +39,12 @@ type Mod struct {
 // Load reads the description of the mod in a folder.
 func Load(dir string) (Mod, error) {
 	m := Mod{ID: filepath.Base(dir), Dir: dir, Title: filepath.Base(dir)}
-	readme, err := os.ReadFile(filepath.Join(dir, readmeFile))
+	readme, err := os.ReadFile(filepath.Join(dir, ReadmeFile))
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return Mod{}, err
 	}
-	m.describe(string(readme))
-	if m.Script, err = exists(filepath.Join(dir, scriptFile)); err != nil {
+	m.Describe(string(readme))
+	if m.Script, err = exists(filepath.Join(dir, ScriptFile)); err != nil {
 		return Mod{}, err
 	}
 	return m, nil
@@ -80,9 +84,9 @@ var gameSuffix = regexp.MustCompile(`(?i)(\s+mod)?(\s+for)?\s+Moorhuhn Kart.*$`)
 
 var authorLine = regexp.MustCompile(`(?i)^\*\*(?:made|created) by:?\*\*:?\s*(.+)$`)
 
-// describe takes the title from the first heading, the description from the first quote and the author from a line
+// Describe reads the README.md of a mod. It takes the title from the first heading, the description from the first quote and the author from a line
 // that starts with "**Made by:**".
-func (m *Mod) describe(readme string) {
+func (m *Mod) Describe(readme string) {
 	var quote []string
 	titled, quoted := false, false
 	for line := range strings.Lines(readme) {

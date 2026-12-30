@@ -36,7 +36,7 @@
   </ul>
   <div class="actions">
     <button class="action" onclick={onadd}><Icon name="folderPlus" />Add folder</button>
-    <button class="action" disabled={scanning} title="Search for games again" aria-label="Search for games again" onclick={onscan}>
+    <button class="action" disabled={scanning} title="Look for new games and mods" aria-label="Look for new games and mods" onclick={onscan}>
       <Icon name="refresh" spin={scanning} />
     </button>
     {#if onsettings}

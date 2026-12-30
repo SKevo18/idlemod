@@ -1,6 +1,6 @@
 # Mods
 
-The app downloads the mods in this folder. Each game has a folder with its ID, and each mod is a folder in there.
+The app lists the mods in this folder and downloads the ones that a user chooses. Each game has a folder with its ID, and each mod is a folder in there. A new or changed mod shows up in the app as soon as it is in the branch `master`, without a new release of the app.
 
 ## Files of a mod
 

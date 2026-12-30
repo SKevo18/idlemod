@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Events, System } from "@wailsio/runtime";
+  import { SvelteSet } from "svelte/reactivity";
   import { App as Backend, type State } from "../bindings/github.com/SKevo18/idlemod/app";
   import GameView from "./GameView.svelte";
   import Icon from "./Icon.svelte";
@@ -8,7 +9,6 @@
 
   let current: State = $state({
     games: [],
-    downloaded: false,
     wine: { program: "", prefix: "" },
     needsWine: false,
   });
@@ -16,7 +16,10 @@
   let selected = $state("");
   let error = $state("");
   // What runs at the moment. Scanning is the first thing that happens.
-  let busy: "" | "scan" | "download" | "play" = $state("scan");
+  let busy: "" | "scan" | "play" = $state("scan");
+  let refreshing = $state(false);
+  let refreshError = $state("");
+  const changing = new SvelteSet<string>(); // the mods that are downloaded or removed at the moment
 
   const games = $derived(current.games ?? []);
   const game = $derived(games.find((g) => g.dir === selected) ?? games[0]);
@@ -33,13 +36,44 @@
     }
   }
 
+  // Without internet, everything else still works, so this has no part in busy.
+  async function refreshMods() {
+    refreshing = true;
+    refreshError = "";
+    try {
+      current = await Backend.RefreshMods();
+    } catch (e) {
+      refreshError = message(e);
+    } finally {
+      refreshing = false;
+    }
+  }
+
+  async function change(gameID: string, modID: string, action: typeof Backend.DownloadMod) {
+    const key = `${gameID}/${modID}`;
+    changing.add(key);
+    error = "";
+    try {
+      current = await action(gameID, modID);
+    } catch (e) {
+      error = message(e);
+    } finally {
+      changing.delete(key);
+    }
+  }
+
+  async function scan() {
+    await run("scan", Backend.Scan);
+    await refreshMods();
+  }
+
   function message(e: unknown) {
     const text = e instanceof Error ? e.message : String(e);
     return text.charAt(0).toUpperCase() + text.slice(1);
   }
 
   $effect(() => {
-    void run("scan", Backend.Scan);
+    void scan();
     return Events.On("changed", async () => {
       current = await Backend.State();
     });
@@ -50,10 +84,10 @@
   <Sidebar
     {games}
     selected={game?.dir}
-    scanning={busy === "scan"}
+    scanning={busy === "scan" || refreshing}
     onselect={(dir) => (selected = dir)}
     onadd={() => run("", Backend.AddFolder)}
-    onscan={() => run("scan", Backend.Scan)}
+    onscan={scan}
     onsettings={current.needsWine ? () => (settings = true) : undefined}
   />
   <main>
@@ -61,10 +95,14 @@
       {#key game.dir}
         <GameView
           {game}
-          downloaded={current.downloaded}
           {busy}
+          {refreshing}
+          {refreshError}
+          {changing}
           onplay={() => run("play", () => Backend.Play(game.dir))}
-          ondownload={() => run("download", Backend.DownloadMods)}
+          onrefresh={refreshMods}
+          ondownload={(id) => change(game.id, id, Backend.DownloadMod)}
+          onremove={(id) => change(game.id, id, Backend.RemoveMod)}
           onerror={(e) => (error = message(e))}
         />
       {/key}

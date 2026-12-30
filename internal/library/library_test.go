@@ -1,15 +1,18 @@
 package library
 
 import (
-	"archive/zip"
-	"bytes"
+	"encoding/json"
 	"errors"
+	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"reflect"
 	"runtime"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/SKevo18/idlemod/internal/archive"
@@ -101,13 +104,13 @@ func TestMods(t *testing.T) {
 		t.Fatal(err)
 	}
 	g := onlyGame(t, l)
-	if g.ID != "mhk_2" || g.Dir != dir || len(g.Active) != 0 || !reflect.DeepEqual(ids(g.Inactive), []string{"fast", "script", "broken", "faster"}) {
+	if g.ID != "mhk_2" || g.Dir != dir || len(g.Active) != 0 || !reflect.DeepEqual(ids(g.Inactive), []string{"broken", "faster", "fast", "script"}) {
 		t.Errorf("game %+v", g)
 	}
-	if g.Inactive[0].Title != "Own" {
-		t.Errorf("the title is %q; the user's own mod must count", g.Inactive[0].Title)
+	if g.Inactive[2].Title != "Own" {
+		t.Errorf("the title is %q; the user's own mod must count", g.Inactive[2].Title)
 	}
-	if g.Inactive[1].Usable || !g.Inactive[0].Usable {
+	if g.Inactive[3].Usable || !g.Inactive[2].Usable {
 		t.Error("a script must not be usable with an unknown exe, other mods must be")
 	}
 
@@ -123,7 +126,7 @@ func TestMods(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	l = open(t, data)
 	l.Scan()
-	if g := onlyGame(t, l); !reflect.DeepEqual(ids(g.Active), []string{"faster", "fast"}) || !reflect.DeepEqual(ids(g.Inactive), []string{"script", "broken"}) {
+	if g := onlyGame(t, l); !reflect.DeepEqual(ids(g.Active), []string{"faster", "fast"}) || !reflect.DeepEqual(ids(g.Inactive), []string{"broken", "script"}) {
 		t.Errorf("active %q, inactive %q", ids(g.Active), ids(g.Inactive))
 	}
 
@@ -192,73 +195,227 @@ func TestDamagedSettings(t *testing.T) {
 	}
 }
 
-func zipOf(t *testing.T, files map[string]string) []byte {
-	t.Helper()
-	var buffer bytes.Buffer
-	z := zip.NewWriter(&buffer)
-	for name, content := range files {
-		w, err := z.Create(name)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if _, err := w.Write([]byte(content)); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if err := z.Close(); err != nil {
-		t.Fatal(err)
-	}
-	return buffer.Bytes()
+// fakeGitHub serves files of the repository as GitHub does.
+type fakeGitHub struct {
+	t      *testing.T
+	commit string
+	files  map[string]string // path in the folder mods to content
+	broken string            // a path that cannot be downloaded
+	limit  bool              // there are no requests left
 }
 
-func TestDownloadMods(t *testing.T) {
-	var content []byte
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		if content == nil {
-			http.Error(w, "gone", http.StatusNotFound)
+func (g *fakeGitHub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	answer := func(content string) {
+		if _, err := io.WriteString(w, content); err != nil {
+			g.t.Error(err)
+		}
+	}
+	if name, ok := strings.CutPrefix(r.URL.Path, "/raw/"+g.commit+"/mods/"); ok {
+		if content, ok := g.files[name]; ok && name != g.broken {
+			answer(content)
 			return
 		}
-		if _, err := w.Write(content); err != nil {
-			t.Error(err)
-		}
-	}))
-	defer server.Close()
+		http.Error(w, "gone", http.StatusNotFound)
+		return
+	}
+	switch {
+	case g.limit:
+		w.Header().Set("X-RateLimit-Remaining", "0")
+		http.Error(w, "limit", http.StatusForbidden)
+	case r.URL.Path == "/api/commits/master" && r.Header.Get("Accept") == "application/vnd.github.sha":
+		answer(g.commit)
+	case r.URL.Path == "/api/git/trees/"+g.commit+":mods" && r.URL.Query().Get("recursive") == "1":
+		answer(g.tree())
+	default:
+		http.Error(w, "gone", http.StatusNotFound)
+	}
+}
 
-	dir := t.TempDir()
-	l := open(t, dir)
-	mods := filepath.Join(dir, officialMods)
-	write(t, filepath.Join(mods, "mhk_2/old/README.md"), "old")
-
-	for name, bad := range map[string][]byte{
-		"missing":          nil,
-		"no ZIP file":      []byte("hello"),
-		"no mods":          zipOf(t, map[string]string{"idlemod-master/README.md": ""}),
-		"outside of mods":  zipOf(t, map[string]string{"idlemod-master/mods/../../../escaped": ""}),
-		"outside of files": zipOf(t, map[string]string{"idlemod-master/mods//escaped": ""}),
-	} {
-		content = bad
-		if err := l.downloadMods(t.Context(), server.URL); err == nil {
-			t.Errorf("%s: no error", name)
-		}
-		if _, err := os.Stat(filepath.Join(mods, "mhk_2/old/README.md")); err != nil {
-			t.Fatalf("%s: a failed download removed the old mods", name)
+func (g *fakeGitHub) tree() string {
+	type entry struct {
+		Path string `json:"path"`
+		Type string `json:"type"`
+		SHA  string `json:"sha"`
+		Size int    `json:"size,omitempty"`
+	}
+	var entries []entry
+	hashes := map[string]string{}
+	for _, name := range slices.Sorted(maps.Keys(g.files)) {
+		if parts := strings.SplitN(name, "/", 3); len(parts) == 3 {
+			folder := parts[0] + "/" + parts[1]
+			hashes[folder] += parts[2] + "=" + g.files[name] + ";"
 		}
 	}
+	for folder, hash := range hashes {
+		entries = append(entries, entry{Path: folder, Type: "tree", SHA: hash})
+	}
+	for name, content := range g.files {
+		entries = append(entries, entry{Path: name, Type: "blob", Size: len(content)})
+	}
+	data, err := json.Marshal(map[string]any{"tree": entries})
+	if err != nil {
+		g.t.Error(err)
+	}
+	return string(data)
+}
 
-	content = zipOf(t, map[string]string{
-		"idlemod-master/README.md":              "not a mod",
-		"idlemod-master/mods/mhk_2/a/README.md": "# A",
-		"idlemod-master/mods/mhk_3/b/README.md": "# B",
-	})
-	if err := l.downloadMods(t.Context(), server.URL); err != nil {
+// withGitHub returns a library with one Moorhuhn Kart 2 and a repository for it.
+func withGitHub(t *testing.T, files map[string]string) (*Library, *fakeGitHub, string) {
+	t.Helper()
+	g := &fakeGitHub{t: t, commit: "c1", files: files}
+	server := httptest.NewServer(g)
+	t.Cleanup(server.Close)
+	data, games := t.TempDir(), t.TempDir()
+	installKart2(t, filepath.Join(games, "Kart 2"))
+	l := open(t, data)
+	l.repository = repository{api: server.URL + "/api", raw: server.URL + "/raw"}
+	if err := l.AddFolder(games); err != nil {
 		t.Fatal(err)
 	}
-	for id, want := range map[string]string{"mhk_2": "A", "mhk_3": "B"} {
-		if got, err := l.mods(id); err != nil || len(got) != 1 || got[0].Title != want {
-			t.Errorf("mods of %s: %+v, %v; want only %s", id, got, err, want)
+	return l, g, data
+}
+
+func read(t *testing.T, path string) string {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(data)
+}
+
+func TestDownloadMod(t *testing.T) {
+	l, g, data := withGitHub(t, map[string]string{
+		"mhk_3/README.md":                  "not a mod",
+		"mhk_3/other/README.md":            "# Other",
+		"mhk_2/fast/README.md":             "# Fast for Moorhuhn Kart 2\n> Quick",
+		"mhk_2/fast/source/a b/50% #1.txt": "one",
+		"mhk_2/fast/old.txt":               "old",
+		"mhk_2/lua/README.md":              "# A script",
+		"mhk_2/lua/init.lua":               "",
+	})
+	if err := l.DownloadMod(t.Context(), "mhk_2", "fast"); !errors.Is(err, ErrNoMod) {
+		t.Errorf("a download without a list: %v; want ErrNoMod", err)
+	}
+	if err := l.RefreshMods(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	want := []Mod{
+		{ID: "lua", Title: "A script", Script: true, Official: true, Size: 10},
+		{ID: "fast", Title: "Fast", Description: "Quick", Usable: true, Official: true, Size: 40},
+	}
+	if got := onlyGame(t, l).Inactive; !reflect.DeepEqual(got, want) {
+		t.Errorf("mods in the list:\n%+v\nwant\n%+v", got, want)
+	}
+
+	if err := l.DownloadMod(t.Context(), "mhk_2", "fast"); err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(data, officialMods, "mhk_2", "fast")
+	if got := read(t, filepath.Join(dir, "source/a b/50% #1.txt")); got != "one" {
+		t.Errorf("the file has %q", got)
+	}
+	if got, err := l.mods("mhk_2"); err != nil || len(got) != 1 {
+		t.Errorf("downloaded mods: %+v, %v; want only one", got, err)
+	}
+	if m := onlyGame(t, l).Inactive[1]; !m.Downloaded || m.Outdated {
+		t.Errorf("after the download: %+v", m)
+	}
+
+	// A new version, first with a file that is missing.
+	g.commit, g.broken = "c2", "mhk_2/fast/new.txt"
+	delete(g.files, "mhk_2/fast/old.txt")
+	g.files["mhk_2/fast/new.txt"] = "new"
+	if err := l.RefreshMods(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if err := l.DownloadMod(t.Context(), "mhk_2", "fast"); err == nil {
+		t.Error("a download with a missing file has no error")
+	}
+	if m := onlyGame(t, l).Inactive[1]; read(t, filepath.Join(dir, "old.txt")) != "old" || !m.Outdated {
+		t.Errorf("after a failed update: %+v; want the old version", m)
+	}
+	g.broken = ""
+	if err := l.DownloadMod(t.Context(), "mhk_2", "fast"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "old.txt")); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("the update kept a file of the old version: %v", err)
+	}
+	if m := onlyGame(t, l).Inactive[1]; read(t, filepath.Join(dir, "new.txt")) != "new" || m.Outdated {
+		t.Errorf("after the update: %+v", m)
+	}
+	if left, err := filepath.Glob(filepath.Join(data, "download-*")); err != nil || left != nil {
+		t.Errorf("the downloads left %q", left)
+	}
+
+	// A path that leads out of the folder.
+	g.commit = "c3"
+	g.files["mhk_2/bad/../../../escaped"] = "x"
+	if err := l.RefreshMods(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if err := l.DownloadMod(t.Context(), "mhk_2", "bad"); err == nil {
+		t.Error("a file outside of the mod has no error")
+	}
+}
+
+func TestRemoveMod(t *testing.T) {
+	l, _, data := withGitHub(t, map[string]string{"mhk_2/a/README.md": "# A", "mhk_2/b/README.md": "# B"})
+	if err := l.RefreshMods(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if err := l.DownloadMod(t.Context(), "mhk_2", "a"); err != nil {
+		t.Fatal(err)
+	}
+	dir := onlyGame(t, l).Dir
+	if err := l.SetMods(dir, []string{"a"}); err != nil {
+		t.Fatal(err)
+	}
+
+	l.games[0].running = true
+	for name, err := range map[string]error{
+		"update": l.DownloadMod(t.Context(), "mhk_2", "a"),
+		"remove": l.RemoveMod("mhk_2", "a"),
+	} {
+		if !errors.Is(err, ErrInUse) {
+			t.Errorf("%s while the game runs: %v; want ErrInUse", name, err)
 		}
 	}
-	if left, err := filepath.Glob(filepath.Join(dir, "download-*")); err != nil || left != nil {
-		t.Errorf("the download left %q", left)
+	if err := l.DownloadMod(t.Context(), "mhk_2", "b"); err != nil {
+		t.Errorf("a new mod while the game runs: %v", err)
+	}
+	l.games[0].running = false
+
+	if err := l.RemoveMod("mhk_2", "a"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(data, officialMods, "mhk_2", "a")); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("the mod is still there: %v", err)
+	}
+	if err := l.DownloadMod(t.Context(), "mhk_2", "a"); err != nil {
+		t.Fatal(err)
+	}
+	if g := onlyGame(t, l); len(g.Active) != 0 {
+		t.Errorf("a mod that was removed is active again: %+v", g.Active)
+	}
+}
+
+func TestModListWithoutInternet(t *testing.T) {
+	l, g, data := withGitHub(t, map[string]string{"mhk_2/a/README.md": "# A"})
+	g.limit = true
+	if err := l.RefreshMods(t.Context()); err == nil || !strings.Contains(err.Error(), "try again in an hour") {
+		t.Errorf("without requests left: %v", err)
+	}
+	g.limit = false
+	if err := l.RefreshMods(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if again := open(t, data); again.catalog.find("mhk_2", "a") == nil {
+		t.Error("the list is gone after a restart")
+	}
+	write(t, filepath.Join(data, catalogFile), "{")
+	if again := open(t, data); len(again.catalog.Mods) != 0 {
+		t.Errorf("a damaged list has %+v", again.catalog.Mods)
 	}
 }

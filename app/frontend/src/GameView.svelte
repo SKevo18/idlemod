@@ -6,12 +6,16 @@
   import Icon from "./Icon.svelte";
   import ModRow from "./ModRow.svelte";
 
-  let { game, downloaded, busy, onplay, ondownload, onerror }: {
+  let { game, busy, refreshing, refreshError, changing, onplay, onrefresh, ondownload, onremove, onerror }: {
     game: Game;
-    downloaded: boolean;
     busy: string;
+    refreshing: boolean;
+    refreshError: string;
+    changing: ReadonlySet<string>;
     onplay: () => void;
-    ondownload: () => void;
+    onrefresh: () => void;
+    ondownload: (id: string) => void;
+    onremove: (id: string) => void;
     onerror: (error: unknown) => void;
   } = $props();
 
@@ -51,10 +55,13 @@
     saving = Backend.SetMods(game.dir, active.map((m) => m.id)).catch(onerror);
   }
 
-  async function play() {
+  // The state that comes back must have the last change.
+  async function afterSaving(action: () => void) {
     await saving;
-    onplay();
+    action();
   }
+
+  const isChanging = (mod: Mod) => changing.has(`${game.id}/${mod.id}`);
 
   function toggle(mod: Mod) {
     if (active.some((m) => m.id === mod.id)) {
@@ -105,6 +112,11 @@
   }
 </script>
 
+{#snippet refreshProblem()}
+  <p>The list of mods could not be loaded. {refreshError}</p>
+  <button class="button" disabled={refreshing} onclick={onrefresh}>Try again</button>
+{/snippet}
+
 <svelte:window onpointermove={dragTo} onpointerup={drop} onpointercancel={drop} />
 
 <div class="page">
@@ -113,7 +125,7 @@
       <h1>{game.name}</h1>
       <p title={game.dir}>{game.place}</p>
     </div>
-    <button class="play" disabled={game.running || busy !== "" || problem !== ""} onclick={play}>
+    <button class="play" disabled={game.running || busy !== "" || problem !== ""} onclick={() => afterSaving(onplay)}>
       {#if game.running}
         Running
       {:else if busy === "play"}
@@ -131,16 +143,14 @@
 
     {#if active.length + inactive.length === 0}
       <div class="empty">
-        {#if downloaded}
+        {#if refreshing}
+          <p>Loading the list of mods</p>
+        {:else if refreshError}
+          {@render refreshProblem()}
+        {:else}
           <p>There are no mods for this game yet.</p>
           <button class="button" onclick={() => Backend.OpenModsFolder(game.id).catch(onerror)}>
             <Icon name="folderOpen" />Open mods folder
-          </button>
-        {:else}
-          <p>You have no mods yet.</p>
-          <button class="button" disabled={busy !== ""} onclick={ondownload}>
-            <Icon name={busy === "download" ? "loader" : "download"} spin={busy === "download"} />
-            {busy === "download" ? "Downloading" : "Download mods"}
           </button>
         {/if}
       </div>
@@ -152,15 +162,6 @@
           <span class="space"></span>
           <button class="icon-button" title="Open mods folder" aria-label="Open mods folder" onclick={() => Backend.OpenModsFolder(game.id).catch(onerror)}>
             <Icon name="folderOpen" />
-          </button>
-          <button
-            class="icon-button"
-            disabled={busy !== ""}
-            title={downloaded ? "Update the official mods" : "Download the official mods"}
-            aria-label={downloaded ? "Update the official mods" : "Download the official mods"}
-            onclick={ondownload}
-          >
-            <Icon name={busy === "download" ? "loader" : "download"} spin={busy === "download"} />
           </button>
         </div>
         {#if active.length === 0}
@@ -174,6 +175,9 @@
                 active
                 dragged={dragged === mod.id}
                 notes={replaced(mod)}
+                changing={isChanging(mod)}
+                locked={game.running}
+                ondownload={() => afterSaving(() => ondownload(mod.id))}
                 ontoggle={() => toggle(mod)}
                 ondrag={(event) => drag(event, mod.id)}
                 onmove={(by) => {
@@ -186,12 +190,22 @@
         </ul>
       </section>
 
-      {#if inactive.length > 0}
+      {#if inactive.length > 0 || refreshError}
         <section>
           <div class="heading"><h2>More mods</h2></div>
+          {#if refreshError}<div class="refresh">{@render refreshProblem()}</div>{/if}
           <ul>
             {#each inactive as mod (mod.id)}
-              <li animate:flip={{ duration: 150 }}><ModRow {mod} ontoggle={() => toggle(mod)} /></li>
+              <li animate:flip={{ duration: 150 }}>
+                <ModRow
+                  {mod}
+                  changing={isChanging(mod)}
+                  locked={game.running}
+                  ontoggle={() => toggle(mod)}
+                  ondownload={() => afterSaving(() => ondownload(mod.id))}
+                  onremove={() => afterSaving(() => onremove(mod.id))}
+                />
+              </li>
             {/each}
           </ul>
         </section>
@@ -297,6 +311,24 @@
     gap: var(--gap);
     padding: 0;
     list-style: none;
+  }
+
+  .refresh {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+    color: var(--muted);
+  }
+
+  .refresh :global(.button) {
+    flex: none;
+  }
+
+  .refresh p,
+  .empty p {
+    overflow-wrap: anywhere;
   }
 
   .none {

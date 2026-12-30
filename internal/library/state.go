@@ -1,7 +1,6 @@
 package library
 
 import (
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -18,8 +17,8 @@ type Game struct {
 	Icon     string   `json:"icon"`  // a data URL, or empty
 	Running  bool     `json:"running"`
 	Problems []string `json:"problems"`
-	Active   []Mod    `json:"active"` // in their order
-	Inactive []Mod    `json:"inactive"`
+	Active   []Mod    `json:"active"`   // in their order
+	Inactive []Mod    `json:"inactive"` // also the official mods that are not downloaded, sorted by title
 }
 
 // A Mod is a mod as the app shows it.
@@ -30,6 +29,10 @@ type Mod struct {
 	Author      string `json:"author"`
 	Script      bool   `json:"script"`
 	Usable      bool   `json:"usable"` // false for a script that this version of the game does not support
+	Downloaded  bool   `json:"downloaded"`
+	Official    bool   `json:"official"` // the app can download it
+	Outdated    bool   `json:"outdated"` // there is another version to download
+	Size        int64  `json:"size"`     // of the download in bytes
 }
 
 // Games returns all games with their mods.
@@ -57,28 +60,44 @@ func (l *Library) Games() ([]Game, error) {
 			Active:   []Mod{},
 			Inactive: []Mod{},
 		}
-		view := func(m mod.Mod) Mod {
-			return Mod{m.ID, m.Title, m.Description, m.Author, m.Script, e.scripts || !m.Script}
-		}
 		for _, m := range active {
-			g.Active = append(g.Active, view(m))
+			g.Active = append(g.Active, l.view(e, m))
 		}
 		for _, m := range all {
 			if !slices.Contains(l.settings.Mods[e.Dir], m.ID) {
-				g.Inactive = append(g.Inactive, view(m))
+				g.Inactive = append(g.Inactive, l.view(e, m))
 			}
 		}
+		for _, o := range l.catalog.Mods {
+			if o.Game == e.ID && !slices.ContainsFunc(all, func(m mod.Mod) bool { return m.ID == o.Mod.ID }) {
+				g.Inactive = append(g.Inactive, l.view(e, o.Mod))
+			}
+		}
+		slices.SortStableFunc(g.Inactive, func(a, b Mod) int {
+			return strings.Compare(strings.ToLower(a.Title), strings.ToLower(b.Title))
+		})
 		games = append(games, g)
 	}
 	return games, nil
 }
 
-// HasOfficialMods reports whether the official mods are downloaded.
-func (l *Library) HasOfficialMods() bool {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	_, err := os.Stat(filepath.Join(l.dir, officialMods))
-	return err == nil
+// view returns a mod as the app shows it for a game. The caller holds the lock.
+func (l *Library) view(e *entry, m mod.Mod) Mod {
+	v := Mod{
+		ID:          m.ID,
+		Title:       m.Title,
+		Description: m.Description,
+		Author:      m.Author,
+		Script:      m.Script,
+		Usable:      e.scripts || !m.Script,
+		Downloaded:  m.Dir != "",
+		Official:    m.Dir == "" || filepath.Dir(m.Dir) == l.officialDir(e.ID),
+	}
+	if o := l.catalog.find(e.ID, m.ID); o != nil && v.Official {
+		v.Size = o.Size
+		v.Outdated = v.Downloaded && l.settings.Versions[versionKey(e.ID, m.ID)] != o.Version
+	}
+	return v
 }
 
 // place shortens the folder of a game in a bottle to the name of the bottle and the last two folders.
