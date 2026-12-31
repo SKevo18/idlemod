@@ -49,10 +49,17 @@ Every game has these functions:
 - `idlemod.on_frame(handler)` runs a function before the game shows a picture
 - `idlemod.patch(address, old, new)` replaces bytes, if the old ones are there
 - `idlemod.patches{{address, old, new}, ...}` returns a function that makes several of these changes with `true` and takes them back with `false`
-- `idlemod.hook(symbol, replacement)` replaces a function of the game and passes the original one to the replacement
+- `idlemod.hook(symbol, replacement)` replaces a function of the game and passes the original one to the replacement. Several mods can hook the same function.
 - `idlemod.func(symbol)` returns a function of the game to call it
 - `idlemod.follow(type, address, offset, ...)` follows pointers of the game and returns a pointer to the value, or `nil` if there is none at the moment
 - `idlemod.screenshot(path)` saves the next picture as a BMP file
+- `idlemod.draw.rectangle(x, y, width, height, color, bottom_color)` and `idlemod.draw.text(x, y, text, size, bold, color)` draw on the next picture. Colors are `0xAARRGGBB`. `idlemod.draw.text_width(text, size, bold)` measures a text, and `idlemod.screen()` returns the size of the picture.
+- `idlemod.transforms()` returns the view and the projection of the last 3D scene, for games that give them to Direct3D
+- `idlemod.on_key(key, handler)` runs a function when the user presses a key, and `idlemod.focus(handler)` takes the whole keyboard until `idlemod.focus(nil)`. Several mods can use the same key.
+- `idlemod.http(method, url, body, handler)` asks a web server without making the game wait. `handler(status, body)` gets the answer later, or `handler(nil, problem)`.
+- `idlemod.connect(kind, host, port)` opens a `"tcp"` or `"udp"` connection that never makes the game wait
+- `idlemod.save(name, table)` and `idlemod.load(name)` keep data between the starts of a game
+- `idlemod.time()` returns seconds for measuring
 - `idlemod.game` is the module of the game
 
 A `symbol` is a table with the address, the C type and the first bytes of a function. A script that fails is taken back completely, and the game goes on without it. The app shows the error after the game ends.
@@ -78,6 +85,14 @@ idlemod.on_frame(function()
 end)
 ```
 
-A `mode` changes at once, and a `choice` only does something with Enter. `menu.print(format, ...)` writes into the console. The console also has the commands `help`, `clear` and `lua`, which runs a line of Lua in the game: `lua idlemod.game.name`.
+`menu.text(name, description, value, handler)` is a text that the user types after the name. A `mode` changes at once, and a `choice` only does something with Enter. `menu.print(format, ...)` writes into the console. The console also has the commands `help`, `clear` and `lua`, which runs a line of Lua in the game: `lua idlemod.game.name`.
 
 Every game has a mod with the ID `cheat_menu` that shows how this works.
+
+### Online races
+
+`require("multiplayer").run(adapter)` adds online races to a game. The adapter is a table with functions that start a race, read the own kart, place the others and show the lobby in the menus of the game. The head of [runtime/lua/multiplayer.lua](../runtime/lua/multiplayer.lua) describes it, and each mod with the ID `multiplayer` is an example. The server also needs the lists of tracks, drivers, laps and classes in [internal/multiplayer/games](../internal/multiplayer/games).
+
+### Ghosts
+
+`require("ghosts").run(adapter)` adds the leaderboards to the time trials of a game. The adapter starts a time trial, passes on what the game has recorded and shows the leaderboard in the menus of the game. The head of [runtime/lua/ghosts.lua](../runtime/lua/ghosts.lua) describes it, and each mod with the ID `ghosts` is an example. Recordings come from strangers, so the adapter declares its samples with limits, and [runtime/lua/ghosts/recording.lua](../runtime/lua/ghosts/recording.lua) refuses a recording that breaks them. The server uses the same lists as the online races, and [internal/ghosts/trials.json](../internal/ghosts/trials.json) has the games whose time trials have other laps.
