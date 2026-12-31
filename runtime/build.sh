@@ -39,16 +39,18 @@ if [ ! -f "$DEPS/luajit/src/libluajit.a" ]; then
         BUILDVM_T="host/buildvm$EXE" BUILDVM_X="$RUN host/buildvm$EXE"
 fi
 
-FLAGS="-std=gnu11 -O2 -Wall -Wextra -static -s"
+# Direct3D 8 and 9 set the older floating point unit to a low precision, so the runtime uses SSE2 like LuaJIT. SSE2 needs
+# an aligned stack, which old games do not have when they call a hook.
+FLAGS="-std=gnu11 -O2 -msse2 -mfpmath=sse -mstackrealign -Wall -Wextra -static -s"
 "${CROSS}gcc" $FLAGS -municode -o "$OUT/idlemod-launch.exe" launch.c
 "${CROSS}gcc" $FLAGS -shared -o "$OUT/idlemod-runtime.dll" \
     -I"$DEPS/luajit/src" -I"$DEPS/minhook/include" \
-    src/*.c "$DEPS"/minhook/src/*.c "$DEPS"/minhook/src/hde/hde32.c "$DEPS/luajit/src/libluajit.a" -ladvapi32 -lgdi32 -luser32
+    src/*.c "$DEPS"/minhook/src/*.c "$DEPS"/minhook/src/hde/hde32.c "$DEPS/luajit/src/libluajit.a" -ladvapi32 -lgdi32 -luser32 -lws2_32 -lwinhttp
 
 "${CROSS}gcc" $FLAGS -municode -DIDLEMOD_CHECK -Wl,--image-base,0x20000000 -o "$DEPS/check.exe" \
     -Isrc -I"$DEPS/luajit/src" -I"$DEPS/minhook/include" \
     test/check.c src/*.c "$DEPS"/minhook/src/*.c "$DEPS"/minhook/src/hde/hde32.c "$DEPS/luajit/src/libluajit.a" \
-    -ladvapi32 -lgdi32 -luser32
+    -ladvapi32 -lgdi32 -luser32 -lws2_32 -lwinhttp
 rm -rf "$DEPS/lua" && cp -R lua "$DEPS/lua"
 
 rm -rf "$OUT/lua" "$OUT/licenses"

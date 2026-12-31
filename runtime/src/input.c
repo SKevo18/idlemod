@@ -12,12 +12,26 @@
 // While a script has the keyboard, the game gets no key messages, and every way to ask for the state of a key says that
 // it is up. The mouse stays with the game. The script itself gets its keys from GetAsyncKeyState, which does not depend
 // on how and on which thread the game reads its input.
-static volatile BOOL capturing;
+// After that the game still sees nothing until all keys are up. Otherwise the Escape that closes the console would also
+// open the menu of the game.
+static volatile BOOL capturing, releasing;
+static BOOL watched[256];
 
 int l_capture(lua_State *L) {
-    capturing = lua_toboolean(L, 1);
+    BOOL next = lua_toboolean(L, 1);
+    releasing = !next && (capturing || releasing);
+    capturing = next;
     return 0;
 }
+
+int l_watch(lua_State *L) {
+    int key = luaL_checkint(L, 1);
+    luaL_argcheck(L, key > 0 && key < 256, 1, "not a virtual key");
+    watched[key] = TRUE;
+    return 0;
+}
+
+static BOOL is_blocked(void) { return capturing || releasing; }
 
 // The key left of the 1 has scan code 29h. On a Mac with an ISO keyboard it is 56h, the key next to the left Shift on
 // other keyboards.
@@ -35,7 +49,7 @@ static LRESULT CALLBACK on_message(int code, WPARAM removed, LPARAM data) {
     if (code == HC_ACTION) {
         BOOL key = message->message >= WM_KEYFIRST && message->message <= WM_DEADCHAR;
         BOOL up = message->message == WM_KEYUP;
-        if (key && (is_console_message(message->lParam) || (capturing && !up)))
+        if (key && (is_console_message(message->lParam) || (is_blocked() && !up)))
             *message = (MSG){message->hwnd, WM_NULL, 0, 0, message->time, message->pt};
     }
     return CallNextHookEx(NULL, code, removed, data);
@@ -80,43 +94,50 @@ void input_frame(void) {
     enum { REPEAT_DELAY = 400, REPEAT_RATE = 40 }; // milliseconds
     static BOOL down[256], was_capturing;
     static DWORD next_repeat;
-    if (!has_keyboard()) return;
+    if (!has_keyboard()) {
+        releasing = FALSE;
+        return;
+    }
 
     int console[2] = {MapVirtualKeyW(console_scans[0], MAPVK_VSC_TO_VK), MapVirtualKeyW(console_scans[1], MAPVK_VSC_TO_VK)};
     BOOL started = capturing && !was_capturing;
+    BOOL any_down = FALSE;
     was_capturing = capturing;
     for (int key = VK_BACK; key < 255; key++) {
         BOOL is_console = key == console[0] || key == console[1];
-        if (is_mouse_button(key) || (!is_console && !was_capturing)) continue;
+        if (is_mouse_button(key) || (!is_console && !was_capturing && !releasing && !watched[key])) continue;
         SHORT state = real_key_state(key);
+        any_down = any_down || (state & 0x8000);
         // The lowest bit is set for a key that was pressed and released since the last frame.
         BOOL pressed = !down[key] && (state & 0x8001);
         BOOL held = down[key] && (state & 0x8000);
         down[key] = (state & 0x8000) != 0;
         if (started && !is_console) continue; // these were pressed before the console opened
+        if (!is_console && !was_capturing && !watched[key]) continue;
 
         DWORD now = GetTickCount();
         if (pressed) next_repeat = now + REPEAT_DELAY;
-        else if (held && !is_console && (LONG)(now - next_repeat) >= 0) next_repeat = now + REPEAT_RATE;
+        else if (held && !is_console && !watched[key] && (LONG)(now - next_repeat) >= 0) next_repeat = now + REPEAT_RATE;
         else continue;
         overlay_event("key", is_console ? VK_OEM_3 : key, NULL);
-        if (!is_console && capturing) send_text(key);
+        if (!is_console && was_capturing && capturing) send_text(key);
     }
+    if (!any_down) releasing = FALSE;
 }
 
 static SHORT WINAPI hook_GetAsyncKeyState(int key) {
     SHORT state = ((__typeof__(&GetAsyncKeyState))original_of(GetAsyncKeyState))(key);
-    return capturing && !is_mouse_button(key) ? 0 : state;
+    return is_blocked() && !is_mouse_button(key) ? 0 : state;
 }
 
 static SHORT WINAPI hook_GetKeyState(int key) {
     SHORT state = ((__typeof__(&GetKeyState))original_of(GetKeyState))(key);
-    return capturing && !is_mouse_button(key) ? 0 : state;
+    return is_blocked() && !is_mouse_button(key) ? 0 : state;
 }
 
 static BOOL WINAPI hook_GetKeyboardState(PBYTE states) {
     BOOL ok = ((__typeof__(&GetKeyboardState))original_of(GetKeyboardState))(states);
-    if (ok && capturing)
+    if (ok && is_blocked())
         for (int key = 0; key < 256; key++)
             if (!is_mouse_button(key)) states[key] = 0;
     return ok;
@@ -130,14 +151,14 @@ static BOOL is_keyboard(IDirectInputDevice8W *device) {
 
 static HRESULT STDMETHODCALLTYPE hook_GetDeviceState(IDirectInputDevice8W *device, DWORD size, void *state) {
     HRESULT result = ORIGINAL(device, GetDeviceState)(device, size, state);
-    if (SUCCEEDED(result) && capturing && is_keyboard(device)) memset(state, 0, size);
+    if (SUCCEEDED(result) && is_blocked() && is_keyboard(device)) memset(state, 0, size);
     return result;
 }
 
 static HRESULT STDMETHODCALLTYPE hook_GetDeviceData(IDirectInputDevice8W *device, DWORD size, DIDEVICEOBJECTDATA *data,
                                                     DWORD *count, DWORD flags) {
     HRESULT result = ORIGINAL(device, GetDeviceData)(device, size, data, count, flags);
-    if (SUCCEEDED(result) && capturing && count && is_keyboard(device)) *count = 0;
+    if (SUCCEEDED(result) && is_blocked() && count && is_keyboard(device)) *count = 0;
     return result;
 }
 

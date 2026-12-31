@@ -18,6 +18,9 @@ void *__stdcall VirtualAlloc(void *, size_t, uint32_t, uint32_t);
 void *__stdcall GetForegroundWindow(void);
 void *__stdcall GetCurrentProcess(void);
 int __stdcall TerminateProcess(void *, unsigned);
+uint32_t __stdcall GetCurrentThreadId(void);
+void *__stdcall GetThreadDesktop(uint32_t);
+int __stdcall SwitchDesktop(void *);
 ]]
 
 local folder = ... .. "\\..\\..\\..\\build\\test\\sessions\\" .. assert(os.getenv("IDLEMOD_REMOTE")) .. "\\"
@@ -76,7 +79,11 @@ function remote.stop() C.TerminateProcess(C.GetCurrentProcess(), 0) end
 
 function remote.wait(frames) for _ = 1, frames or 1 do coroutine.yield() end end
 
-local function send(input) C.SendInput(1, input, ffi.sizeof("remote_mouse")) end
+-- Only one desktop at a time gets input, and every game that runs in a test has its own.
+local function send(input)
+    C.SwitchDesktop(C.GetThreadDesktop(C.GetCurrentThreadId()))
+    if C.SendInput(1, input, ffi.sizeof("remote_mouse")) == 0 then error("Windows does not take the input") end
+end
 
 local function send_key(key, up)
     local extended = (key >= 0x21 and key <= 0x2E) and 1 or 0

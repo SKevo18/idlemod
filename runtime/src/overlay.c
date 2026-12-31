@@ -16,7 +16,7 @@ static HDC canvas;
 static HBITMAP canvas_bitmap;
 static HFONT font;
 static uint32_t *canvas_pixels;
-static Panel panel;
+static Picture panel;
 static BOOL panel_visible;
 static wchar_t screenshot_path[MAX_PATH];
 
@@ -104,9 +104,34 @@ BOOL overlay_frame(int width, int height) {
     return TRUE;
 }
 
-const Panel *overlay_panel(void) { return panel_visible ? &panel : NULL; }
+const Picture *overlay_panel(void) { return panel_visible ? &panel : NULL; }
 
-void overlay_draw_gdi(HDC dc) {
+static HDC work;
+static HBITMAP work_bitmap;
+static uint32_t *work_pixels;
+static int work_width, work_height;
+
+static void draw_scripts_gdi(HDC dc, int width, int height) {
+    if (!work) work = CreateCompatibleDC(NULL);
+    if (width != work_width || height != work_height) {
+        BITMAPINFO info = {.bmiHeader = {sizeof info.bmiHeader, width, -height, 1, 32, BI_RGB, 0, 0, 0, 0, 0}};
+        HBITMAP bitmap = CreateDIBSection(work, &info, DIB_RGB_COLORS, (void **)&work_pixels, NULL, 0);
+        if (!bitmap) return;
+        SelectObject(work, bitmap);
+        if (work_bitmap) DeleteObject(work_bitmap);
+        work_bitmap = bitmap;
+        work_width = width;
+        work_height = height;
+    }
+    BitBlt(work, 0, 0, width, height, dc, 0, 0, SRCCOPY);
+    GdiFlush();
+    draw_software(work_pixels, width, height);
+    BitBlt(dc, 0, 0, width, height, work, 0, 0, SRCCOPY);
+}
+
+void overlay_draw_gdi(HDC dc, int width, int height) {
+    if (!draw_is_empty()) draw_scripts_gdi(dc, width, height);
+    if (!panel_visible) return;
     BLENDFUNCTION blend = {AC_SRC_OVER, 0, PANEL_ALPHA, 0};
     if (!GdiAlphaBlend(dc, 0, 0, panel.width, panel.height, canvas, 0, 0, panel.width, panel.height, blend))
         BitBlt(dc, 0, 0, panel.width, panel.height, canvas, 0, 0, SRCCOPY);
@@ -150,7 +175,7 @@ int l_panel(lua_State *L) {
         lua_pop(L, 2);
     }
     GdiFlush();
-    panel = (Panel){screen_width, height, canvas_pixels, panel.version + 1};
+    panel = (Picture){screen_width, height, canvas_pixels, panel.version + 1};
     panel_visible = TRUE;
     return 0;
 }
@@ -166,6 +191,28 @@ int l_screen(lua_State *L) {
 int l_screenshot(lua_State *L) {
     if (!MultiByteToWideChar(CP_UTF8, 0, luaL_checkstring(L, 1), -1, screenshot_path, MAX_PATH)) *screenshot_path = 0;
     return 0;
+}
+
+// Games set the same matrices for the parts of a picture without perspective, such as the HUD, so only a pair that
+// belongs to a scene counts.
+static float view[16], projection[16], scene[2][16];
+static BOOL has_scene;
+
+void overlay_transform(BOOL is_view, const float *matrix) {
+    static const float identity[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
+    if (!matrix) return;
+    memcpy(is_view ? view : projection, matrix, sizeof view);
+    if (projection[11] == 0 || projection[15] != 0 || !memcmp(view, identity, sizeof view)) return;
+    memcpy(scene[0], view, sizeof view);
+    memcpy(scene[1], projection, sizeof projection);
+    has_scene = TRUE;
+}
+
+int l_transforms(lua_State *L) {
+    if (!has_scene) return 0;
+    lua_pushnumber(L, (uintptr_t)scene[0]);
+    lua_pushnumber(L, (uintptr_t)scene[1]);
+    return 2;
 }
 
 BOOL overlay_wants_screenshot(void) { return *screenshot_path != 0; }

@@ -8,7 +8,8 @@
     harness.py stop NAME
 
 IDLEMOD_TEST_WINE is a Wine program, and IDLEMOD_TEST_PREFIX a prefix that tests may change. Several games can run at
-once, each on a desktop of its own.
+once, each on a desktop of its own. Each one gets its own copy of the runtime, so a new build does not disturb it.
+IDLEMOD_* variables reach the scripts in the game.
 """
 
 import os
@@ -38,8 +39,9 @@ def start(name, exe, *mods):
     folder = SESSIONS / name
     shutil.rmtree(folder, ignore_errors=True)
     folder.mkdir(parents=True)
+    shutil.copytree(RUNTIME, folder / "runtime")
     wine, env = environment(name)
-    command = [wine, "explorer", f"/desktop={name},1024x768", windows(RUNTIME / "idlemod-launch.exe"),
+    command = [wine, "explorer", f"/desktop={name},1024x768", windows(folder / "runtime/idlemod-launch.exe"),
                "--log", windows(folder / "log.txt"), windows(exe)]
     command += [windows(mod) for mod in mods] + [windows(ROOT / "runtime/test/remote")]
     with open(folder / "wine.txt", "wb") as output:

@@ -59,6 +59,21 @@ static LONG WINAPI end_quietly(EXCEPTION_POINTERS *info) {
     return EXCEPTION_EXECUTE_HANDLER;
 }
 
+// Loads the DLLs that lie next to the exe, because scripts can call their functions. The ones of Windows are not needed.
+static void load_libraries(const BYTE *base, const wchar_t *path) {
+    const IMAGE_NT_HEADERS *head = (const void *)(base + ((const IMAGE_DOS_HEADER *)base)->e_lfanew);
+    DWORD start = head->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT].VirtualAddress;
+    if (!start) return;
+    for (const IMAGE_IMPORT_DESCRIPTOR *entry = (const void *)(base + start); entry->Name; entry++) {
+        wchar_t file[MAX_PATH + 260];
+        wcscpy(file, path);
+        swprintf(wcsrchr(file, L'\\') + 1, 260, L"%hs", (const char *)base + entry->Name);
+        if (GetFileAttributesW(file) == INVALID_FILE_ATTRIBUTES) continue;
+        if (!LoadLibraryExW(file, NULL, LOAD_WITH_ALTERED_SEARCH_PATH))
+            log_line("cannot load %ls (error %lu)", file, GetLastError());
+    }
+}
+
 int wmain(int argc, wchar_t **argv) {
     static wchar_t mods[32768], full[MAX_PATH];
     char hash[65];
@@ -76,6 +91,8 @@ int wmain(int argc, wchar_t **argv) {
         log_line("error: cannot map the exe (error %lu)", GetLastError());
         return 2;
     }
+    GetFullPathNameW(argv[1], MAX_PATH, full, NULL);
+    load_libraries((const BYTE *)exe, full);
     main_thread = GetCurrentThreadId();
     GetModuleFileNameW(NULL, runtime_dir, MAX_PATH);
     wcsrchr(runtime_dir, L'\\')[1] = 0;

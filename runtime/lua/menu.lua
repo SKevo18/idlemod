@@ -132,6 +132,22 @@ function menu.choice(name, description, names, handler)
     return add(entry)
 end
 
+-- A text that the user types. handler(value) runs after each change.
+function menu.text(name, description, value, handler)
+    local entry = {name = name, description = description, handler = handler, value = value}
+    function entry.command(word)
+        if word then
+            local old = entry.value
+            entry.value = word
+            if not run(entry, word) then entry.value = old end
+        end
+        menu.print("%s is %s", name, entry.value)
+    end
+    function entry.change() end
+    function entry.show() return entry.value end
+    return add(entry)
+end
+
 -- Something that happens once.
 function menu.action(name, description, handler)
     local entry = {name = name, description = description, handler = handler}
@@ -184,7 +200,6 @@ local function press(key)
     local list = matches()
     if key == KEY.console or (key == KEY.escape and input == "") then
         open = false
-        core.capture(false)
     elseif key == KEY.escape then
         input = ""
     elseif key == KEY.back then
@@ -215,7 +230,6 @@ end
 function menu.event(kind, value)
     if kind == "key" and not open then
         open = value == KEY.console
-        core.capture(open)
     elseif kind == "key" then
         press(value)
     elseif open then

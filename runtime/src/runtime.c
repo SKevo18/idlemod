@@ -10,6 +10,7 @@
 #include "lauxlib.h"
 #include "lua.h"
 #include "lualib.h"
+#include "net.h"
 #include "overlay.h"
 #include "runtime.h"
 
@@ -66,7 +67,15 @@ LONG CALLBACK log_crash(EXCEPTION_POINTERS *info) {
         length += snprintf(callers + length, sizeof callers - length, " %p", *stack);
         found++;
     }
-    log_line("access violation at %p, address %p, %s thread, called from%s", info->ExceptionRecord->ExceptionAddress,
+    uint8_t *place = info->ExceptionRecord->ExceptionAddress;
+    HMODULE module = NULL;
+    char name[MAX_PATH] = "";
+    if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                           (LPCSTR)place, &module))
+        GetModuleFileNameA(module, name, sizeof name);
+    const char *file = strrchr(name, '\\');
+    log_line("access violation at %p, %s + 0x%X, address %p, %s thread, called from%s", place,
+             file ? file + 1 : "no module", (unsigned)(place - (uint8_t *)module),
              (void *)info->ExceptionRecord->ExceptionInformation[1],
              GetCurrentThreadId() == main_thread ? "main" : "another", callers);
     return EXCEPTION_CONTINUE_SEARCH;
@@ -172,6 +181,15 @@ static int l_write(lua_State *L) {
     return 1;
 }
 
+// core.time() -> seconds since some moment, with a resolution far below a millisecond
+static int l_time(lua_State *L) {
+    LARGE_INTEGER ticks, per_second;
+    QueryPerformanceCounter(&ticks);
+    QueryPerformanceFrequency(&per_second);
+    lua_pushnumber(L, (double)ticks.QuadPart / per_second.QuadPart);
+    return 1;
+}
+
 static int traceback(lua_State *L) {
     luaL_traceback(L, L, lua_tostring(L, 1), 1);
     return 1;
@@ -181,10 +199,15 @@ static int traceback(lua_State *L) {
 void start_lua(const wchar_t *mods, const char *hash, const void *base) {
     game_base = base;
     static const luaL_Reg functions[] = {
-        {"log", l_log},         {"hook", l_hook},   {"unhook", l_unhook}, {"write", l_write},
-        {"overlay", l_overlay}, {"panel", l_panel}, {"screen", l_screen}, {"screenshot", l_screenshot},
-        {"capture", l_capture}, {NULL, NULL}};
+        {"log", l_log},             {"hook", l_hook},           {"unhook", l_unhook},   {"write", l_write},
+        {"overlay", l_overlay},     {"panel", l_panel},         {"screen", l_screen},   {"screenshot", l_screenshot},
+        {"rectangle", l_rectangle}, {"text", l_text},           {"text_width", l_text_width},
+        {"capture", l_capture},     {"watch", l_watch},         {"time", l_time},       {"connect", l_connect},
+        {"transforms", l_transforms}, {"request", l_request},     {NULL, NULL}};
     static char lua_dir[MAX_PATH * 3], lua_mods[32768 * 3];
+    static wchar_t data_dir[MAX_PATH];
+    _snwprintf_s(data_dir, MAX_PATH, _TRUNCATE, L"%lsdata", runtime_dir);
+    CreateDirectoryW(data_dir, NULL);
     to_utf8(runtime_dir, lua_dir, sizeof lua_dir);
     to_utf8(mods, lua_mods, sizeof lua_mods);
 
@@ -194,6 +217,8 @@ void start_lua(const wchar_t *mods, const char *hash, const void *base) {
         return;
     }
     luaL_openlibs(L);
+    net_register(L);
+    http_register(L);
     lua_pushcfunction(L, traceback);
     lua_pushfstring(L, "%slua\\", lua_dir);
     int failed = luaL_loadfile(L, lua_pushfstring(L, "%sidlemod.lua", lua_tostring(L, 2)));
@@ -206,6 +231,8 @@ void start_lua(const wchar_t *mods, const char *hash, const void *base) {
         lua_setfield(L, -2, "sha256");
         lua_pushvalue(L, 2);
         lua_setfield(L, -2, "lua_dir");
+        lua_pushfstring(L, "%sdata\\", lua_dir);
+        lua_setfield(L, -2, "data_dir");
         lua_pushstring(L, lua_mods);
         lua_setfield(L, -2, "mods");
         failed = lua_pcall(L, 1, 0, 1);

@@ -25,7 +25,7 @@ static BOOL is_primary(IDirectDrawSurface7 *surface) {
     return SUCCEEDED(IDirectDrawSurface7_GetCaps(surface, &caps)) && (caps.dwCaps & DDSCAPS_PRIMARYSURFACE);
 }
 
-// What the panel covers on a surface that the game keeps for its next picture.
+// What the overlay covers on a surface that the game keeps for its next picture.
 static HDC kept;
 static HBITMAP kept_bitmap;
 static int kept_width, kept_height;
@@ -48,12 +48,17 @@ static void keep(HDC dc, const RECT *area, int height) {
 static int before_show(IDirectDrawSurface7 *surface, const RECT *area, BOOL restore) {
     HDC dc;
     int width = area->right - area->left, height = area->bottom - area->top, covered = 0;
-    if (!overlay_frame(width, height) || (!overlay_panel() && !overlay_wants_screenshot())) return 0;
-    if (FAILED(IDirectDrawSurface7_GetDC(surface, &dc))) return 0;
-    if (overlay_panel()) {
-        if (restore) keep(dc, area, covered = overlay_panel()->height);
+    if (!overlay_frame(width, height)) return 0;
+    BOOL has_drawings = !draw_is_empty(), visible = overlay_panel() || has_drawings;
+    if ((!visible && !overlay_wants_screenshot()) || FAILED(IDirectDrawSurface7_GetDC(surface, &dc))) {
+        draw_clear();
+        return 0;
+    }
+    if (visible) {
+        if (restore) keep(dc, area, covered = has_drawings ? height : overlay_panel()->height);
         SetViewportOrgEx(dc, area->left, area->top, NULL);
-        overlay_draw_gdi(dc);
+        overlay_draw_gdi(dc, width, height);
+        draw_clear();
     }
     if (overlay_wants_screenshot()) {
         SetViewportOrgEx(dc, area->left, area->top, NULL);
