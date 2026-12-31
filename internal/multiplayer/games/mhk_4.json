@@ -1,0 +1,10 @@
+{
+  "name": "Moorhuhn Kart Thunder",
+  "max_players": 7,
+  "laps": [3, 5, 8],
+  "default_laps": 3,
+  "classes": ["50 ccm", "100 ccm", "150 ccm"],
+  "default_class": "50 ccm",
+  "drivers": ["Moorhuhn", "Alien", "Pumpkin", "Monkey", "Hank", "Kröt", "Moorfrosch"],
+  "tracks": ["Berlin", "Sydney", "Macao", "St. Petersburg", "Mexico City", "Beijing", "Miami", "Las Vegas", "Dubai"]
+}

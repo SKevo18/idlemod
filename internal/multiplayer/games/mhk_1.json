@@ -1,0 +1,21 @@
+{
+    "name": "Moorhuhn Kart Extra XXL",
+    "max_players": 8,
+    "laps": [1, 2, 3, 5],
+    "default_laps": 3,
+    "classes": ["Normal"],
+    "default_class": "Normal",
+    "drivers": ["Moorhuhn", "Lesshuhn", "Moorfrosch", "Pumpkin", "Snowman"],
+    "tracks": [
+        "Building Blocks",
+        "Go-Kart Track",
+        "Space Station",
+        "Waterworld",
+        "Graveyard",
+        "Countryside",
+        "Desert",
+        "Canyon",
+        "Ice World",
+        "Volcano"
+    ]
+}

@@ -1,0 +1,10 @@
+{
+  "name": "Moorhuhn Kart 2",
+  "max_players": 7,
+  "laps": [1, 2, 3, 5],
+  "default_laps": 3,
+  "classes": ["50 cc", "100 cc", "150 cc"],
+  "default_class": "150 cc",
+  "drivers": ["Moorhuhn", "Lesshuhn", "Moorfrosch", "Pumpkin", "Snowman", "Kröt", "Hank"],
+  "tracks": ["Moorhuhn X", "Winter", "Island", "Egypt", "Factory", "Mine", "Castle", "Swamp"]
+}

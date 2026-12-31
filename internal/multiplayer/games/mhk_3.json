@@ -1,0 +1,10 @@
+{
+  "name": "Moorhuhn Kart 3",
+  "max_players": 6,
+  "laps": [1, 2, 3, 4, 5],
+  "default_laps": 3,
+  "classes": ["50 cc", "100 cc", "150 cc"],
+  "default_class": "50 cc",
+  "drivers": ["Moorhuhn", "Monkey", "Alien", "Turtle", "Pumpkin", "Death"],
+  "tracks": ["Stone Age", "Egypt", "Rome", "Robin Hood", "Pirate Island", "Wild West", "Shlimalaya", "UFO"]
+}
