@@ -91,7 +91,8 @@ type Store struct {
 	secret   []byte
 
 	mu       sync.RWMutex
-	log      *os.File
+	log      *os.File // runs.jsonl
+	logSize  int64
 	runs     map[int]*Run
 	rankings map[Board]*ranking
 	lastID   int
@@ -129,10 +130,12 @@ func Open(folder string, maxBytes int64) (*Store, error) {
 	if err := lines.Err(); err != nil {
 		return nil, fmt.Errorf("read %s: %w", path, err)
 	}
-	if s.log, err = os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600); err != nil {
+	// Without O_APPEND, because Windows cannot shorten a file that is open for appending.
+	if s.log, err = os.OpenFile(path, os.O_CREATE|os.O_WRONLY, 0o600); err != nil {
 		return nil, err
 	}
-	if err := s.log.Truncate(int64(len(whole))); err != nil {
+	s.logSize = int64(len(whole))
+	if err := s.log.Truncate(s.logSize); err != nil {
 		return nil, errors.Join(err, s.log.Close())
 	}
 	return s, nil
@@ -207,13 +210,11 @@ func (s *Store) Add(r Run, recording []byte) (*Run, error) {
 	if err := os.WriteFile(s.filePath(r.ID), recording, 0o600); err != nil {
 		return nil, err
 	}
-	before, err := s.log.Stat()
+	n, err := s.log.WriteAt(append(line, '\n'), s.logSize)
 	if err != nil {
-		return nil, err
+		return nil, errors.Join(err, s.log.Truncate(s.logSize))
 	}
-	if _, err := s.log.Write(append(line, '\n')); err != nil {
-		return nil, errors.Join(err, s.log.Truncate(before.Size()))
-	}
+	s.logSize += int64(n)
 	s.keep(&r)
 	return &r, nil
 }
