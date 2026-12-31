@@ -7,15 +7,15 @@
     "default_class": "Normal",
     "drivers": ["Moorhuhn", "Lesshuhn", "Moorfrosch", "Pumpkin", "Snowman"],
     "tracks": [
-        "Building Blocks",
+        "Scribble Blocks",
         "Go-Kart Track",
-        "Space Station",
-        "Waterworld",
-        "Graveyard",
-        "Countryside",
+        "Luna",
+        "Dockland",
+        "Boooh!",
+        "Outdoor",
         "Desert",
         "Canyon",
-        "Ice World",
+        "Ice",
         "Volcano"
     ]
 }
