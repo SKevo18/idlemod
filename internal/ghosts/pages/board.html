@@ -14,4 +14,4 @@
 {{end}}</table>
 <p>{{if .Faster}}<a href="{{.Faster}}">&lt;&lt; Faster</a> | {{end}}{{.First}} to {{.Last}} of {{.Total}}{{if .Slower}} | <a href="{{.Slower}}">Slower &gt;&gt;</a>{{end}}</p>
 {{else}}<p><b>{{if .Total}}There are no more runs.{{else}}Nobody has submitted a run here yet. Be the first one!{{end}}</b></p>
-{{end}}{{template "foot"}}
+{{end}}{{template "foot" .Game.ID}}

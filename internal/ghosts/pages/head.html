@@ -9,10 +9,9 @@
 <center>
 <h1><a href="/"><font color="#CC0000">Moorhuhn Kart Ghosts</font></a></h1>
 {{end}}
+{{/* The dot is the ID of a game, or nil on pages for all games. */}}
 {{define "foot"}}<hr width="600">
-<p><small>The code behind a name stands for the player's internet address. Anybody can use any name, but the same name with
-another code is probably another player.</small></p>
-<p><small><a href="https://github.com/SKevo18/idlemod">Idlemod</a>, with the mod "ghosts"</small></p>
+<p><small>These ghosts come from the "<a href="https://github.com/SKevo18/idlemod{{if .}}/tree/master/mods/{{.}}/ghosts{{else}}#ghosts{{end}}">Ghosts</a>" mod.</small></p>
 </center>
 </body>
 </html>
