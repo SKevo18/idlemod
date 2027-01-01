@@ -53,6 +53,7 @@ The mod Time Trials adds online leaderboards and ghosts to the same games. [time
 - Luigi Auriemma for [QuickBMS](https://aluigi.altervista.org/quickbms.htm), which started it all
 - pyramidensurfer for reverse-engineering the data files of the games
 - Markimk13 for [mhk2-experiments](https://github.com/Markimk13/mhk2-experiments), with many addresses of Moorhuhn Kart 2 and the fix for its music
+- MoorBOOST (Max) for the Moorhuhn Universal Viewer
 - Blue Cap guy and the [Moorhuhnverse Discord community](https://discord.gg/buJ64SrHxY) for ideas and feedback
 - SKevo, author and lead developer
 
