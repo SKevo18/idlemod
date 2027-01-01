@@ -13,7 +13,7 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/SKevo18/restomod/internal/multiplayer"
+	"github.com/moorhuhn-os/restomod/internal/multiplayer"
 )
 
 func main() {

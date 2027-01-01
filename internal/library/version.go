@@ -9,7 +9,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/SKevo18/restomod/internal/mod"
+	"github.com/moorhuhn-os/restomod/internal/mod"
 )
 
 // identify sets the version of the official mods, and whether somebody has changed their files. The caller holds the

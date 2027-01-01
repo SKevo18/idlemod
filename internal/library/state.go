@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/SKevo18/restomod/internal/mod"
+	"github.com/moorhuhn-os/restomod/internal/mod"
 )
 
 // A Game is a game as the app shows it.

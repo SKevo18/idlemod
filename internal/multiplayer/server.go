@@ -20,7 +20,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/SKevo18/restomod/internal/cleantext"
+	"github.com/moorhuhn-os/restomod/internal/cleantext"
 )
 
 const (

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Setting } from "../bindings/github.com/SKevo18/restomod/internal/mod";
+  import type { Setting } from "../bindings/github.com/moorhuhn-os/restomod/internal/mod";
 
   let { setting, value, id, onvalue }: {
     setting: Setting;

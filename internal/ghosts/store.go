@@ -18,7 +18,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/SKevo18/restomod/internal/setup"
+	"github.com/moorhuhn-os/restomod/internal/setup"
 )
 
 // A Board is a leaderboard. Only runs with the same track, class and laps can be compared.

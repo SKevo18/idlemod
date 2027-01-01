@@ -1,4 +1,4 @@
-module github.com/SKevo18/restomod
+module github.com/moorhuhn-os/restomod
 
 go 1.27.0
 

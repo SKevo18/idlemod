@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/SKevo18/restomod/internal/mod"
+	"github.com/moorhuhn-os/restomod/internal/mod"
 )
 
 // The hash comes from Git itself. The names check the order, in which a folder counts as "a/".

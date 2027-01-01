@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/SKevo18/restomod/internal/accounts"
+	"github.com/moorhuhn-os/restomod/internal/accounts"
 )
 
 // A browser keeps cookies and follows redirects.

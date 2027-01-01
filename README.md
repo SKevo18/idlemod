@@ -15,7 +15,7 @@ A mod loader for older games. Choose a game, turn on some mods and press Play. M
 
 ## Install
 
-Get the app for your system from the [releases](https://github.com/SKevo18/restomod/releases) page. On Linux it needs GTK 4 and WebKitGTK 6.0. macOS blocks the first start, because the app is not notarized by Apple. Allow it in System Settings under Privacy & Security.
+Get the app for your system from the [releases](https://github.com/moorhuhn-os/restomod/releases) page. On Linux it needs GTK 4 and WebKitGTK 6.0. macOS blocks the first start, because the app is not notarized by Apple. Allow it in System Settings under Privacy & Security.
 
 Games on macOS and Linux need [CrossOver](https://www.codeweavers.com/crossover) or Wine. Games in a CrossOver bottle start with CrossOver, and games in a Wine prefix with the `wine` in your `PATH`. To use another Wine, or for games in any other folder, choose the Wine program in the settings. On macOS that can also be an app that contains Wine.
 

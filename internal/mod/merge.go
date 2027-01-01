@@ -13,7 +13,7 @@ import (
 	"strings"
 	"text/template"
 
-	"github.com/SKevo18/restomod/internal/archive"
+	"github.com/moorhuhn-os/restomod/internal/archive"
 )
 
 // A Game gives access to the original files.

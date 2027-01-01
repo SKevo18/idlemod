@@ -18,10 +18,10 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/SKevo18/restomod/internal/archive"
-	"github.com/SKevo18/restomod/internal/game"
-	"github.com/SKevo18/restomod/internal/mod"
-	"github.com/SKevo18/restomod/internal/setup"
+	"github.com/moorhuhn-os/restomod/internal/archive"
+	"github.com/moorhuhn-os/restomod/internal/game"
+	"github.com/moorhuhn-os/restomod/internal/mod"
+	"github.com/moorhuhn-os/restomod/internal/setup"
 )
 
 //go:embed all:runtime

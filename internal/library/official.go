@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SKevo18/restomod/internal/mod"
+	"github.com/moorhuhn-os/restomod/internal/mod"
 )
 
 const (

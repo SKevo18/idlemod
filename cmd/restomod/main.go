@@ -7,9 +7,9 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/SKevo18/restomod/internal/archive"
-	"github.com/SKevo18/restomod/internal/game"
-	"github.com/SKevo18/restomod/internal/mod"
+	"github.com/moorhuhn-os/restomod/internal/archive"
+	"github.com/moorhuhn-os/restomod/internal/game"
+	"github.com/moorhuhn-os/restomod/internal/mod"
 	"github.com/spf13/cobra"
 )
 
@@ -29,7 +29,7 @@ func command() *cobra.Command {
 	root := &cobra.Command{
 		Use:          "restomod",
 		Short:        "Unpack, pack and mod the archives of old games",
-		Long:         "Unpack, pack and mod the archives of old games.\nMore information is at https://github.com/SKevo18/restomod",
+		Long:         "Unpack, pack and mod the archives of old games.\nMore information is at https://github.com/moorhuhn-os/restomod",
 		SilenceUsage: true,
 	}
 	root.AddCommand(

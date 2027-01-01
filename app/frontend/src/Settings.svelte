@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { App as Backend } from "../bindings/github.com/SKevo18/restomod/app";
-  import type { Wine } from "../bindings/github.com/SKevo18/restomod/internal/launch";
+  import { App as Backend } from "../bindings/github.com/moorhuhn-os/restomod/app";
+  import type { Wine } from "../bindings/github.com/moorhuhn-os/restomod/internal/launch";
   import Dialog from "./Dialog.svelte";
   import Icon from "./Icon.svelte";
 

@@ -7,7 +7,7 @@ import (
 	"errors"
 	"slices"
 
-	"github.com/SKevo18/restomod/internal/cleantext"
+	"github.com/moorhuhn-os/restomod/internal/cleantext"
 )
 
 // MaxSize is how many bytes a setup can have as JSON.

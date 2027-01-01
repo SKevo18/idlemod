@@ -1,5 +1,5 @@
-import type { Mod } from "../bindings/github.com/SKevo18/restomod/internal/library";
-import type { Setting } from "../bindings/github.com/SKevo18/restomod/internal/mod";
+import type { Mod } from "../bindings/github.com/moorhuhn-os/restomod/internal/library";
+import type { Setting } from "../bindings/github.com/moorhuhn-os/restomod/internal/mod";
 
 export type Values = { [id in string]?: any };
 

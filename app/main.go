@@ -8,7 +8,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/SKevo18/restomod/internal/library"
+	"github.com/moorhuhn-os/restomod/internal/library"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Game } from "../bindings/github.com/SKevo18/restomod/internal/library";
+  import type { Game } from "../bindings/github.com/moorhuhn-os/restomod/internal/library";
   import Dialog from "./Dialog.svelte";
 
   let { game, hasCopy, onremove, onclose }: {

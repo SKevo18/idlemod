@@ -14,7 +14,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/SKevo18/restomod/internal/setup"
+	"github.com/moorhuhn-os/restomod/internal/setup"
 )
 
 const (

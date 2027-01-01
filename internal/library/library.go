@@ -13,9 +13,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/SKevo18/restomod/internal/game"
-	"github.com/SKevo18/restomod/internal/launch"
-	"github.com/SKevo18/restomod/internal/mod"
+	"github.com/moorhuhn-os/restomod/internal/game"
+	"github.com/moorhuhn-os/restomod/internal/launch"
+	"github.com/moorhuhn-os/restomod/internal/mod"
 )
 
 const (

@@ -1,6 +1,6 @@
 <script lang="ts">
-  import type { Mod } from "../bindings/github.com/SKevo18/restomod/internal/library";
-  import type { Setting } from "../bindings/github.com/SKevo18/restomod/internal/mod";
+  import type { Mod } from "../bindings/github.com/moorhuhn-os/restomod/internal/library";
+  import type { Setting } from "../bindings/github.com/moorhuhn-os/restomod/internal/mod";
   import Choice from "./Choice.svelte";
   import Icon from "./Icon.svelte";
   import NumberSetting from "./NumberSetting.svelte";

@@ -9,7 +9,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/SKevo18/restomod/internal/archive"
+	"github.com/moorhuhn-os/restomod/internal/archive"
 )
 
 func contentFiles(contents map[string]string) map[string]archive.File {

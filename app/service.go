@@ -5,9 +5,9 @@ import (
 	"net/http"
 	"runtime"
 
-	"github.com/SKevo18/restomod/internal/launch"
-	"github.com/SKevo18/restomod/internal/library"
-	"github.com/SKevo18/restomod/internal/mod"
+	"github.com/moorhuhn-os/restomod/internal/launch"
+	"github.com/moorhuhn-os/restomod/internal/library"
+	"github.com/moorhuhn-os/restomod/internal/mod"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 

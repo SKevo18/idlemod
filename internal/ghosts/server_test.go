@@ -17,8 +17,8 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 
-	"github.com/SKevo18/restomod/internal/accounts"
-	"github.com/SKevo18/restomod/internal/setup"
+	"github.com/moorhuhn-os/restomod/internal/accounts"
+	"github.com/moorhuhn-os/restomod/internal/setup"
 )
 
 var testGame = &Game{ID: "test", Name: "Test Kart", Drivers: []string{"x", "y"}, Tracks: []string{"Hill", "Lake"},

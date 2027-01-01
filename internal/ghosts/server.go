@@ -18,9 +18,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/SKevo18/restomod/internal/accounts"
-	"github.com/SKevo18/restomod/internal/multiplayer"
-	"github.com/SKevo18/restomod/internal/setup"
+	"github.com/moorhuhn-os/restomod/internal/accounts"
+	"github.com/moorhuhn-os/restomod/internal/multiplayer"
+	"github.com/moorhuhn-os/restomod/internal/setup"
 )
 
 const (

@@ -15,8 +15,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/SKevo18/restomod/internal/accounts"
-	"github.com/SKevo18/restomod/internal/ghosts"
+	"github.com/moorhuhn-os/restomod/internal/accounts"
+	"github.com/moorhuhn-os/restomod/internal/ghosts"
 )
 
 func main() {

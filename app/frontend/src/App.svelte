@@ -1,8 +1,8 @@
 <script lang="ts">
   import { Events, System } from "@wailsio/runtime";
   import { SvelteSet } from "svelte/reactivity";
-  import { App as Backend, type State } from "../bindings/github.com/SKevo18/restomod/app";
-  import type { Game, Mod } from "../bindings/github.com/SKevo18/restomod/internal/library";
+  import { App as Backend, type State } from "../bindings/github.com/moorhuhn-os/restomod/app";
+  import type { Game, Mod } from "../bindings/github.com/moorhuhn-os/restomod/internal/library";
   import GameView from "./GameView.svelte";
   import Icon from "./Icon.svelte";
   import { messageOf } from "./errors";
