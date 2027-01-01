@@ -150,7 +150,10 @@
     {:else if busy !== "scan" && !error}
       <div class="empty">
         <h1>No games found</h1>
-        <p>Choose the folder where a Moorhuhn game is installed.</p>
+        <p>
+          Idlemod looked in {current.needsWine ? "CrossOver bottles and Wine prefixes" : "the usual folders and in Steam"}.<br />
+          For games in any other place, choose their folder.
+        </p>
         <button class="button" onclick={() => run("", Backend.AddFolder)}>
           <Icon name="folderPlus" />Choose folder
         </button>
@@ -212,6 +215,10 @@
 
   .empty h1 {
     color: var(--ink);
+  }
+
+  .empty p {
+    text-align: center;
   }
 
   .error {
