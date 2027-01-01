@@ -32,6 +32,15 @@ local function chosen_driver()
     end
 end
 
+-- After a good time, the game asks for a name in a popup of the menu.
+restomod.hook(game.symbols.functions.menu_command, function(original, game_menu, command)
+    if game.text(command) == "savenameinput" and is_time_trial() then
+        local name = game_menu.typed_name
+        if name.text ~= nil then ghosts.suggest_name(elements.from_font(ffi.string(name.text, name.length))) end
+    end
+    original(game_menu, command)
+end)
+
 -- The game makes the karts of the others with this too. The phantom gets the model of our driver.
 restomod.hook(game.symbols.functions.create_kart, function(original, track, driver, kind, ...)
     local ghost = time_trial.ghost
@@ -59,6 +68,8 @@ restomod.hook(game.symbols.functions.set_track_state, function(original, track, 
     local ghost = time_trial.ghost
     if is_time_trial() then
         if state == 8 and track.state ~= 8 then return on_finish(original, track, state) end
+        -- The lights before the start, also after a restart. After the pause menu (5) they only go on.
+        if state == 3 and track.state ~= 5 then ghosts.started() end
         -- During the lights before the start everything is loaded, and the phantom does not play yet.
         if state == 3 and ghost and track.ghost ~= nil and track.ghost.state ~= PLAYS then
             frames.fill(track.ghost, ghost.samples)
@@ -79,7 +90,9 @@ end
 restomod.hook(game.symbols.functions.update_track, function(original, track)
     original(track)
     -- It can be over and deleted.
-    if not time_trial.ghost or game.track() ~= track or track.overlay == nil then return end
+    if game.track() ~= track or track.overlay == nil then return end
+    elements.set_text(track.overlay, "ghnews", is_time_trial() and ghosts.news() or "")
+    if not time_trial.ghost then return end
     local plays = track.ghost ~= nil and track.ghost.state == PLAYS
     elements.place_tag(track.overlay, "overlay:text:gh:tag", "ghtag", plays and nametag(track.ghost) or nil)
 end)

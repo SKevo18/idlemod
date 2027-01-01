@@ -17,6 +17,14 @@ function elements.to_font(text)
     end))
 end
 
+-- The way back, for a text that the player typed in the game.
+function elements.from_font(text)
+    return (text:gsub("[\128-\255]", function(letter)
+        local byte = letter:byte()
+        return string.char(192 + math.floor(byte / 64), 128 + byte % 64)
+    end))
+end
+
 -- Buttons and headlines are in capitals. The second byte of the small letters from à to þ is 32 higher.
 function elements.capitals(text)
     return (text:upper():gsub("\195([\160-\182\184-\190])", function(byte)

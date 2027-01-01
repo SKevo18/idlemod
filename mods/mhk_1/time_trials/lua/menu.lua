@@ -8,6 +8,7 @@ local set_text, show = elements.set_text, elements.show
 local BLACK, RED = elements.BLACK, elements.RED
 
 local GRAY = 0x4D4D4DFF         -- as in mod.gopatch
+local ROWS = 7                  -- of the page in mod.gopatch
 local LINES = 10                -- of the leaderboard in mod.gopatch
 -- About how wide the letters of the font are in pixels at the scale 1. A name that is too long for the space in front
 -- of the codes gets smaller letters.
@@ -67,16 +68,18 @@ local function fill(overlay, chosen)
     end
 end
 
--- Opens the leaderboard of the track that the menu shows.
+local page
+
+-- Opens the leaderboard of the track that the menu shows. The main menu has a button for it too.
 local function open()
+    page.options.parent = elements.current(game.menu()) == "screen:mainmenu" and "mainmenu" or "track"
     local name = elements.get_text(game.menu().overlay, "menu:switch:track")
     local track = tonumber(name:match("track:(%d+)$"))
     ghosts.open(track and game.track_names[track] and track or nil)
 end
 
-local page
 page = new_page {
-    screen = "ghosts", prefix = "gh", parent = "track",
+    screen = "ghosts", prefix = "gh", parent = "track", count = ROWS,
     back = ghosts.back,
     -- The numbers are rows, or lines with the action "line". Row 0 is the leaderboard.
     command = function(action, number)
@@ -101,7 +104,7 @@ page = new_page {
         if line and line <= used_lines() then return name end
         if name:find("^menu:buttonsmall:%a+:ghlist$") and (list.total or 0) > LINES then return name end
         if name == "menu:ghmore:up" then
-            if offset == 0 then return page:row_name(7) end
+            if offset == 0 then return page:row_name(ROWS + 1) end
             scroll(-1)
             return line_name(1)
         end
@@ -109,7 +112,7 @@ page = new_page {
             if used_lines() == LINES then scroll(1) end
             return line_name(used_lines())
         end
-        return line and page:row_name(7) or nil
+        return line and page:row_name(ROWS + 1) or nil
     end,
 }
 

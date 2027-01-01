@@ -173,7 +173,8 @@ typedef struct {
 typedef struct {
     uint8_t _0[0x68];
     mhk_overlay *overlay;
-    uint8_t _6C[0x130 - 0x6C];
+    uint8_t _6C[0x120 - 0x6C];
+    mhk_string typed_name;         /* what the player types for the high scores */
     uint8_t orders;                /* 4 = start the track of the variable "Track" */
 } mhk_menu;
 #pragma pack(pop)

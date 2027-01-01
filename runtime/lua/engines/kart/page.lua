@@ -1,12 +1,13 @@
 -- Screens of mods in the menu of a Moorhuhn Kart game, for mods that add the elements to Menu.ini with a gopatch.
 --
--- A page has six rows for buttons, choices and texts, and a button for going back. The prefix is in the names of its
+-- A page has rows for buttons, choices and texts, and a button for going back. The prefix is in the names of its
 -- elements and in the actions "prefix:press:row", "prefix:less:row" and "prefix:more:row". The options are:
 --
 --   screen, prefix, parent     names in lower case. The parent is the screen for going back to.
+--   count                      can be left out. The number of rows with elements, otherwise 6. The element after
+--                              them is the button for going back.
 --   back()                     the button for going back, or Escape
---   command(action, number)    an action of the prefix. Row 7 never comes here, because it is the button for going
---                              back.
+--   command(action, number)    an action of the prefix. The button for going back never comes here.
 --   choose(name, before)       can be left out. The player chose an element that is no row. Gives the name of the
 --                              element to choose for it, or nil for the first one.
 --   first()                    can be left out. The name of the first element, or nil for the first row.
@@ -16,7 +17,7 @@ local game = restomod.game
 local call = game.functions
 local set_text, element, show = elements.set_text, elements.element, elements.show
 
-local ROWS, BACK = 6, 7
+local ROWS = 6
 -- Longer texts of a row use the element with smaller letters, and those shrink for texts that are too long for it.
 local ROW_LETTERS, LONG_LETTERS, LONG_SCALE = 19, 33, 0.3
 local KEY = {backspace = 0x08, enter = 0x0D, escape = 0x1B, up = 0x26, down = 0x28}
@@ -33,12 +34,12 @@ end
 
 function Page:can_use(number)
     local row = self.content.rows[number]
-    return number == BACK or row ~= nil and (row.press or row.change or row.type) ~= nil
+    return number == self.last or row ~= nil and (row.press or row.change or row.type) ~= nil
 end
 
 -- The next row that can be used.
 function Page:next_row(number, by)
-    repeat number = (number - 1 + by) % BACK + 1 until self:can_use(number)
+    repeat number = (number - 1 + by) % self.last + 1 until self:can_use(number)
     return self:row_name(number)
 end
 
@@ -52,8 +53,8 @@ function Page:to_usable(name)
     local first = options.first and options.first()
     if first then return first end
     local before = self:row_of(self.shown)
-    if row and before then return self:next_row(row, row == before % BACK + 1 and 1 or -1) end
-    return self:next_row(BACK, 1)
+    if row and before then return self:next_row(row, row == before % self.last + 1 and 1 or -1) end
+    return self:next_row(self.last, 1)
 end
 
 function Page:fill_row(overlay, number, row)
@@ -112,15 +113,20 @@ function Page:show(new_content, key, fill)
     local overlay = game_menu.overlay
     local chosen = elements.get_text(overlay, "selection")
     if is_new then self.shown = nil end
-    local target = is_new and (options.first and options.first() or self:next_row(BACK, 1)) or self:to_usable(chosen)
+    local target
+    if is_new then
+        target = options.first and options.first() or self:next_row(self.last, 1)
+    else
+        target = self:to_usable(chosen)
+    end
     if target ~= chosen then self:select(target) end
     if key ~= self.shown_key or target ~= self.shown then
         self.shown_key, self.shown = key, target
         set_text(overlay, options.prefix .. "title", elements.capitals(content.title))
         set_text(overlay, options.prefix .. "help", content.help)
         set_text(overlay, options.prefix .. "message", content.message or "")
-        for number = 1, ROWS do self:fill_row(overlay, number, content.rows[number]) end
-        self:fill_row(overlay, BACK, {label = content.back, press = options.back})
+        for number = 1, self.last - 1 do self:fill_row(overlay, number, content.rows[number]) end
+        self:fill_row(overlay, self.last, {label = content.back, press = options.back})
         fill(overlay, target)
     end
     local row = content.rows[self:row_of(target) or 0]
@@ -140,7 +146,7 @@ local function add_hooks(page)
         local owner, action, number = game.text(command):match("^(%a+):(%a+):?(%d*)$")
         if owner ~= options.prefix then return original(game_menu, command) end
         number = tonumber(number)
-        if action == "press" and number == BACK then options.back() else options.command(action, number) end
+        if action == "press" and number == page.last then options.back() else options.command(action, number) end
     end)
 
     -- The game also finds hidden elements below the mouse, so this makes them narrow until it finds another one.
@@ -169,6 +175,7 @@ return function(options)
     local box = "menu:popup:box:" .. prefix
     local page = setmetatable({
         options = options,
+        last = (options.count or ROWS) + 1, -- the number of the button for going back
         content = nil,                  -- what the screen shows now, or nil
         shown_key = nil, shown = nil,   -- the key and the name of the chosen element at that time
         screen = "screen:" .. options.screen,
