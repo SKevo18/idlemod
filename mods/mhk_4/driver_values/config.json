@@ -1,0 +1,28 @@
+{
+  "unfair": true,
+  "settings": [
+    {"id": "speed", "group": "All drivers", "name": "Top speed", "default": 1, "min": 0.5, "max": 2, "step": 0.05, "unit": "×"},
+    {"id": "acceleration", "group": "All drivers", "name": "Acceleration", "default": 1, "min": 0.5, "max": 4, "step": 0.1, "unit": "×"},
+    {"id": "brakes", "group": "All drivers", "name": "Brakes", "default": 1, "min": 0.5, "max": 4, "step": 0.1, "unit": "×"},
+    {"id": "reverse_speed", "group": "All drivers", "name": "Reverse speed", "default": 1, "min": 0.5, "max": 5, "step": 0.1, "unit": "×"},
+    {"id": "mass", "group": "All drivers", "name": "Mass", "hint": "Heavy karts push the others away", "default": 1, "min": 0.5, "max": 3, "step": 0.1, "unit": "×"},
+    {"id": "turbo_time", "group": "All drivers", "name": "Turbo time", "hint": "How long the turbo item works", "default": 1, "min": 0.5, "max": 5, "step": 0.1, "unit": "×"},
+    {"id": "steering_speed", "group": "All drivers", "name": "Steering speed", "hint": "How fast the kart reacts when you steer", "default": 1, "min": 0.2, "max": 5, "step": 0.1, "unit": "×"},
+    {"id": "slip", "group": "Your driver", "name": "Slip", "hint": "How slippery the road is", "default": 1, "min": 0, "max": 3, "step": 0.1, "unit": "×"},
+    {"id": "drift", "group": "Your driver", "name": "Drift", "hint": "How far the kart slides to the side at high speed", "default": 1, "min": 0, "max": 5, "step": 0.1, "unit": "×"},
+    {"id": "steering_angle", "group": "Your driver", "name": "Steering angle", "hint": "How tight the bends can be", "default": 1, "min": 0.5, "max": 1.5, "step": 0.05, "unit": "×"},
+    {"id": "strongest", "group": "One driver", "name": "Strongest driver", "hint": "This driver is much faster than the others, accelerates, brakes and steers better and has a longer turbo", "default": "none", "options": [
+      {"value": "none", "name": "None"},
+      {"value": "moorhuhn", "name": "Moorhuhn"},
+      {"value": "alien", "name": "Alien"},
+      {"value": "pumpkin", "name": "Pumpkin"},
+      {"value": "ape", "name": "Affe"},
+      {"value": "hank", "name": "Hank"},
+      {"value": "kroet", "name": "Kröt"},
+      {"value": "frog", "name": "Frosch"}
+    ]}
+  ],
+  "presets": [
+    {"name": "OP Moorhuhn", "values": {"strongest": "moorhuhn"}}
+  ]
+}

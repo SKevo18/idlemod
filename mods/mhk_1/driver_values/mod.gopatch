@@ -1,0 +1,122 @@
+# all drivers
+@ + Track.ini 614 0 true
+BackFactor={{.reverse_speed}}
+@ + Track.ini 626 0 true
+SlideSpeedFactor={{.slide_speed}}
+# without the drivers that have their own one
+@ + Track.ini 635 0 true
+Mass={{mul .mass 1}}
+
+# Moorhuhn
+@ + Track.ini 651 0 true
+Acceleration={{mul .acceleration 0.6}}
+@ + Track.ini 649 0 false
+Deceleration={{mul .brakes 1.2}}
+@ + Track.ini 652 0 true
+MaximumSpeed={{mul .speed 650}}
+@ + Track.ini 653 0 true
+TurnGain={{mul .steering 3.6}}
+@ + Track.ini 654 0 true
+MaximumTurn={{mul .turning 115}}
+{{if eq .strongest "moorhuhn"}}
+@ + Track.ini 651 0 true
+Acceleration={{mul .acceleration 5}}
+@ + Track.ini 652 0 true
+MaximumSpeed={{mul .speed 1000}}
+@ + Track.ini 654 0 true
+MaximumTurn={{mul .turning 180}}
+@ + Track.ini 649 0 false
+Mass={{mul .mass 5}}
+{{end}}
+
+# Lesshuhn
+@ + Track.ini 673 0 true
+Acceleration={{mul .acceleration 0.5}}
+@ + Track.ini 674 0 true
+Deceleration={{mul .brakes 2}}
+@ + Track.ini 675 0 true
+MaximumSpeed={{mul .speed 666}}
+@ + Track.ini 676 0 true
+TurnGain={{mul .steering 9}}
+@ + Track.ini 677 0 true
+MaximumTurn={{mul .turning 150}}
+{{if eq .strongest "lesshuhn"}}
+@ + Track.ini 673 0 true
+Acceleration={{mul .acceleration 5}}
+@ + Track.ini 675 0 true
+MaximumSpeed={{mul .speed 1000}}
+@ + Track.ini 677 0 true
+MaximumTurn={{mul .turning 180}}
+@ + Track.ini 671 0 false
+Mass={{mul .mass 5}}
+{{end}}
+
+# Moorfrosch
+@ + Track.ini 698 0 true
+Acceleration={{mul .acceleration 1.5}}
+@ + Track.ini 696 0 false
+Deceleration={{mul .brakes 1.2}}
+@ + Track.ini 700 0 true
+MaximumSpeed={{mul .speed 648}}
+@ + Track.ini 701 0 true
+TurnGain={{mul .steering 3.4}}
+@ + Track.ini 703 0 true
+MaximumTurn={{mul .turning 120}}
+@ + Track.ini 706 0 true
+Mass={{mul .mass 0.6}}
+{{if eq .strongest "moorfrosch"}}
+@ + Track.ini 698 0 true
+Acceleration={{mul .acceleration 5}}
+@ + Track.ini 700 0 true
+MaximumSpeed={{mul .speed 1000}}
+@ + Track.ini 703 0 true
+MaximumTurn={{mul .turning 180}}
+@ + Track.ini 706 0 true
+Mass={{mul .mass 5}}
+{{end}}
+
+# Pumpkin
+@ + Track.ini 723 0 true
+Acceleration={{mul .acceleration 0.6}}
+@ + Track.ini 721 0 false
+Deceleration={{mul .brakes 1.2}}
+@ + Track.ini 724 0 true
+MaximumSpeed={{mul .speed 650}}
+@ + Track.ini 725 0 true
+TurnGain={{mul .steering 3.6}}
+@ + Track.ini 726 0 true
+MaximumTurn={{mul .turning 100}}
+{{if eq .strongest "pumpkin"}}
+@ + Track.ini 723 0 true
+Acceleration={{mul .acceleration 5}}
+@ + Track.ini 724 0 true
+MaximumSpeed={{mul .speed 1000}}
+@ + Track.ini 726 0 true
+MaximumTurn={{mul .turning 180}}
+@ + Track.ini 721 0 false
+Mass={{mul .mass 5}}
+{{end}}
+
+# Schneemann
+@ + Track.ini 746 0 true
+Acceleration={{mul .acceleration 0.4}}
+@ + Track.ini 744 0 false
+Deceleration={{mul .brakes 1.2}}
+@ + Track.ini 747 0 true
+MaximumSpeed={{mul .speed 720}}
+@ + Track.ini 748 0 true
+TurnGain={{mul .steering 2}}
+@ + Track.ini 749 0 true
+MaximumTurn={{mul .turning 98}}
+@ + Track.ini 752 0 true
+Mass={{mul .mass 5}}
+{{if eq .strongest "schneemann"}}
+@ + Track.ini 746 0 true
+Acceleration={{mul .acceleration 5}}
+@ + Track.ini 747 0 true
+MaximumSpeed={{mul .speed 1000}}
+@ + Track.ini 749 0 true
+MaximumTurn={{mul .turning 180}}
+@ + Track.ini 752 0 true
+Mass={{mul .mass 5}}
+{{end}}

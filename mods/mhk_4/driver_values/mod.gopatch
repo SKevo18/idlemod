@@ -1,0 +1,260 @@
+# the strongest driver
+{{define "engine"}}
+         <forwardSpeed>{{mul .speed 200}}</forwardSpeed>
+         <forwardForce>{{mul .acceleration 3}}</forwardForce>
+         <backwardSpeed>{{mul .reverse_speed 400}}</backwardSpeed>
+         <backwardForce>5.0</backwardForce>
+         <brakeForce>{{mul .brakes 4}}</brakeForce>
+{{end}}
+{{define "grip"}}
+         <slip>{{mul .slip 0.01}}</slip>
+         <drift>{{mul .drift 0.05}}</drift>
+         <driftexp>1.0</driftexp>
+{{end}}
+{{define "mass"}}
+         <mass>{{mul .mass 2}}</mass>
+{{end}}
+{{define "steering"}}
+         <steeranglemin>{{mul .steering_angle 40}}</steeranglemin>
+         <steerangle>{{mul .steering_angle 60}}</steerangle>
+         <steerspeed>{{mul .steering_speed 0.3}}</steerspeed>
+         <turbotime>{{mul .turbo_time 15}}</turbotime>
+{{end}}
+
+# Moorhuhn
+@ + config.xml 65 0 true
+         <forwardSpeed>{{mul .speed 135}}</forwardSpeed>
+@ + config.xml 66 0 true
+         <forwardForce>{{mul .acceleration 0.75}}</forwardForce>
+@ + config.xml 67 0 true
+         <backwardSpeed>{{mul .reverse_speed 50}}</backwardSpeed>
+@ + config.xml 69 0 true
+         <brakeForce>{{mul .brakes 1.5}}</brakeForce>
+@ + config.xml 73 0 true
+         <slip>{{mul .slip 0.3}}</slip>
+@ + config.xml 74 0 true
+         <drift>{{mul .drift 0.022}}</drift>
+@ + config.xml 78 0 true
+         <mass>{{mul .mass 1.2}}</mass>
+@ + config.xml 81 0 true
+         <steeranglemin>{{mul .steering_angle 23}}</steeranglemin>
+@ + config.xml 82 0 true
+         <steerangle>{{mul .steering_angle 45}}</steerangle>
+@ + config.xml 83 0 true
+         <steerspeed>{{mul .steering_speed 0.12}}</steerspeed>
+@ + config.xml 84 0 true
+         <turbotime>{{mul .turbo_time 8}}</turbotime>
+{{if eq .strongest "moorhuhn"}}
+@ + config.xml 65 0 true
+{{template "engine" .}}
+@ + config.xml 73 0 true
+{{template "grip" .}}
+@ + config.xml 78 0 true
+{{template "mass" .}}
+@ + config.xml 81 0 true
+{{template "steering" .}}
+{{end}}
+
+# Alien
+@ + config.xml 102 0 true
+         <forwardSpeed>{{mul .speed 140}}</forwardSpeed>
+@ + config.xml 103 0 true
+         <forwardForce>{{mul .acceleration 0.55}}</forwardForce>
+@ + config.xml 104 0 true
+         <backwardSpeed>{{mul .reverse_speed 50}}</backwardSpeed>
+@ + config.xml 106 0 true
+         <brakeForce>{{mul .brakes 2.1}}</brakeForce>
+@ + config.xml 110 0 true
+         <slip>{{mul .slip 0.375}}</slip>
+@ + config.xml 111 0 true
+         <drift>{{mul .drift 0.026}}</drift>
+@ + config.xml 115 0 true
+         <mass>{{mul .mass 1.2}}</mass>
+@ + config.xml 118 0 true
+         <steeranglemin>{{mul .steering_angle 23}}</steeranglemin>
+@ + config.xml 119 0 true
+         <steerangle>{{mul .steering_angle 45}}</steerangle>
+@ + config.xml 120 0 true
+         <steerspeed>{{mul .steering_speed 0.12}}</steerspeed>
+@ + config.xml 121 0 true
+         <turbotime>{{mul .turbo_time 3}}</turbotime>
+{{if eq .strongest "alien"}}
+@ + config.xml 102 0 true
+{{template "engine" .}}
+@ + config.xml 110 0 true
+{{template "grip" .}}
+@ + config.xml 115 0 true
+{{template "mass" .}}
+@ + config.xml 118 0 true
+{{template "steering" .}}
+{{end}}
+
+# Pumpkin
+@ + config.xml 139 0 true
+         <forwardSpeed>{{mul .speed 139.5}}</forwardSpeed>
+@ + config.xml 140 0 true
+         <forwardForce>{{mul .acceleration 0.55}}</forwardForce>
+@ + config.xml 141 0 true
+         <backwardSpeed>{{mul .reverse_speed 50}}</backwardSpeed>
+@ + config.xml 143 0 true
+         <brakeForce>{{mul .brakes 0.9}}</brakeForce>
+@ + config.xml 147 0 true
+         <slip>{{mul .slip 0.275}}</slip>
+@ + config.xml 148 0 true
+         <drift>{{mul .drift 0.0276}}</drift>
+@ + config.xml 152 0 true
+         <mass>{{mul .mass 1.4}}</mass>
+@ + config.xml 155 0 true
+         <steeranglemin>{{mul .steering_angle 23}}</steeranglemin>
+@ + config.xml 156 0 true
+         <steerangle>{{mul .steering_angle 45}}</steerangle>
+@ + config.xml 157 0 true
+         <steerspeed>{{mul .steering_speed 0.12}}</steerspeed>
+@ + config.xml 158 0 true
+         <turbotime>{{mul .turbo_time 7}}</turbotime>
+{{if eq .strongest "pumpkin"}}
+@ + config.xml 139 0 true
+{{template "engine" .}}
+@ + config.xml 147 0 true
+{{template "grip" .}}
+@ + config.xml 152 0 true
+{{template "mass" .}}
+@ + config.xml 155 0 true
+{{template "steering" .}}
+{{end}}
+
+# Affe
+@ + config.xml 177 0 true
+         <forwardSpeed>{{mul .speed 139.38}}</forwardSpeed>
+@ + config.xml 178 0 true
+         <forwardForce>{{mul .acceleration 0.725}}</forwardForce>
+@ + config.xml 179 0 true
+         <backwardSpeed>{{mul .reverse_speed 55}}</backwardSpeed>
+@ + config.xml 181 0 true
+         <brakeForce>{{mul .brakes 1.5}}</brakeForce>
+@ + config.xml 185 0 true
+         <slip>{{mul .slip 0.275}}</slip>
+@ + config.xml 186 0 true
+         <drift>{{mul .drift 0.029}}</drift>
+@ + config.xml 190 0 true
+         <mass>{{mul .mass 1.65}}</mass>
+@ + config.xml 193 0 true
+         <steeranglemin>{{mul .steering_angle 23}}</steeranglemin>
+@ + config.xml 194 0 true
+         <steerangle>{{mul .steering_angle 45}}</steerangle>
+@ + config.xml 195 0 true
+         <steerspeed>{{mul .steering_speed 0.12}}</steerspeed>
+@ + config.xml 196 0 true
+         <turbotime>{{mul .turbo_time 11}}</turbotime>
+{{if eq .strongest "ape"}}
+@ + config.xml 177 0 true
+{{template "engine" .}}
+@ + config.xml 185 0 true
+{{template "grip" .}}
+@ + config.xml 190 0 true
+{{template "mass" .}}
+@ + config.xml 193 0 true
+{{template "steering" .}}
+{{end}}
+
+# Hank
+@ + config.xml 214 0 true
+         <forwardSpeed>{{mul .speed 136.5}}</forwardSpeed>
+@ + config.xml 215 0 true
+         <forwardForce>{{mul .acceleration 0.9}}</forwardForce>
+@ + config.xml 216 0 true
+         <backwardSpeed>{{mul .reverse_speed 50}}</backwardSpeed>
+@ + config.xml 218 0 true
+         <brakeForce>{{mul .brakes 1.2}}</brakeForce>
+@ + config.xml 222 0 true
+         <slip>{{mul .slip 0.35}}</slip>
+@ + config.xml 223 0 true
+         <drift>{{mul .drift 0.0299}}</drift>
+@ + config.xml 227 0 true
+         <mass>{{mul .mass 1.6}}</mass>
+@ + config.xml 230 0 true
+         <steeranglemin>{{mul .steering_angle 23}}</steeranglemin>
+@ + config.xml 231 0 true
+         <steerangle>{{mul .steering_angle 45}}</steerangle>
+@ + config.xml 232 0 true
+         <steerspeed>{{mul .steering_speed 0.12}}</steerspeed>
+@ + config.xml 233 0 true
+         <turbotime>{{mul .turbo_time 12}}</turbotime>
+{{if eq .strongest "hank"}}
+@ + config.xml 214 0 true
+{{template "engine" .}}
+@ + config.xml 222 0 true
+{{template "grip" .}}
+@ + config.xml 227 0 true
+{{template "mass" .}}
+@ + config.xml 230 0 true
+{{template "steering" .}}
+{{end}}
+
+# Kröt
+@ + config.xml 251 0 true
+         <forwardSpeed>{{mul .speed 136.25}}</forwardSpeed>
+@ + config.xml 252 0 true
+         <forwardForce>{{mul .acceleration 0.6}}</forwardForce>
+@ + config.xml 253 0 true
+         <backwardSpeed>{{mul .reverse_speed 50}}</backwardSpeed>
+@ + config.xml 255 0 true
+         <brakeForce>{{mul .brakes 1.2}}</brakeForce>
+@ + config.xml 259 0 true
+         <slip>{{mul .slip 0.375}}</slip>
+@ + config.xml 260 0 true
+         <drift>{{mul .drift 0.022}}</drift>
+@ + config.xml 264 0 true
+         <mass>{{mul .mass 1.5}}</mass>
+@ + config.xml 267 0 true
+         <steeranglemin>{{mul .steering_angle 23}}</steeranglemin>
+@ + config.xml 268 0 true
+         <steerangle>{{mul .steering_angle 45}}</steerangle>
+@ + config.xml 269 0 true
+         <steerspeed>{{mul .steering_speed 0.12}}</steerspeed>
+@ + config.xml 270 0 true
+         <turbotime>{{mul .turbo_time 12}}</turbotime>
+{{if eq .strongest "kroet"}}
+@ + config.xml 251 0 true
+{{template "engine" .}}
+@ + config.xml 259 0 true
+{{template "grip" .}}
+@ + config.xml 264 0 true
+{{template "mass" .}}
+@ + config.xml 267 0 true
+{{template "steering" .}}
+{{end}}
+
+# Frosch
+@ + config.xml 288 0 true
+         <forwardSpeed>{{mul .speed 133.75}}</forwardSpeed>
+@ + config.xml 289 0 true
+         <forwardForce>{{mul .acceleration 0.975}}</forwardForce>
+@ + config.xml 290 0 true
+         <backwardSpeed>{{mul .reverse_speed 50}}</backwardSpeed>
+@ + config.xml 292 0 true
+         <brakeForce>{{mul .brakes 1.5}}</brakeForce>
+@ + config.xml 296 0 true
+         <slip>{{mul .slip 0.4}}</slip>
+@ + config.xml 297 0 true
+         <drift>{{mul .drift 0.0176}}</drift>
+@ + config.xml 301 0 true
+         <mass>{{mul .mass 1.05}}</mass>
+@ + config.xml 304 0 true
+         <steeranglemin>{{mul .steering_angle 23}}</steeranglemin>
+@ + config.xml 305 0 true
+         <steerangle>{{mul .steering_angle 45}}</steerangle>
+@ + config.xml 306 0 true
+         <steerspeed>{{mul .steering_speed 0.12}}</steerspeed>
+@ + config.xml 307 0 true
+         <turbotime>{{mul .turbo_time 12}}</turbotime>
+{{if eq .strongest "frog"}}
+@ + config.xml 288 0 true
+{{template "engine" .}}
+@ + config.xml 296 0 true
+{{template "grip" .}}
+@ + config.xml 301 0 true
+{{template "mass" .}}
+@ + config.xml 304 0 true
+{{template "steering" .}}
+{{end}}

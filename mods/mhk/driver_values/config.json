@@ -1,0 +1,24 @@
+{
+  "unfair": true,
+  "settings": [
+    {"id": "speed", "group": "All drivers", "name": "Top speed", "default": 1, "min": 0.5, "max": 2, "step": 0.05, "unit": "×"},
+    {"id": "acceleration", "group": "All drivers", "name": "Acceleration", "default": 1, "min": 0.5, "max": 5, "step": 0.1, "unit": "×"},
+    {"id": "brakes", "group": "All drivers", "name": "Brakes", "default": 1, "min": 0.5, "max": 5, "step": 0.1, "unit": "×"},
+    {"id": "steering", "group": "All drivers", "name": "Steering", "hint": "How fast the kart reacts when you steer", "default": 1, "min": 0.5, "max": 3, "step": 0.1, "unit": "×"},
+    {"id": "turning", "group": "All drivers", "name": "Turning", "hint": "How tight the bends can be", "default": 1, "min": 0.5, "max": 2, "step": 0.05, "unit": "×"},
+    {"id": "mass", "group": "All drivers", "name": "Mass", "hint": "Heavy karts push the others away", "default": 1, "min": 0.2, "max": 5, "step": 0.1, "unit": "×"},
+    {"id": "reverse_speed", "group": "All drivers", "name": "Reverse speed", "hint": "A part of the top speed", "default": 0.3, "min": 0.1, "max": 1, "step": 0.05, "unit": "×"},
+    {"id": "slide_speed", "group": "All drivers", "name": "Slide from", "hint": "The part of the top speed from which karts slide in tight bends. Above 1 they only slide with a turbo or a siren", "default": 0.75, "min": 0.3, "max": 2, "step": 0.05, "unit": "×"},
+    {"id": "strongest", "group": "One driver", "name": "Strongest driver", "hint": "This driver is much faster than the others, accelerates and turns better and is heavy", "default": "none", "options": [
+      {"value": "none", "name": "None"},
+      {"value": "moorhuhn", "name": "Moorhuhn"},
+      {"value": "lesshuhn", "name": "Lesshuhn"},
+      {"value": "moorfrosch", "name": "Moorfrosch"},
+      {"value": "pumpkin", "name": "Pumpkin"},
+      {"value": "schneemann", "name": "Schneemann"}
+    ]}
+  ],
+  "presets": [
+    {"name": "OP Moorfrosch", "values": {"strongest": "moorfrosch"}}
+  ]
+}

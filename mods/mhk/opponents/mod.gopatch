@@ -1,0 +1,49 @@
+# far ahead of the player and far behind
+@ + AI.ini 4 0 true
+AdjustInFrontDistance={{.ahead_distance}}
+@ + AI.ini 5 0 true
+AdjustBehindDistance={{.behind_distance}}
+@ + AI.ini 6 0 true
+AdjustInFrontSpeedFactor={{.ahead_speed}}
+@ + AI.ini 7 0 true
+AdjustBehindSpeedFactor={{.behind_speed}}
+
+# driving
+@ + AI.ini 2 0 true
+CurveBrakeAngle={{.bend_angle}}
+@ + AI.ini 3 0 true
+CurveBrakeSpeedFactor={{.bend_speed}}
+@ + AI.ini 8 0 true
+TakeSubtrackProbability={{.branches}}
+@ + AI.ini 26 0 true
+MinDistance={{.sight}}
+
+# items, each with its own shortest and longest time
+@ + AI.ini 33 0 true
+MinWaitTime={{mul .item_wait 2}}
+@ + AI.ini 34 0 true
+MaxWaitTime={{mul .item_wait 20}}
+@ + AI.ini 38 0 true
+MinWaitTime={{mul .item_wait 0.5}}
+@ + AI.ini 39 0 true
+MaxWaitTime={{mul .item_wait 1}}
+@ + AI.ini 43 0 true
+MinWaitTime={{mul .item_wait 0.2}}
+@ + AI.ini 44 0 true
+MaxWaitTime={{mul .item_wait 1}}
+@ + AI.ini 47 0 true
+MinWaitTime={{mul .item_wait 2}}
+@ + AI.ini 48 0 true
+MaxWaitTime={{mul .item_wait 10}}
+@ + AI.ini 51 0 true
+MinWaitTime={{mul .item_wait 2}}
+@ + AI.ini 52 0 true
+MaxWaitTime={{mul .item_wait 10}}
+@ + AI.ini 67 0 true
+MinWaitTime={{mul .item_wait 0.5}}
+@ + AI.ini 68 0 true
+MaxWaitTime={{mul .item_wait 0.5}}
+@ + AI.ini 77 0 true
+MinWaitTime={{mul .item_wait 0.5}}
+@ + AI.ini 78 0 true
+MaxWaitTime={{mul .item_wait 2}}

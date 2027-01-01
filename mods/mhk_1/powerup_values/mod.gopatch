@@ -1,0 +1,87 @@
+# item boxes
+@ + Track.ini 12 0 true
+PickUpRespawnTime={{.respawn}}
+
+# tracks with their own time get the new one too
+{{if ne .respawn 30.0}}
+@ - Track.ini 41 0 true
+@ - Track.ini 100 0 true
+{{end}}
+
+# 16 ton weight
+@ + PowerUp.ini 55 0 true
+ActivationDistance={{.weight_range}}
+@ + PowerUp.ini 57 0 true
+ActivationDelay={{.weight_delay}}
+
+# water bomb
+@ + PowerUp.ini 109 0 true
+ThrowSpeed={{.bomb_speed}}
+@ + PowerUp.ini 110 0 true
+ThrowAngle={{.bomb_angle}}
+@ + PowerUp.ini 111 0 true
+ThrowHeight={{.bomb_height}}
+@ + PowerUp.ini 109 0 false
+ActivationCount={{.bomb_uses}}
+
+# hammer
+@ + PowerUp.ini 129 0 true
+ActivationDistance={{.hammer_range}}
+@ + PowerUp.ini 135 0 true
+ActivationCount={{.hammer_uses}}
+
+# chewing gum
+@ + PowerUp.ini 152 0 false
+ActivationCount={{.gum_uses}}
+
+# siren
+@ + PowerUp.ini 167 0 true
+SpeedFactor={{.siren_speed}}
+@ + PowerUp.ini 168 0 true
+LifeTime={{if .siren_endless}}10000{{else}}{{.siren_time}}{{end}}
+
+# turbo
+@ + PowerUp.ini 185 0 true
+Invincible={{.turbo_shield}}
+@ + PowerUp.ini 186 0 true
+ForceAcceleration={{.turbo_throttle}}
+@ + PowerUp.ini 187 0 true
+SpeedFactor={{.turbo_speed}}
+@ + PowerUp.ini 188 0 true
+LifeTime={{.turbo_time}}
+
+# fireball
+@ + PowerUp.ini 212 0 true
+HomingMode={{.fireball_target}}
+@ + PowerUp.ini 220 0 true
+ShooterNoHitDelay={{.fireball_grace}}
+@ + Track.ini 817 0 true
+MaximumSpeed={{.fireball_speed}}
+
+# rocket
+@ + PowerUp.ini 228 0 true
+HomingMode={{.rocket_target}}
+@ + PowerUp.ini 236 0 true
+ActivationCount={{.rocket_uses}}
+@ + PowerUp.ini 239 0 true
+LifeTime={{.rocket_time}}
+@ + PowerUp.ini 242 0 true
+ShooterNoHitDelay={{.rocket_grace}}
+@ + Track.ini 809 0 true
+MaximumSpeed={{.rocket_speed}}
+
+# fireball and rocket
+@ + Track.ini 791 0 true
+Acceleration={{.missile_acceleration}}
+@ + Track.ini 792 0 true
+TurnGain={{.missile_turning}}
+
+# power start
+@ + PowerUp.ini 378 0 true
+SpeedFactor={{.start_speed}}
+@ + PowerUp.ini 382 0 true
+SpeedFactor={{.start_speed}}
+@ + PowerUp.ini 386 0 true
+SpeedFactor={{.fail_speed}}
+@ + PowerUp.ini 387 0 true
+LifeTime={{.fail_time}}

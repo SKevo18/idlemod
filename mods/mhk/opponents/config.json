@@ -1,0 +1,17 @@
+{
+  "settings": [
+    {"id": "ahead_speed", "group": "Far ahead of you", "name": "Speed", "hint": "With 0 they stop and wait for you, and with 1 they keep their normal speed", "default": 0.75, "min": 0, "max": 2, "step": 0.05, "unit": "×"},
+    {"id": "ahead_distance", "group": "Far ahead of you", "name": "From a distance of", "hint": "A kart is about 20 long", "default": 2000, "min": 0, "max": 10000, "step": 100},
+    {"id": "behind_speed", "group": "Far behind you", "name": "Speed", "hint": "With 1 they keep their normal speed", "default": 1.4, "min": 0.5, "max": 3, "step": 0.05, "unit": "×"},
+    {"id": "behind_distance", "group": "Far behind you", "name": "From a distance of", "hint": "A kart is about 20 long", "default": 400, "min": 0, "max": 5000, "step": 50},
+    {"id": "bend_speed", "group": "Driving", "name": "Speed in bends", "hint": "The part of their top speed up to which they do not brake in bends", "default": 0.6, "min": 0.3, "max": 1.5, "step": 0.05, "unit": "×"},
+    {"id": "bend_angle", "group": "Driving", "name": "Brake in bends from", "default": 15, "min": 5, "max": 90, "step": 1, "unit": "°"},
+    {"id": "branches", "group": "Driving", "name": "Side roads", "hint": "How often they turn off where the track splits. 0 is never and 1 is always", "default": 0.5, "min": 0, "max": 1, "step": 0.05},
+    {"id": "sight", "group": "Driving", "name": "See items and traps from", "hint": "How far away they start to steer to item boxes and around traps. A kart is about 20 long", "default": 300, "min": 0, "max": 1000, "step": 50},
+    {"id": "item_wait", "group": "Items", "name": "Time until they use an item", "hint": "With 0 they use it as soon as they can", "default": 1, "min": 0, "max": 3, "step": 0.1, "unit": "×"}
+  ],
+  "presets": [
+    {"name": "No rubber-banding", "values": {"ahead_speed": 1, "behind_speed": 1}},
+    {"name": "Wait for me", "values": {"ahead_speed": 0}}
+  ]
+}

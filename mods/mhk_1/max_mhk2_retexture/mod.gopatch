@@ -1,0 +1,84 @@
+# the ice cone and the jackhammer, which the game has but does not use
+@ + AI.ini 58 0 true
+[PowerUp:Pickup:Eistuete]
+@ + PowerUp.ini 34 0 false
+11=pickup:eistuete
+12=pickup:erdbeben
+@ + PowerUp.ini 91 0 true
+[Pickup:Eistuete]
+Class=Drop
+ActivationDelay=0.0
+ActionSound=PowerUp_Eistuete
+Object=PowerUp:Drop:Eistuete
+@ + PowerUp.ini 253 0 true
+[Pickup:Erdbeben]
+Class=Drop
+ActivationDelay=0.0
+Object=PowerUp:Drop:Erdbeben
+OwnerAddOn=Track:PowerUp-AddOn:Erdbeben
+OwnerAddOnActivationAnimation=Erdbeben-Action
+ActivationCount=1
+ActionSound=PowerUp_Erdbeben
+@ + PowerUp.ini 284 0 true
+[Effect:Eistuete]
+Animation=Skid
+ActionSound=Effect_Eistuete
+SpeedFactor=1.0
+Acceleration=-0.1
+LifeTime=2.0
+@ + PowerUp.ini 352 0 true
+[Effect:Erdbeben]
+Animation=QuakeDrive
+SpeedFactor=0.5
+DelayedDelete=false
+BlockControl=false
+LifeTime=5.0
+ActionSound=Effect_Erdbeben
+
+# music
+@ + Track.ini 51 0 true
+BackgroundMusic=factory.ogg
+BackgroundMusicVolume=10000
+@ + Track.ini 63 0 true
+BackgroundMusic=mine.ogg
+BackgroundMusicVolume=10000
+@ + Track.ini 75 0 true
+BackgroundMusic=island.ogg
+BackgroundMusicVolume=10000
+@ + Track.ini 86 0 true
+BackgroundMusic=castle.ogg
+BackgroundMusicVolume=10000
+@ + Track.ini 97 0 true
+BackgroundMusic=mhx.ogg
+BackgroundMusicVolume=10000
+@ + Track.ini 109 0 true
+BackgroundMusic=egy.ogg
+BackgroundMusicVolume=10000
+@ + Track.ini 134 0 true
+BackgroundMusic=winter.ogg
+BackgroundMusicVolume=10000
+@ + Track.ini 147 0 true
+BackgroundMusic=swamp.ogg
+BackgroundMusicVolume=10000
+
+# the ice cone and the jackhammer on the tracks
+@ + Track.ini 1020 0 true
+[PowerUp:Drop:Eistuete]
+PowerUp=Effect:Eistuete
+ObjectFile=pu_ice_fallen.pro
+@ + Track.ini 1075 0 true
+[PowerUp-AddOn:Erdbeben]
+ObjectFile=puqa.chr
+MotionPrefix=PUQA_
+@ + Track.ini 1121 0 false
+PowerUp=Pickup:Eistuete
+[PowerUp:PickUp:Wasserbombe]
+@ + Track.ini 1145 0 false
+PowerUp=Pickup:Erdbeben
+[PowerUp:PickUp:Nagelbrett]
+@ + Track.ini 1148 0 true
+1=PowerUp:Drop:Eistuete
+@ + Track.ini 1151 0 true
+4=PowerUp:Drop:Erdbeben
+@ + Track.ini 1159 0 true
+8=PowerUp-AddOn:Erdbeben

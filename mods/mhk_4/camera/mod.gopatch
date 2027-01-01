@@ -1,0 +1,6 @@
+@ + config.xml 4 0 true
+      <cameraDistance>{{.distance}}</cameraDistance>
+@ + config.xml 5 0 true
+      <cameraHeight>{{.height}}</cameraHeight>
+@ + config.xml 6 0 true
+      <cameraFov>{{.zoom}}</cameraFov>
