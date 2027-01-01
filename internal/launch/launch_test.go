@@ -364,10 +364,11 @@ func TestRuntimeServesArchive(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	script := loadMod(t, "script", map[string]string{"init.lua": ""})
+	script := loadMod(t, "script", map[string]string{"init.lua": "", "config.json": `{"settings": [{"id": "fog", "default": true}]}`})
+	script.Values = map[string]any{"fog": false}
 	plan, err := Prepare(install, append(testMods(t), script), filepath.Join(temp, "план"))
-	if err != nil {
-		t.Fatal(err)
+	if err != nil || plan.Settings == "" {
+		t.Fatalf("the settings are in %q, %v", plan.Settings, err)
 	}
 	cmd, err := plan.Command(launcher, Wine{Program: os.Getenv("RESTOMOD_TEST_WINE")})
 	if err != nil {
