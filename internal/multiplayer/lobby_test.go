@@ -177,6 +177,23 @@ func TestPrivateRoomBelongsToOwner(t *testing.T) {
 	r.expect(t, phaseVoting)
 }
 
+func TestLongRaceWaitsLonger(t *testing.T) {
+	r := newRoom(t, "", 2)
+	r.pass(0)
+	r.pass(DefaultRules.Vote)
+	for _, p := range r.players {
+		r.ready(p, r.race.number)
+	}
+	r.pass(0)
+	r.pass(DefaultRules.GoDelay + 6*time.Minute)
+	r.finish(r.players[0], r.race.number, 360, r.now)
+	r.pass(0)
+	r.pass(2*time.Minute - time.Second)
+	r.expect(t, phaseRacing)
+	r.pass(time.Second)
+	r.expect(t, phaseResults)
+}
+
 func TestSlowAndLostPlayers(t *testing.T) {
 	r := newRoom(t, "", 4)
 	r.pass(0)

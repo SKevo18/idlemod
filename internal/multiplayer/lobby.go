@@ -36,7 +36,7 @@ type Rules struct {
 	Preview    time.Duration // instead of the vote when tracks are random
 	Load       time.Duration // who is not ready then does not take part
 	GoDelay    time.Duration // so that the start signal reaches everybody before it counts
-	AfterFirst time.Duration // from the first finish to the end of the race
+	AfterFirst time.Duration // from the first finish to the end of the race, or a third of the winner's time if that is longer
 	Race       time.Duration // the longest race
 	Results    time.Duration
 	MinPlayers int    // in a public lobby
@@ -233,7 +233,7 @@ func (l *lobby) step(now time.Time) {
 	case phaseRacing:
 		first := l.race.firstFinish
 		if l.ends.IsZero() && !first.IsZero() {
-			l.enter(phaseRacing, first.Add(l.rules.AfterFirst))
+			l.enter(phaseRacing, first.Add(max(l.rules.AfterFirst, first.Sub(l.race.started)/3)))
 		}
 		if l.allSlots(func(s slot) bool { return s.time != 0 }) || !now.Before(l.race.started.Add(l.rules.Race)) ||
 			(!l.ends.IsZero() && !now.Before(l.ends)) {

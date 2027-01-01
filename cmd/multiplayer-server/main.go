@@ -34,7 +34,7 @@ func run() error {
 	address := flag.String("listen", ":24570", "address for TCP and UDP")
 	only := flag.String("games", all, "IDs of the games to serve")
 	flag.DurationVar(&rules.Vote, "vote", rules.Vote, "time for the vote")
-	flag.DurationVar(&rules.AfterFirst, "after-first", rules.AfterFirst, "time from the first finish to the end of a race")
+	flag.DurationVar(&rules.AfterFirst, "after-first", rules.AfterFirst, "shortest time from the first finish to the end of a race")
 	flag.IntVar(&rules.MinPlayers, "min-players", rules.MinPlayers, "players that a public lobby waits for")
 	flag.StringVar(&rules.PublicPick, "public-pick", rules.PublicPick, "how public lobbies choose tracks: vote or random")
 	flag.Parse()
