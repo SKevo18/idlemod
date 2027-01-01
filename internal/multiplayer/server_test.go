@@ -241,6 +241,22 @@ func TestPublicLobbyOverflows(t *testing.T) {
 	}
 }
 
+// The clock of the lobbies stands still while there are none.
+func TestRacesStartAfterServerWasEmpty(t *testing.T) {
+	address := startServer(t)
+	for _, name := range []string{"first", "second"} {
+		a, b := connect(t, address, name), connect(t, address, name)
+		a.say(map[string]any{"t": "quick"})
+		b.say(map[string]any{"t": "quick"})
+		a.hear("race")
+		b.hear("race")
+		for _, c := range []*testClient{a, b} {
+			c.say(map[string]any{"t": "leave"})
+			c.hear("left")
+		}
+	}
+}
+
 func FuzzHandle(f *testing.F) {
 	f.Add([]byte(`{"t":"event","race":1,"kind":"x","values":{"a":1}}`))
 	f.Add([]byte(`{"t":"vote","track":-1}`))
@@ -250,7 +266,7 @@ func FuzzHandle(f *testing.F) {
 			return
 		}
 		s := &Server{games: map[string]*Game{"test": testGame}, rules: DefaultRules, start: time.Now(),
-			clients: map[token]*client{}}
+			steps: time.NewTicker(time.Hour), clients: map[token]*client{}}
 		here, there := net.Pipe()
 		defer here.Close()
 		defer there.Close()

@@ -46,6 +46,7 @@ type Server struct {
 	start time.Time
 	tcp   *net.TCPListener
 	udp   *net.UDPConn
+	steps *time.Ticker // only runs while there are lobbies
 
 	mu        sync.Mutex
 	lobbies   []*lobby
@@ -97,7 +98,9 @@ func Listen(address string, games map[string]*Game, rules Rules) (*Server, error
 	if err != nil {
 		return nil, errors.Join(err, tcp.Close())
 	}
-	return &Server{games: games, rules: rules, start: time.Now(), tcp: tcp.(*net.TCPListener), udp: udp,
+	steps := time.NewTicker(stepTime)
+	steps.Stop()
+	return &Server{games: games, rules: rules, start: time.Now(), tcp: tcp.(*net.TCPListener), udp: udp, steps: steps,
 		clients: map[token]*client{}, addresses: map[netip.Addr]int{}}, nil
 }
 
@@ -113,11 +116,10 @@ func (s *Server) Run(ctx context.Context) error {
 
 	group.Go(func() { cancel(s.accept(ctx, &group)) })
 	group.Go(func() { cancel(s.readPackets()) })
-	ticker := time.NewTicker(stepTime)
-	defer ticker.Stop()
+	defer s.steps.Stop()
 	for {
 		select {
-		case now := <-ticker.C:
+		case now := <-s.steps.C:
 			s.step(now)
 		case <-ctx.Done():
 			// Everything else is waiting for the network and ends with its connection.
@@ -274,6 +276,9 @@ func (s *Server) leaveLobby(c *client) {
 	if len(l.players) == 0 {
 		s.lobbies = slices.DeleteFunc(s.lobbies, func(other *lobby) bool { return other == l })
 	}
+	if len(s.lobbies) == 0 {
+		s.steps.Stop()
+	}
 }
 
 func (s *Server) enterLobby(c *client, l *lobby) {
@@ -283,6 +288,9 @@ func (s *Server) enterLobby(c *client, l *lobby) {
 }
 
 func (s *Server) newLobby(c *client, code string) *lobby {
+	if len(s.lobbies) == 0 {
+		s.steps.Reset(stepTime)
+	}
 	l := newLobby(c.game, &s.rules, s.clock, code)
 	s.lobbies = append(s.lobbies, l)
 	return l
