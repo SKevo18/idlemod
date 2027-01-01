@@ -205,6 +205,13 @@ function ghosts.submit()
         return
     end
     local sent, run = unsent, unsent.run
+    -- The server does not look into recordings, and one that does not work would stay on the leaderboard.
+    local samples, reason = adapter.format.decode(sent.recording, run)
+    if not samples then
+        idlemod.log("the last run cannot be submitted: %s", reason)
+        unsent, message = nil, texts.broken
+        return
+    end
     is_loading, message = true, texts.loading
     ask("POST", url("/api/runs", {game = adapter.id, track = run.track, class = run.class, laps = run.laps, driver = run.driver,
                                   time = run.time, name = saved.name}), sent.recording, function(answer, problem)

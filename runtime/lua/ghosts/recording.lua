@@ -26,7 +26,7 @@ local recording = {}
 
 -- Describes the samples of a game. Each field is {name, type, scale, lowest, highest}. The type is i8 to u32, a value is
 -- stored as value * scale, and the limits are for the value itself. Without limits, everything that the type can hold is
--- fine. A new version makes the game refuse older recordings.
+-- fine. What is further away is stored as the limit. A new version makes the game refuse older recordings.
 function recording.format(version, fields)
     local members, limits = {"uint16_t step;"}, {}
     for i, field in ipairs(fields) do
@@ -34,7 +34,7 @@ function recording.format(version, fields)
         local ctype, minimum, maximum = unpack(TYPES[kind] or error("a type is i8, u8, i16, u16, i32 or u32", 2))
         members[#members + 1] = ("%s %s;"):format(ctype, name)
         scale = scale or 1
-        limits[i] = {name = name, scale = scale, minimum = minimum, maximum = maximum,
+        limits[i] = {name = name, scale = scale,
                      lowest = math.max(math.ceil((lowest or -math.huge) * scale), minimum),
                      highest = math.min(math.floor((highest or math.huge) * scale), maximum)}
     end
@@ -55,7 +55,7 @@ function recording.format(version, fields)
             for _, field in ipairs(limits) do
                 local number = math.floor(values[field.name] * field.scale + 0.5)
                 if number ~= number then number = 0 end -- memory that the game has not filled yet
-                record[field.name] = math.min(math.max(number, field.minimum), field.maximum)
+                record[field.name] = math.min(math.max(number, field.lowest), field.highest)
             end
         end
         return ffi.string(head, HEAD) .. ffi.string(laps, 4 * #lap_times) .. ffi.string(records, size * #samples)

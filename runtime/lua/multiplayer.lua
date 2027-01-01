@@ -127,9 +127,12 @@ end
 
 function handlers.go(message, race) race.go_at = message.at end
 
+local ON_TRACK = {ready = true, racing = true, finished = true}
+
 function handlers.event(message, race)
     local slot = race.slots[message.slot]
-    if race.is_loaded and slot and not slot.is_local and type(message.values) == "table" then
+    if not race.is_loaded or not slot or slot.is_local or type(message.values) ~= "table" then return end
+    if ON_TRACK[call("phase")] then -- the game may have unloaded the track since the last picture
         call("receive", race, message.slot, message.kind, message.values)
     end
 end
