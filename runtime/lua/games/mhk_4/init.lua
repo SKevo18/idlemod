@@ -27,6 +27,11 @@ mhk4.surfaces = {road = 10, snow = 11, grass = 12, sand = 13, wall = 20, reset_z
 
 local program = ffi.cast("mhk4_program **", 0x554320)
 
+-- The Lua string of a mhk4_string
+function mhk4.text(string)
+    return ffi.string(string.capacity < 16 and string.text or string.pointer, string.size)
+end
+
 function mhk4.program()
     if program[0] ~= nil then return program[0] end
 end
@@ -58,6 +63,12 @@ local set_money = restomod.func(mhk4.symbols.set_money)
 local function profiles()
     local p = program[0]
     if p ~= nil and p.profiles ~= nil and p.profiles[0] >= 0 then return p.profiles end
+end
+
+-- The name that the player typed for the profile, or nil without a profile.
+function mhk4.profile_name()
+    local list = profiles()
+    if list then return mhk4.text(ffi.cast("mhk4_string *", ffi.cast("uint8_t *", list) + 0x74) + 7 * list[0]) end
 end
 
 function mhk4.money()

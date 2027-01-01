@@ -1,9 +1,8 @@
--- The ghost is a kart of the game's LAN mode that follows a recording. It is half transparent and has a nametag.
+-- The ghost is a kart of the game's LAN mode that follows a recording. It is half transparent.
 
 local ffi = require "ffi"
 local motion = require "online.motion"
 local karts = require "games.mhk_4.races.karts"
-local hud = require "games.mhk_4.ui.hud"
 local our = require "mod.trial"
 local mhk4 = restomod.game
 local symbols = mhk4.symbols
@@ -102,27 +101,6 @@ restomod.hook(symbols.draw_kart, function(original, kart, time, step, camera)
     original(kart, time, step, camera)
     for _, part in ipairs(our.trial.parts) do draw_object(part, time, camera) end
     for i = 0, last do kart.materials[i].transparency = 0 end
-end)
-
-local nametag -- {root, show}
-
-function ghost.delete_nametag()
-    if nametag then mhk4.gui.destroy(nametag.root) end
-    nametag = nil
-end
-
-restomod.hook(symbols.draw_projectiles, function(original, list, time, step, camera)
-    original(list, time, step, camera)
-    local game_race = our.race()
-    local trial = our.trial
-    if not game_race or not trial.ghost then return end
-    if not nametag then
-        local root, build = hud.create("Ghosts_hud")
-        nametag = {root = root, show = hud.nametags(root, build, 1)}
-    end
-    local x, y, distance
-    if not trial.is_gone() then x, y, distance = karts.nametag(game_race.karts[GHOST - 1]) end
-    nametag.show(x and {{text = trial.ghost.name, x = x, y = y, distance = distance}} or {})
 end)
 
 return ghost

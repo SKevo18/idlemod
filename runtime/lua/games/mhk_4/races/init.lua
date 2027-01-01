@@ -37,18 +37,14 @@ local races = {
 -- From races.start until the game is back in its menu
 local current
 
-local function text_of(string)
-    return ffi.string(string.capacity < 16 and string.text or string.pointer, string.size)
-end
-
 local function assign(string, text) set_string(string, text, #text) end
 
 -- The settings of the last race decide which page the menu opens and which values its pages show.
 local function save(settings)
     local saved = {
-        numbers = ffi.new("mhk4_settings", settings), track = text_of(settings.track), karts = {}, names = {},
+        numbers = ffi.new("mhk4_settings", settings), track = mhk4.text(settings.track), karts = {}, names = {},
     }
-    for i = 0, 6 do saved.karts[i], saved.names[i] = text_of(settings.karts[i]), text_of(settings.names[i]) end
+    for i = 0, 6 do saved.karts[i], saved.names[i] = mhk4.text(settings.karts[i]), mhk4.text(settings.names[i]) end
     return saved
 end
 

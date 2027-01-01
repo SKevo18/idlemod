@@ -15,10 +15,7 @@ local hud
 local function create_hud()
     local root, build = hud_parts.create("Online_hud")
     hud = {root = root, show_nametags = hud_parts.nametags(root, build, MAX_PLAYERS - 1), messages = {}, standings = {}}
-    for i = 1, MAX_MESSAGES do
-        local area = {0.1, 0.17 + i * 0.05, 0.9, 0.22 + i * 0.05}
-        hud.messages[i] = {window = build.label(root, area, 26, "HorzCentred", YELLOW), text = ""}
-    end
+    for i = 1, MAX_MESSAGES do hud.messages[i] = hud_parts.message(root, build, 0.17 + i * 0.05) end
     hud.frame = build.image(root, {0.01, 0.26, 0.36, 0.64}, true, true)
     gui.show(hud.frame, false)
     for i = 1, MAX_PLAYERS do

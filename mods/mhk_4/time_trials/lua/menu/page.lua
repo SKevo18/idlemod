@@ -13,7 +13,8 @@ local function add_choice(page, build, id, area)
     local label = build.label(root, {left + 0.049, top, right - 0.049, top + 0.064}, 26, "HorzCentred")
     return function()
         local row = owner.row(id)
-        gui.set_text(label, id == "laps" and row.value .. " " .. row.label or row.value)
+        gui.set_text(label, id == "laps" and row.value .. " " .. row.label
+                            or id == "upload" and ("%s: %s"):format(row.label, row.value) or row.value)
     end
 end
 
@@ -23,11 +24,12 @@ return function(page, build)
         parts.add_frame(page, build), parts.add_driver(page, build, 0.105),
         add_choice(page, build, "track", {0.48, 0.105, 0.97}), add_choice(page, build, "class", {0.48, 0.175, 0.72}),
         add_choice(page, build, "laps", {0.73, 0.175, 0.97}), add_choice(page, build, "show", {0.48, 0.245, 0.97}),
+        add_choice(page, build, "upload", {0.03, 0.66, 0.44}),
     }
     local update_name, name_frame = parts.add_input(page, build, "name", {0.03, 0.51, 0.44}, 16)
     updates[#updates + 1] = update_name
-    local submit = build.button(root, {0.03, 0.68, 0.44, 0.755}, owner.press("submit"), 18)
-    local alone = build.button(root, {0.03, 0.775, 0.44, 0.85}, owner.press("alone"))
+    local submit = build.button(root, {0.03, 0.735, 0.44, 0.805}, owner.press("submit"), 18)
+    local alone = build.button(root, {0.03, 0.81, 0.44, 0.88}, owner.press("alone"))
     local update_list = add_list(page, build, {0.48, 0.325, 0.97, 0.88})
 
     function page.update()

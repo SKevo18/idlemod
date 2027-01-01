@@ -1,6 +1,7 @@
 -- What makes a time trial out of a single race. There are no boxes with items, only the player has to finish, and the
 -- race is no highscore.
 
+local ghosts = require "online.ghosts"
 local ghost = require "mod.race.ghost"
 local our = require "mod.trial"
 local mhk4 = restomod.game
@@ -26,6 +27,7 @@ restomod.hook(symbols.start_race, function(original, game_race)
     if not trial or trial.is_over then return end
     trial.clock, trial.samples, trial.lap_times, trial.lap_start = 0, {}, {}, 0
     trial.is_done, trial.next = false, 2
+    ghosts.started()
     remove_boxes(game_race)
     if trial.ghost then ghost.hide_parts(game_race) end
 end)

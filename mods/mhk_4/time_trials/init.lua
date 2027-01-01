@@ -7,6 +7,7 @@ local races = require "games.mhk_4.races"
 local menu = require "mod.menu"
 local our = require "mod.trial"
 local ghost_kart = require "mod.race.ghost"
+local hud = require "mod.race.hud"
 local recorder = require "mod.race.recorder"
 require "mod.race.rules"
 local mhk4 = restomod.game
@@ -32,12 +33,22 @@ function adapter.phase()
     return "menu"
 end
 
+-- A new profile has the name of its driver until the player types another one.
+local function suggest_name()
+    local name = mhk4.profile_name()
+    for _, driver in ipairs(races.drivers) do
+        if name == driver then return end
+    end
+    if name then ghosts.suggest_name(name) end
+end
+
 function adapter.start(run, ghost)
+    suggest_name()
     local new = {
         session = mhk4.sessions.single, track = run.track, class = run.class, laps = run.laps, ghost = ghost,
         karts = {[PLAYER] = {driver = run.driver, name = restomod.load("ghosts").name, is_player = true}},
         place = ghost_kart.place, before_update = recorder.before_update, after_update = recorder.after_update,
-        on_delete = ghost_kart.delete_nametag, is_solid = false,
+        on_delete = hud.delete, is_solid = false,
         is_ranked = function(slot) return slot == PLAYER end,
     }
     if ghost then

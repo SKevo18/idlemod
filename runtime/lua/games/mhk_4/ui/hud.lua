@@ -31,6 +31,11 @@ function hud.set(label, text, colour)
     end
 end
 
+-- A label for a message to the player. The top is a part of the height of the picture.
+function hud.message(root, build, top)
+    return {window = build.label(root, {0.1, top, 0.9, top + 0.05}, 26, "HorzCentred", builder.YELLOW), text = ""}
+end
+
 -- Returns a function that shows a list of up to count {text, x, y, distance}.
 function hud.nametags(root, build, count)
     local labels = {}
