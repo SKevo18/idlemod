@@ -1,28 +1,24 @@
 -- A kart has one place for the effect that runs: 2 siren, 3 shield or 7 turbo, and the seconds left. This mod gives each
 -- kart two more places. The new code below lets the game handle the three places of a kart one after the other.
 local ffi = require "ffi"
+local values = require "lib.values"
 local mhk2 = idlemod.game
 local NONE = mhk2.items.none
 
 ffi.cdef [[
 typedef struct { int32_t item; float time; } mhk2_effect;
 typedef struct {
+    mhk2_effect phantom[2];      /* more[-1], because the phantom of a time trial has the number -1 */
     mhk2_effect more[16][2];     /* by the number of the kart */
     int32_t places_left;
-    uint8_t _104[4096 - 260];    /* code next to data that changes is slow in Wine */
+    uint8_t _114[4096 - 276];    /* code next to data that changes is slow in Wine */
     uint8_t code[256];
 } mhk2_effects;
 void *__stdcall VirtualAlloc(void *, size_t, uint32_t, uint32_t);
 ]]
 local effects = ffi.cast("mhk2_effects *", ffi.C.VirtualAlloc(nil, ffi.sizeof("mhk2_effects"), 0x3000, 0x40))
-for number = 0, 15 do
+for number = -1, 15 do
     for i = 0, 1 do effects.more[number][i].item = NONE end
-end
-
-local function address(pointer) return tonumber(ffi.cast("uintptr_t", pointer)) end
-
-local function hex(number)
-    return (ffi.string(ffi.new("uint32_t[1]", number), 4):gsub(".", function(c) return ("%02X "):format(c:byte()) end))
 end
 
 -- esi is the kart in all of it. Each part ends with the instruction that its jump replaced.
@@ -81,12 +77,14 @@ local code = ([[
     BA 50 C6 47 00           --          mov  edx, 47C650h           draws it later, sorted by distance
     FF D2                    --          call edx
     C3                       -- nothing: ret
-]]):gsub("%-%-[^\n]*", ""):gsub("LEFT", hex(address(effects) + ffi.offsetof("mhk2_effects", "places_left")))
-   :gsub("MORE", hex(address(effects))):gsub("%s+", ""):gsub("%x%x", function(b) return string.char(tonumber(b, 16)) end)
+]]):gsub("%-%-[^\n]*", "")
+   :gsub("LEFT", values.to_code(values.address(effects) + ffi.offsetof("mhk2_effects", "places_left")))
+   :gsub("MORE", values.to_code(effects.more)):gsub("%s+", "")
+   :gsub("%x%x", function(b) return string.char(tonumber(b, 16)) end)
 ffi.copy(effects.code, code, #code)
 
 local function jump(from, old, offset)
-    idlemod.patch(from, old, "E9 " .. hex(address(effects.code) + offset - (from + 5)) .. "90")
+    idlemod.patch(from, old, "E9 " .. values.to_code(values.address(effects.code) + offset - (from + 5)) .. " 90")
 end
 jump(0x4332DB, "8B 86 74 02 00 00", 0x00) -- update
 jump(0x43391D, "8B 86 DC 01 00 00", 0x0C) -- next
