@@ -11,6 +11,7 @@ The app lists the mods in this folder and downloads the ones that a user chooses
 | `mod.gopatch` | Changes to single lines of text files |
 | `config.json` | Values for `mod.gopatch`, which is then a [Go template](https://pkg.go.dev/text/template) |
 | `init.lua` | A script that runs inside the game |
+| `lua/` | More files of the script, see [Larger scripts](#larger-scripts) |
 
 The paths are the ones that `idlemod-cli unpack` writes. Three games have more than one archive. Their paths start in the game folder, and an archive is like a folder with the name of its file:
 
@@ -64,7 +65,30 @@ Every game has these functions:
 
 A `symbol` is a table with the address, the C type and the first bytes of a function. A script that fails is taken back completely, and the game goes on without it. The app shows the error after the game ends.
 
-The modules in [runtime/lua/games](../runtime/lua/games) list what is known about each game. Moorhuhn Kart 2 has the most, such as `on_powerup`, `cars` and `settings`.
+[runtime/lua/games](../runtime/lua/games) has a folder for each game with everything that is known about it. Moorhuhn Kart 2 has the most, such as `on_powerup`, `cars` and `settings`.
+
+### Larger scripts
+
+A script with several topics has a file for each of them in the folder `lua`, and `init.lua` only puts them together:
+
+```
+mods/mhk_2/multiplayer/
+    init.lua
+    lua/menu/lobby.lua
+    lua/race/items.lua
+```
+
+`require "mod.race.items"` loads `lua/race/items.lua` of the same mod, so two mods can have files with the same name. Without `mod.`, `require` loads what all mods share:
+
+| Folder in [runtime/lua](../runtime/lua) | Content |
+| --- | --- |
+| `idlemod` | The functions of `idlemod`, with a file for each topic |
+| `lib` | Helpers that know no game: `lib.json`, `lib.text`, `lib.geometry` for rotations and the way from the world into the picture, and `lib.scale` to change a value of a game object by a factor |
+| `online` | Online races, ghosts, and what both need |
+| `engines` | What several games have in common |
+| `games` | A folder for each game with its ID. `idlemod.game` is its `init.lua`, and `require "games.mhk_2.hud"` loads another file of it. |
+
+What only one mod needs belongs to the mod. What several mods of a game need belongs to the folder of the game.
 
 ### The console
 
@@ -91,8 +115,8 @@ Every game has a mod with the ID `cheat_menu` that shows how this works.
 
 ### Online races
 
-`require("multiplayer").run(adapter)` adds online races to a game. The adapter is a table with functions that start a race, read the own kart, place the others and show the lobby in the menus of the game. The head of [runtime/lua/multiplayer.lua](../runtime/lua/multiplayer.lua) describes it, and each mod with the ID `multiplayer` is an example. The server also needs the lists of tracks, drivers, laps and classes in [internal/multiplayer/games](../internal/multiplayer/games).
+`require("online.multiplayer").run(adapter)` adds online races to a game. The adapter is a table with functions that start a race, read the own kart, place the others and show the lobby in the menus of the game. The head of [runtime/lua/online/multiplayer/init.lua](../runtime/lua/online/multiplayer/init.lua) describes it, and each mod with the ID `multiplayer` is an example. The server also needs the lists of tracks, drivers, laps and classes in [internal/multiplayer/games](../internal/multiplayer/games).
 
 ### Ghosts
 
-`require("ghosts").run(adapter)` adds the leaderboards to the time trials of a game. The adapter starts a time trial, passes on what the game has recorded and shows the leaderboard in the menus of the game. The head of [runtime/lua/ghosts.lua](../runtime/lua/ghosts.lua) describes it, and each mod with the ID `ghosts` is an example. Recordings come from strangers, so the adapter declares its samples with limits, and [runtime/lua/ghosts/recording.lua](../runtime/lua/ghosts/recording.lua) refuses a recording that breaks them. The server uses the same lists as the online races, and [internal/ghosts/trials.json](../internal/ghosts/trials.json) has the games whose time trials have other laps.
+`require("online.ghosts").run(adapter)` adds the leaderboards to the time trials of a game. The adapter starts a time trial, passes on what the game has recorded and shows the leaderboard in the menus of the game. The head of [runtime/lua/online/ghosts/init.lua](../runtime/lua/online/ghosts/init.lua) describes it, and each mod with the ID `ghosts` is an example. Recordings come from strangers, so the adapter declares its samples with limits, and [runtime/lua/online/ghosts/recording.lua](../runtime/lua/online/ghosts/recording.lua) refuses a recording that breaks them. The server uses the same lists as the online races, and [internal/ghosts/trials.json](../internal/ghosts/trials.json) has the games whose time trials have other laps.

@@ -35,7 +35,7 @@ const (
 // ErrNoRuntime is returned by a build without the Windows programs.
 var ErrNoRuntime = errors.New("this build has no runtime, run runtime/build.sh and build again")
 
-// Extract writes the Windows programs into a folder and returns the path of the launcher.
+// Extract writes the Windows programs and the scripts of the runtime into a folder and returns the path of the launcher.
 func Extract(dir string) (string, error) {
 	files, err := fs.Sub(runtimeFiles, "runtime")
 	if err != nil {
@@ -62,7 +62,27 @@ func Extract(dir string) (string, error) {
 		}
 		return os.WriteFile(target, content, 0o755)
 	})
-	return filepath.Join(dir, launcherName), err
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, launcherName), removeOldScripts(files, dir)
+}
+
+// removeOldScripts deletes what an older version has left in the folder of the scripts, because Lua could find it first.
+func removeOldScripts(files fs.FS, dir string) error {
+	return filepath.WalkDir(filepath.Join(dir, "lua"), func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		name, err := filepath.Rel(dir, path)
+		if err != nil {
+			return err
+		}
+		if _, err := fs.Stat(files, filepath.ToSlash(name)); !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+		return os.Remove(path)
+	})
 }
 
 // SupportsScripts reports whether the runtime knows an exe. Scripts use fixed addresses, so they only work with the

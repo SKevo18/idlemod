@@ -1,7 +1,7 @@
 -- Shows the views of the multiplayer module with the menus and the HUD of the game. mod.gopatch adds the elements to
 -- Menu.ini and Overlay.ini, and this fills them.
-local mp = require "multiplayer"
-local kart_menu = require "games.mhk_menu"
+local mp = require "online.multiplayer"
+local kart_menu = require "engines.kart.menu"
 local call = idlemod.game.functions
 local set_text, element, show = kart_menu.set_text, kart_menu.element, kart_menu.show
 local BLACK, RED = kart_menu.BLACK, kart_menu.RED

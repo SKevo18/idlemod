@@ -3,9 +3,9 @@
 -- does not see it, so the time trial goes on like one without a ghost and also counts for the high scores of the game.
 
 local ffi = require "ffi"
-local ghosts = require "ghosts"
-local motion = require "motion"
-local recording = require "ghosts.recording"
+local ghosts = require "online.ghosts"
+local motion = require "online.motion"
+local recording = require "online.ghosts.recording"
 local races = require "games.mhk_3.races"
 local gui = require "games.mhk_3.gui"
 local hud = require "games.mhk_3.hud"

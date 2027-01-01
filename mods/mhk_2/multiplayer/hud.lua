@@ -1,6 +1,6 @@
 -- Names over the karts, news and the standings.
-local mp = require "multiplayer"
-local hud = require "games.mhk_2_hud"
+local mp = require "online.multiplayer"
+local hud = require "games.mhk_2.hud"
 
 hud.on_draw(function(width, height)
     local shown = mp.hud()

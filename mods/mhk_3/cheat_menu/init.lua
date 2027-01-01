@@ -1,6 +1,6 @@
 local ffi = require "ffi"
 local mhk3, menu = idlemod.game, idlemod.menu
-local scale = require("games.scale")()
+local scale = require("lib.scale")()
 
 local ITEMS = {"turbo", "shield", "homing_rocket", "mine", "magnet", "shrinker", "froster", "weight", "soap"}
 local ENDLESS_SHIELD = 1000 -- seconds, a normal shield has 9.5

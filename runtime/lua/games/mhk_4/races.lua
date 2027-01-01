@@ -17,7 +17,7 @@
 -- races.start adds player, the number of the player's kart from 0 on, and picture, a count.
 
 local ffi = require "ffi"
-local motion = require "motion"
+local geometry = require "lib.geometry"
 local mhk4 = require "games.mhk_4"
 local symbols = mhk4.symbols
 
@@ -107,14 +107,14 @@ local get_matrix = ffi.typeof("float *(__thiscall *)(mhk4_node *, float *, doubl
 function races.read(kart, state)
     local m = ffi.cast(get_matrix, kart.chassis.methods[4])(kart.chassis, matrix, 0, 1)
     state.x, state.y, state.z = m[12], m[13], m[14]
-    state.qx, state.qy, state.qz, state.qw = motion.to_quaternion(m[0], m[1], m[2], m[4], m[5], m[6], m[8], m[9], m[10])
+    state.qx, state.qy, state.qz, state.qw = geometry.to_quaternion(m[0], m[1], m[2], m[4], m[5], m[6], m[8], m[9], m[10])
     state.vx, state.vy, state.vz = kart.velocity[0], kart.velocity[1], kart.velocity[2]
 end
 
 -- Moves a kart of the LAN mode. The game turns the wheels and the driver for left and right itself.
 function races.move(kart, state, is_left, is_right)
     kart.x, kart.y, kart.z = state.x, state.y, state.z
-    local ax, ay, az, _, _, _, cx, cy, cz = motion.to_matrix(state.qx, state.qy, state.qz, state.qw)
+    local ax, ay, az, _, _, _, cx, cy, cz = geometry.to_matrix(state.qx, state.qy, state.qz, state.qw)
     kart.side[0], kart.side[1], kart.side[2] = -ax, -ay, -az
     kart.forward[0], kart.forward[1], kart.forward[2] = cx, cy, cz
     kart.velocity[0], kart.velocity[1], kart.velocity[2] = state.vx, state.vy, state.vz
@@ -125,7 +125,7 @@ end
 -- Where the name of a kart is in the picture: x, y, distance, or nil if it is behind the camera.
 function races.nametag(kart)
     local view, projection = idlemod.transforms()
-    if view then return motion.project(view, projection, kart.x, kart.y + 1.6, kart.z) end
+    if view then return geometry.project(view, projection, kart.x, kart.y + 1.6, kart.z) end
 end
 
 local function make_ghostly(kart)

@@ -1,6 +1,6 @@
 -- Shows the view of the ghosts module with the menu of the game. mod.gopatch adds the elements to Menu.ini.
-local ghosts = require "ghosts"
-local kart_menu = require "games.mhk_menu"
+local ghosts = require "online.ghosts"
+local kart_menu = require "engines.kart.menu"
 local set_text, show = kart_menu.set_text, kart_menu.show
 local BLACK, RED = kart_menu.BLACK, kart_menu.RED
 

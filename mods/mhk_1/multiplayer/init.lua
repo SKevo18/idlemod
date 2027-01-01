@@ -1,7 +1,7 @@
 local folder = ...
 local ffi = require "ffi"
 local bit = require "bit"
-local motion = require "motion"
+local geometry = require "lib.geometry"
 local game = idlemod.game
 local call = game.functions
 local pick_up = ffi.cast(game.symbols.pick_up[2], game.symbols.pick_up[1])
@@ -491,7 +491,7 @@ function adapter.nametag(_, slot)
     local view, projection = idlemod.transforms()
     if not view then return end
     local x, y, height = place_of(puppet.kart)
-    return motion.project(view, projection, x, height + NAMETAG_HEIGHT, y)
+    return geometry.project(view, projection, x, height + NAMETAG_HEIGHT, y)
 end
 
 -- The track
@@ -561,4 +561,4 @@ idlemod.hook(game.symbols.functions.command, function(original, track, command)
     original(track, command)
 end)
 
-require("multiplayer").run(adapter)
+require("online.multiplayer").run(adapter)

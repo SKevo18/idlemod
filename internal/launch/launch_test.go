@@ -180,6 +180,28 @@ func TestPrepareSeveralFiles(t *testing.T) {
 	}
 }
 
+func TestExtractRemovesOldScripts(t *testing.T) {
+	dir := t.TempDir()
+	old, saved := filepath.Join(dir, "lua/games/mhk_2.lua"), filepath.Join(dir, "data/multiplayer.json")
+	writeFile(t, old, "")
+	writeFile(t, saved, "{}")
+	launcher, err := Extract(dir)
+	if errors.Is(err, ErrNoRuntime) {
+		t.Skip(err)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(old); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("a script of an older version is still there: %v", err)
+	}
+	for _, path := range []string{launcher, saved, filepath.Join(dir, "lua/idlemod/init.lua"), filepath.Join(dir, "lua/games/mhk_2/init.lua")} {
+		if _, err := os.Stat(path); err != nil {
+			t.Error(err)
+		}
+	}
+}
+
 func TestProblems(t *testing.T) {
 	plan := &Plan{Dir: t.TempDir()}
 	if got := plan.Problems(); len(got) != 1 {

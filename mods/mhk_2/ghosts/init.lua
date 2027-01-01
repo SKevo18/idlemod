@@ -2,9 +2,9 @@
 -- a time trial, and how it gets the drive of the player. The game has ghosts of its own, the phantoms. It reads one from
 -- a file, so a ghost from the server becomes such a file.
 local ffi = require "ffi"
-local ghosts = require "ghosts"
-local recording = require "ghosts.recording"
-local hud = require "games.mhk_2_hud"
+local ghosts = require "online.ghosts"
+local recording = require "online.ghosts.recording"
+local hud = require "games.mhk_2.hud"
 local folder = ...
 local mhk2 = idlemod.game
 local symbols = mhk2.symbols

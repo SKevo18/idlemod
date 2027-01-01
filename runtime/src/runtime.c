@@ -195,7 +195,7 @@ static int traceback(lua_State *L) {
     return 1;
 }
 
-// Runs lua/idlemod.lua, which loads the mods. The base is the address of the exe.
+// Runs lua/idlemod/init.lua, which loads the mods. The base is the address of the exe.
 void start_lua(const wchar_t *mods, const char *hash, const void *base) {
     game_base = base;
     static const luaL_Reg functions[] = {
@@ -221,7 +221,7 @@ void start_lua(const wchar_t *mods, const char *hash, const void *base) {
     http_register(L);
     lua_pushcfunction(L, traceback);
     lua_pushfstring(L, "%slua\\", lua_dir);
-    int failed = luaL_loadfile(L, lua_pushfstring(L, "%sidlemod.lua", lua_tostring(L, 2)));
+    int failed = luaL_loadfile(L, lua_pushfstring(L, "%sidlemod\\init.lua", lua_tostring(L, 2)));
     if (!failed) {
         lua_newtable(L);
         luaL_register(L, NULL, functions);

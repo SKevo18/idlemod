@@ -1,5 +1,5 @@
 local mhk4, menu = idlemod.game, idlemod.menu
-local scale = require("games.scale")()
+local scale = require("lib.scale")()
 
 -- The other special items need the animations of their own driver and crash the game with another one.
 local ITEMS = {"speed", "shield", "rocket", "freeze", "oil", "fake_box", "bananas", "mole_hole", "my_special",

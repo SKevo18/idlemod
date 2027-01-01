@@ -2,9 +2,9 @@
 -- how the karts of the others come from the network. Every player is kart 0 of the own game. The game thinks that the
 -- others are computer karts, but they do not think, count laps, take items or get hit by themselves.
 local ffi = require "ffi"
-local motion = require "motion"
-local mp = require "multiplayer"
-local hud = require "games.mhk_2_hud"
+local geometry = require "lib.geometry"
+local mp = require "online.multiplayer"
+local hud = require "games.mhk_2.hud"
 local mhk2 = idlemod.game
 local folder = ...
 local symbols, items = mhk2.symbols, mhk2.items
@@ -121,7 +121,7 @@ function adapter.read(_, state)
     local rows, body = vehicle.frame.matrix.rows, vehicle.object.body
     local velocity = body.pool.arrays.velocities[body.index]
     state.x, state.y, state.z = rows[3][0], rows[3][1], rows[3][2]
-    state.qx, state.qy, state.qz, state.qw = motion.to_quaternion(rows[0][0], rows[0][1], rows[0][2], rows[1][0],
+    state.qx, state.qy, state.qz, state.qw = geometry.to_quaternion(rows[0][0], rows[0][1], rows[0][2], rows[1][0],
                                                                   rows[1][1], rows[1][2], rows[2][0], rows[2][1],
                                                                   rows[2][2])
     state.vx, state.vy, state.vz = velocity.x, velocity.y, velocity.z
@@ -206,7 +206,7 @@ idlemod.hook(symbols.update_physics, function(original, physics, seconds)
             if state then
                 puppet.state = puppet.state or ffi.new("mp_state")
                 ffi.copy(puppet.state, state, ffi.sizeof("mp_state"))
-                place(puppet.car, {motion.to_matrix(state.qx, state.qy, state.qz, state.qw)}, state.x, state.y, state.z,
+                place(puppet.car, {geometry.to_matrix(state.qx, state.qy, state.qz, state.qw)}, state.x, state.y, state.z,
                       state.vx, state.vy, state.vz)
             end
         end

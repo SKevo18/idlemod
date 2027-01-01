@@ -4,7 +4,7 @@
 -- once more with the function of the game, and every computer only looks for hits on its own kart.
 
 local ffi = require "ffi"
-local mp = require "multiplayer"
+local mp = require "online.multiplayer"
 local races = require "games.mhk_3.races"
 local gui = assert(loadfile(... .. "\\menu.lua"))()
 local mhk3 = idlemod.game

@@ -1,6 +1,6 @@
 -- Test only: online races without a game. The adapter pretends to load, and its karts drive in circles that a camera
 -- looks at from above. It works in every game.
-local mp = require "multiplayer"
+local mp = require "online.multiplayer"
 
 local LAPS_TIME, RADIUS = 12, 40
 local phase, since, racing_since = "menu", 0, nil

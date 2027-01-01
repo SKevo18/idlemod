@@ -1,7 +1,7 @@
 -- The leaderboard with the windows of the game. Its button is on the page with the best times of single races, which has the
 -- same tracks, classes and laps, and on the page "Einzelrennen", which needs a profile.
 
-local ghosts = require "ghosts"
+local ghosts = require "online.ghosts"
 local pages = require "games.mhk_4.pages"
 local mhk4 = idlemod.game
 local gui, symbols = mhk4.gui, mhk4.symbols

@@ -1,6 +1,6 @@
 -- Shows the screens and the HUD of online races with the windows of the game.
 
-local mp = require "multiplayer"
+local mp = require "online.multiplayer"
 local pages = require "games.mhk_4.pages"
 local hud_parts = require "games.mhk_4.hud"
 local mhk4 = idlemod.game

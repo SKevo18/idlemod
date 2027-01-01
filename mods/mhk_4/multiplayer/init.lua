@@ -2,7 +2,7 @@
 -- network is never connected: positions, items and finish times come from the shared code instead of its messages.
 
 local ffi = require "ffi"
-local mp = require "multiplayer"
+local mp = require "online.multiplayer"
 local races = require "games.mhk_4.races"
 local menu = assert(loadfile(... .. "\\menu.lua"))()
 local mhk4 = idlemod.game

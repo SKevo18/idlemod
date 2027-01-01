@@ -1,6 +1,6 @@
 local ffi = require "ffi"
 local tiger, menu = idlemod.game, idlemod.menu
-local scale = require "games.scale"()
+local scale = require "lib.scale"()
 
 -- Changes of health go through this code. The new code leaves it if they would hurt a player. There is no room for the
 -- check for enemies that cannot be hurt at the moment, but the code for attacks also has one.

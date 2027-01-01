@@ -1,7 +1,7 @@
 -- The screens of online races and the texts over a race, made of the widgets of the game (runtime/lua/games/mhk_3/gui.lua).
 -- The pages lie over the main menu, which has the button.
 
-local mp = require "multiplayer"
+local mp = require "online.multiplayer"
 local gui = require "games.mhk_3.gui"
 local pages = require "games.mhk_3.pages"
 local hud = require "games.mhk_3.hud"

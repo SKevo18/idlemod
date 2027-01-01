@@ -2,9 +2,9 @@
 -- items. The ghost is a kart of the game's LAN mode that follows a recording (runtime/lua/games/mhk_4/races.lua).
 
 local ffi = require "ffi"
-local ghosts = require "ghosts"
-local motion = require "motion"
-local recording = require "ghosts.recording"
+local ghosts = require "online.ghosts"
+local motion = require "online.motion"
+local recording = require "online.ghosts.recording"
 local races = require "games.mhk_4.races"
 local hud = require "games.mhk_4.hud"
 local menu = assert(loadfile(... .. "\\menu.lua"))()

@@ -4,10 +4,10 @@
 local folder = ...
 local ffi = require "ffi"
 local bit = require "bit"
-local ghosts = require "ghosts"
-local motion = require "motion"
-local recording = require "ghosts.recording"
-local kart_menu = require "games.mhk_menu"
+local ghosts = require "online.ghosts"
+local geometry = require "lib.geometry"
+local recording = require "online.ghosts.recording"
+local kart_menu = require "engines.kart.menu"
 local game = idlemod.game
 local call = game.functions
 local menu = assert(loadfile(folder .. "\\menu.lua"))()
@@ -183,7 +183,7 @@ local function nametag(phantom)
     local view, projection = idlemod.transforms()
     if not view then return end
     phantom.entity.class_address.get_position(phantom.entity, position)
-    local x, y, distance = motion.project(view, projection, position.x, position.height + NAMETAG_HEIGHT, position.y)
+    local x, y, distance = geometry.project(view, projection, position.x, position.height + NAMETAG_HEIGHT, position.y)
     return x and {text = ghost.name, x = x, y = y, distance = distance}
 end
 

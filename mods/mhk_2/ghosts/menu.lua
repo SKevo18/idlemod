@@ -1,11 +1,11 @@
 -- The leaderboard as a page of the game's own menu, and the two buttons that lead to it. The game had buttons for
 -- phantoms from the internet, but their server is gone, so these get a new meaning. All places are points of a picture
 -- with 800 x 600.
-local ghosts = require "ghosts"
-local texts = require("ghosts.texts").de
+local ghosts = require "online.ghosts"
+local texts = require("online.ghosts.texts").de
 local adapter = ...
 local mhk2 = idlemod.game
-local menu = require "games.mhk_2_menu"
+local menu = require "games.mhk_2.menu"
 local text, heading, small, small_item = mhk2.to_text, menu.heading, menu.small, menu.small_item
 
 local TIMES, TIMES_CHANGED, RESULT = 0x17, 0x18, 0x0F -- pages of the game: the times of time trials, and after a race

@@ -1,7 +1,7 @@
 -- The leaderboard with the widgets of the game. It lies over the page for time trials, which has the button, and it uses the
 -- picture behind the high scores of the game.
 
-local ghosts = require "ghosts"
+local ghosts = require "online.ghosts"
 local gui = require "games.mhk_3.gui"
 local pages = require "games.mhk_3.pages"
 

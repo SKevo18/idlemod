@@ -1,9 +1,9 @@
 -- The screens of online races as pages of the game's own menu: the button in the main menu, and one page for each view
 -- of runtime/lua/multiplayer/screens.lua. All places are points of a picture with 800 x 600.
-local mp = require "multiplayer"
+local mp = require "online.multiplayer"
 local adapter = ...
 local mhk2 = idlemod.game
-local menu = require "games.mhk_2_menu"
+local menu = require "games.mhk_2.menu"
 local text, heading, is_pressed = mhk2.to_text, menu.heading, menu.is_pressed
 
 local VOTE_COLUMNS = 4

@@ -18,7 +18,7 @@
 -- place on the grid. races.follow moves it, and is_out = true takes it out of sight.
 
 local ffi = require "ffi"
-local motion = require "motion"
+local geometry = require "lib.geometry"
 local mhk3 = require "games.mhk_3"
 local symbols = mhk3.symbols
 
@@ -175,7 +175,7 @@ function races.read(kart, state, game)
     local size = math.sqrt(m[0] ^ 2 + m[1] ^ 2 + m[2] ^ 2)
     if size == 0 then size = 1 end
     state.x, state.y, state.z = kart.position.x, kart.position.y, kart.position.z
-    state.qx, state.qy, state.qz, state.qw = motion.to_quaternion(
+    state.qx, state.qy, state.qz, state.qw = geometry.to_quaternion(
         m[0] / size, m[1] / size, m[2] / size, m[4] / size, m[5] / size, m[6] / size,
         m[8] / size, m[9] / size, m[10] / size)
     if has_moved then state.vx, state.vy, state.vz = speed_of(kart) end
@@ -204,7 +204,7 @@ local function prepare(puppet, kart)
         x, y, z = OUT, 0, OUT
     elseif state then
         x, y, z = state.x, state.y, state.z
-        local _, _, _, ux, uy, uz, forward_x, _, forward_z = motion.to_matrix(state.qx, state.qy, state.qz, state.qw)
+        local _, _, _, ux, uy, uz, forward_x, _, forward_z = geometry.to_matrix(state.qx, state.qy, state.qz, state.qw)
         fx, fz = forward_x, forward_z
         speed = math.min(math.sqrt(state.vx ^ 2 + state.vz ^ 2) * STEP, kart.top_speed)
         shadow = puppet.height
@@ -262,7 +262,7 @@ end)
 -- Where the name of a kart at a place is in the picture: x, y, distance, or nil if it is behind the camera.
 function races.nametag(at)
     local view, projection = idlemod.transforms()
-    if view then return motion.project(view, projection, at.x, at.y + 1.5, at.z) end
+    if view then return geometry.project(view, projection, at.x, at.y + 1.5, at.z) end
 end
 
 return races
