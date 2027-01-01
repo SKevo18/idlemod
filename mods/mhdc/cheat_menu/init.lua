@@ -1,4 +1,5 @@
 local bit, ffi = require "bit", require "ffi"
+local values = require "lib.values"
 local mhdc, menu = restomod.game, restomod.menu
 
 local infinite_ammo = menu.toggle("infinite_ammo", "Shoot without using ammo or reloading", function(on)
