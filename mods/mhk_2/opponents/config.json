@@ -1,0 +1,22 @@
+{
+  "settings": [
+    {"id": "class_150", "name": "150cc", "hint": "The harder opponents catch up fast and hardly wait for you",
+      "default": "original",
+      "options": [{"value": "original", "name": "Original"}, {"value": "harder", "name": "Harder"}]},
+    {"id": "speed_ahead", "group": "Speed", "name": "Far ahead of you", "hint": "With a low value they wait for you",
+      "default": 1, "min": 0.3, "max": 2, "step": 0.05, "unit": "×"},
+    {"id": "speed_near", "group": "Speed", "name": "Next to you",
+      "default": 1, "min": 0.3, "max": 2, "step": 0.05, "unit": "×"},
+    {"id": "speed_behind", "group": "Speed", "name": "Far behind you",
+      "hint": "With a high value they catch up. They are never faster than a kart with full gas",
+      "default": 1, "min": 0.3, "max": 2, "step": 0.05, "unit": "×"},
+    {"id": "distance_ahead", "group": "Distance", "name": "What counts as far ahead",
+      "default": 1, "min": 0.25, "max": 5, "step": 0.25, "unit": "×"},
+    {"id": "distance_behind", "group": "Distance", "name": "What counts as far behind",
+      "default": 1, "min": 0.25, "max": 5, "step": 0.25, "unit": "×"}
+  ],
+  "presets": [
+    {"name": "Harder", "values": {"class_150": "harder"}},
+    {"name": "Easier", "values": {"speed_ahead": 0.8, "speed_near": 0.85, "speed_behind": 0.8}}
+  ]
+}

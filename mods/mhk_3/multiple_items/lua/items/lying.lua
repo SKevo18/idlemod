@@ -8,7 +8,7 @@ local move_object = restomod.func(mhk3.symbols.move_object)
 local AWAY = fields.AWAY
 
 local mine = {
-    item = mhk3.items.mine, count = 24, radius = 1.6, effect = "mine_time",
+    item = mhk3.items.mine, count = settings.mines, radius = 1.6, effect = "mine_time",
     models = {"D:\\Moorhuhnkart/3dobjects_extras/miene_02.lwo"},
 }
 function mine.init(drop, objects) drop.mine_object = objects[1] end
@@ -25,7 +25,7 @@ end
 function mine.distance(from, kart) return distance(from.mine, kart.position) end
 
 local magnet = {
-    item = mhk3.items.magnet, count = 12, radius = 5, effect = "held_time",
+    item = mhk3.items.magnet, count = settings.magnets, radius = 5, effect = "held_time",
     models = {"D:\\Moorhuhnkart/3dobjects_extras/magnet.lwo"},
 }
 function magnet.init(drop, objects) drop.magnet_object = objects[1] end

@@ -1,9 +1,5 @@
-# No Screeching for Moorhuhn Kart 3
+# No Screeching
 
-> Makes background sound FX (e. g. birds screeching, horse) less frequent.
+> Makes sounds in the background less frequent, such as the birds and the horse.
 
 **Category:** Sound
-
-## Installation instructions
-
-Replace original data file in game's installation directory with modified `data.sar`

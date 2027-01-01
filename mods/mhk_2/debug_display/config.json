@@ -1,0 +1,29 @@
+{
+  "settings": [
+    {"id": "reset_zones", "group": "Track", "name": "Reset zones", "hint": "Where a kart is set back onto the track",
+      "default": false},
+    {"id": "fall_zones", "group": "Track", "name": "Fall zones", "hint": "Where a kart falls down", "default": false},
+    {"id": "track_borders", "group": "Track", "name": "Track borders", "default": false},
+    {"id": "track_line", "group": "Track", "name": "Track line", "hint": "The line through the middle of the track",
+      "default": false},
+    {"id": "track_sides", "group": "Track", "name": "Sides of the track parts", "default": false},
+    {"id": "respawn_gaps", "group": "Track", "name": "Places without respawn", "default": false},
+    {"id": "areas", "group": "Track", "name": "Areas",
+      "hint": "Boxes that do something when a kart drives in, such as the start line", "default": false},
+    {"id": "ground_parts", "group": "Karts", "name": "Ground under a kart", "default": false},
+    {"id": "ground_directions", "group": "Karts", "name": "Direction of the ground", "default": false},
+    {"id": "wheels", "group": "Karts", "name": "Wheels", "default": false},
+    {"id": "opponent_path", "group": "Opponents", "name": "Path", "default": false},
+    {"id": "opponent_steering", "group": "Opponents", "name": "Steering",
+      "hint": "Where they steer to. Not on all tracks", "default": false},
+    {"id": "obstacles", "group": "Opponents", "name": "Obstacles", "hint": "Only on some tracks", "default": false},
+    {"id": "track_obstacles", "group": "Opponents", "name": "Obstacles in the way", "default": false}
+  ],
+  "presets": [
+    {"name": "Everything", "values": {
+      "reset_zones": true, "fall_zones": true, "track_borders": true, "track_line": true, "track_sides": true,
+      "respawn_gaps": true, "areas": true, "ground_parts": true, "ground_directions": true, "wheels": true,
+      "opponent_path": true, "opponent_steering": true, "obstacles": true, "track_obstacles": true
+    }}
+  ]
+}

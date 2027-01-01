@@ -12,7 +12,10 @@ local STEP = fields.STEP
 local BUBBLE = "D:\\Moorhuhnkart/3dobjects_extras/bubble.lwo"
 local BUBBLE_SIZE = ffi.new("mhk3_vector", 0.2, 0.2, 0.2)
 local BUBBLE_TIME = 10
-local soap = {item = mhk3.items.soap, count = 6, radius = 3, effect = "slip_time", models = {BUBBLE, BUBBLE, BUBBLE}}
+local soap = {
+    item = mhk3.items.soap, count = settings.soaps, radius = 3, effect = "slip_time",
+    models = {BUBBLE, BUBBLE, BUBBLE},
+}
 function soap.init(drop, objects)
     for i = 0, 2 do
         drop.soap_object[i] = objects[i + 1]

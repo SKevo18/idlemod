@@ -1,5 +1,5 @@
 -- Test only: changes the music of Moorhuhn Kart 2 a hundred times, each time while the timer thread refills it.
--- That is the moment in which the game can crash without mods/mhk_2/music_crash_fix.
+-- That is the moment in which the game can crash without mods/mhk_2/crash_fixes.
 local ffi = require "ffi"
 
 ffi.cdef [[

@@ -14,7 +14,7 @@ local SPEED = 40
 
 local ROCKET_SIZE = ffi.new("mhk3_vector", 2, 2, 2)
 local rocket = {
-    item = mhk3.items.homing_rocket, count = 12, radius = 3, effect = "rocket_time",
+    item = mhk3.items.homing_rocket, count = settings.rockets, radius = 3, effect = "rocket_time",
     models = {"D:\\Moorhuhnkart/3dobjects_extras/rakete_2.lwo"},
 }
 function rocket.init(drop, objects)

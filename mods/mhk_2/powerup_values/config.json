@@ -1,0 +1,61 @@
+{
+  "unfair": true,
+  "settings": [
+    {"id": "box_respawn", "group": "Item boxes", "name": "Time until they come back",
+      "default": 3, "min": 0.2, "max": 30, "step": 0.2, "unit": "s"},
+    {"id": "missile_speed", "group": "Homing missile", "name": "Speed",
+      "default": 70, "min": 10, "max": 600, "step": 10},
+    {"id": "missile_arm_delay", "group": "Homing missile", "name": "Time until it aims",
+      "hint": "Before that it cannot lock onto the leader or hit",
+      "default": 2, "min": 0, "max": 10, "step": 0.5, "unit": "s"},
+    {"id": "missile_time", "group": "Homing missile", "name": "Flight time", "hint": "With 60 it flies until it hits",
+      "default": 15, "min": 5, "max": 60, "step": 5, "unit": "s"},
+    {"id": "missile_turn_distance", "group": "Homing missile", "name": "Turning distance",
+      "hint": "How far it flies past the leader before it turns around",
+      "default": 100, "min": 0, "max": 500, "step": 10},
+    {"id": "missile_lock_distance", "group": "Homing missile", "name": "Lock distance",
+      "hint": "How close it has to be to lock onto the leader. 500 is the whole track",
+      "default": 20, "min": 5, "max": 500, "step": 5},
+    {"id": "missile_locked_speed", "group": "Homing missile", "name": "Speed after the lock",
+      "default": 90, "min": 10, "max": 600, "step": 10},
+    {"id": "slime_roll_time", "group": "Slime ball", "name": "Rolling time",
+      "default": 5, "min": 1, "max": 60, "step": 1, "unit": "s"},
+    {"id": "slime_time", "group": "Slime ball", "name": "Time until it bursts",
+      "hint": "Many balls at once can crash the game, so use the mod Crash Fixes for a long time",
+      "default": 20, "min": 5, "max": 200, "step": 5, "unit": "s"},
+    {"id": "siren_time", "group": "Siren", "name": "Time", "default": 8, "min": 1, "max": 60, "step": 1, "unit": "s"},
+    {"id": "siren_acceleration", "group": "Siren", "name": "Acceleration",
+      "default": 2.5, "min": 1, "max": 6, "step": 0.1, "unit": "×"},
+    {"id": "siren_speed", "group": "Siren", "name": "Top speed",
+      "default": 1.1, "min": 1, "max": 4, "step": 0.05, "unit": "×"},
+    {"id": "shield_time", "group": "Shield", "name": "Time",
+      "default": 15, "min": 1, "max": 60, "step": 1, "unit": "s"},
+    {"id": "hole_flight_time", "group": "Black hole", "name": "Longest flight time",
+      "hint": "It opens in the air if it has not landed until then",
+      "default": 5, "min": 0.5, "max": 10, "step": 0.5, "unit": "s"},
+    {"id": "hole_gravity", "group": "Black hole", "name": "Weight", "hint": "A light one flies further",
+      "default": 40, "min": 5, "max": 100, "step": 5},
+    {"id": "hole_size", "group": "Black hole", "name": "Size", "hint": "Only changes how it looks",
+      "default": 2.5, "min": 0.5, "max": 10, "step": 0.5},
+    {"id": "turbo_time", "group": "Turbo", "name": "Time", "default": 5, "min": 1, "max": 60, "step": 1, "unit": "s"},
+    {"id": "turbo_acceleration", "group": "Turbo", "name": "Acceleration",
+      "default": 5, "min": 1, "max": 6, "step": 0.1, "unit": "×"},
+    {"id": "turbo_speed", "group": "Turbo", "name": "Top speed",
+      "default": 1.15, "min": 1, "max": 4, "step": 0.05, "unit": "×"}
+  ],
+  "presets": [
+    {"name": "Crazy", "values": {
+      "missile_time": 60, "slime_roll_time": 25, "slime_time": 200, "siren_time": 32, "siren_speed": 2.2,
+      "shield_time": 30, "hole_size": 5, "turbo_time": 10, "turbo_acceleration": 1.666667, "turbo_speed": 3.45
+    }},
+    {"name": "Aggressive missiles", "values": {
+      "missile_speed": 120, "missile_arm_delay": 0, "missile_turn_distance": 0, "missile_lock_distance": 500,
+      "missile_locked_speed": 30
+    }},
+    {"name": "Truly aggressive missiles", "values": {
+      "missile_speed": 600, "missile_arm_delay": 5, "missile_turn_distance": 0, "missile_lock_distance": 5,
+      "missile_locked_speed": 450
+    }},
+    {"name": "Fast item boxes", "values": {"box_respawn": 0.4}}
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "unfair": true,
+  "settings": [
+    {"id": "top_speed", "group": "Engine", "name": "Top speed",
+      "default": 1, "min": 0.5, "max": 2.5, "step": 0.05, "unit": "×"},
+    {"id": "acceleration", "group": "Engine", "name": "Acceleration",
+      "default": 1, "min": 0.5, "max": 2, "step": 0.1, "unit": "×"},
+    {"id": "brakes", "group": "Engine", "name": "Brakes", "default": 1, "min": 0.3, "max": 3, "step": 0.1, "unit": "×"},
+    {"id": "grip", "group": "Grip", "name": "Grip in corners", "hint": "With less grip the karts slide",
+      "default": 1, "min": 0.3, "max": 2, "step": 0.1, "unit": "×"},
+    {"id": "shared_grip", "group": "Grip", "name": "Shared grip",
+      "hint": "With 1 all wheels have the same grip. With 0 a wheel with little weight on it slides",
+      "default": 0.8, "min": 0, "max": 1, "step": 0.05},
+    {"id": "steering_angle", "group": "Steering", "name": "Steering angle",
+      "default": 40, "min": 15, "max": 60, "step": 5, "unit": "°"},
+    {"id": "steering_speed", "group": "Steering", "name": "Steering speed",
+      "hint": "How fast the wheels turn to the side and back",
+      "default": 1, "min": 0.5, "max": 3, "step": 0.1, "unit": "×"},
+    {"id": "steering_loss", "group": "Steering", "name": "Less steering at high speed",
+      "hint": "With 0 the karts steer as sharply at full speed as when they are slow",
+      "default": 0.03, "min": 0, "max": 0.1, "step": 0.005},
+    {"id": "extra_turning", "group": "Steering", "name": "Extra turning",
+      "hint": "Turns the karts in addition to their wheels", "default": 3, "min": 0, "max": 10, "step": 0.5},
+    {"id": "mass", "group": "Body", "name": "Weight",
+      "hint": "Heavy karts are slower to speed up and harder to push away",
+      "default": 1, "min": 0.5, "max": 2, "step": 0.1, "unit": "×"},
+    {"id": "downforce", "group": "Body", "name": "Downforce",
+      "hint": "Presses fast karts onto the road. With less of it they jump further",
+      "default": 0.5, "min": 0, "max": 2, "step": 0.05}
+  ],
+  "presets": [
+    {"name": "Heavy karts", "values": {"downforce": 1}},
+    {"name": "Moon karts", "values": {"downforce": 0.0001, "steering_loss": 0, "shared_grip": 0.1}}
+  ]
+}

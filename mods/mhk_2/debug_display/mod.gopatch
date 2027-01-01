@@ -1,0 +1,220 @@
+{{define "flag"}}{{if .}}1{{else}}0{{end}}{{end}}
+@ + data/mk2/level01/settings/misc/misc.txt 19 0 true
+    "Areas" {{template "flag" .areas}}
+@ + data/mk2/level01/settings/misc/misc.txt 20 0 true
+    "Car AI" {{template "flag" .opponent_path}}
+@ + data/mk2/level01/settings/misc/misc.txt 21 0 true
+    "computer car" {{template "flag" .opponent_steering}}
+@ + data/mk2/level01/settings/misc/misc.txt 22 0 true
+    "ground normals" {{template "flag" .ground_directions}}
+@ + data/mk2/level01/settings/misc/misc.txt 23 0 true
+    "ground polys" {{template "flag" .ground_parts}}
+@ + data/mk2/level01/settings/misc/misc.txt 24 0 true
+    "invalid respawn areas" {{template "flag" .respawn_gaps}}
+@ + data/mk2/level01/settings/misc/misc.txt 25 0 true
+    "obstacles on track" {{template "flag" .track_obstacles}}
+@ + data/mk2/level01/settings/misc/misc.txt 26 0 true
+    "track boundaries" {{template "flag" .track_borders}}
+@ + data/mk2/level01/settings/misc/misc.txt 27 0 true
+    "track lines" {{template "flag" .track_line}}
+@ + data/mk2/level01/settings/misc/misc.txt 28 0 true
+    "track poly sides" {{template "flag" .track_sides}}
+@ + data/mk2/level01/settings/misc/misc.txt 29 0 true
+    "wheels" {{template "flag" .wheels}}
+@ + data/mk2/level01/settings/objects/objects.txt 76 0 true
+    "display reset geometry" {{template "flag" .reset_zones}}
+@ + data/mk2/level01/settings/objects/objects.txt 77 0 true
+    "display drop geometry" {{template "flag" .fall_zones}}
+
+@ + data/mk2/level02/settings/misc/misc.txt 19 0 true
+    "Areas" {{template "flag" .areas}}
+@ + data/mk2/level02/settings/misc/misc.txt 20 0 true
+    "Car AI" {{template "flag" .opponent_path}}
+@ + data/mk2/level02/settings/misc/misc.txt 21 0 true
+    "computer car" {{template "flag" .opponent_steering}}
+@ + data/mk2/level02/settings/misc/misc.txt 22 0 true
+    "ground normals" {{template "flag" .ground_directions}}
+@ + data/mk2/level02/settings/misc/misc.txt 23 0 true
+    "ground polys" {{template "flag" .ground_parts}}
+@ + data/mk2/level02/settings/misc/misc.txt 24 0 true
+    "invalid respawn areas" {{template "flag" .respawn_gaps}}
+@ + data/mk2/level02/settings/misc/misc.txt 25 0 true
+    "obstacles on track" {{template "flag" .track_obstacles}}
+@ + data/mk2/level02/settings/misc/misc.txt 26 0 true
+    "track boundaries" {{template "flag" .track_borders}}
+@ + data/mk2/level02/settings/misc/misc.txt 27 0 true
+    "track lines" {{template "flag" .track_line}}
+@ + data/mk2/level02/settings/misc/misc.txt 28 0 true
+    "track poly sides" {{template "flag" .track_sides}}
+@ + data/mk2/level02/settings/misc/misc.txt 29 0 true
+    "wheels" {{template "flag" .wheels}}
+@ + data/mk2/level02/settings/objects/objects.txt 76 0 true
+    "display reset geometry" {{template "flag" .reset_zones}}
+@ + data/mk2/level02/settings/objects/objects.txt 77 0 true
+    "display drop geometry" {{template "flag" .fall_zones}}
+
+@ + data/mk2/level03/settings/misc/misc.txt 19 0 true
+    "Areas" {{template "flag" .areas}}
+@ + data/mk2/level03/settings/misc/misc.txt 20 0 true
+    "Car AI" {{template "flag" .opponent_path}}
+@ + data/mk2/level03/settings/misc/misc.txt 21 0 true
+    "computer car" {{template "flag" .opponent_steering}}
+@ + data/mk2/level03/settings/misc/misc.txt 22 0 true
+    "ground normals" {{template "flag" .ground_directions}}
+@ + data/mk2/level03/settings/misc/misc.txt 23 0 true
+    "ground polys" {{template "flag" .ground_parts}}
+@ + data/mk2/level03/settings/misc/misc.txt 24 0 true
+    "invalid respawn areas" {{template "flag" .respawn_gaps}}
+@ + data/mk2/level03/settings/misc/misc.txt 25 0 true
+    "obstacles on track" {{template "flag" .track_obstacles}}
+@ + data/mk2/level03/settings/misc/misc.txt 26 0 true
+    "track boundaries" {{template "flag" .track_borders}}
+@ + data/mk2/level03/settings/misc/misc.txt 27 0 true
+    "track lines" {{template "flag" .track_line}}
+@ + data/mk2/level03/settings/misc/misc.txt 28 0 true
+    "track poly sides" {{template "flag" .track_sides}}
+@ + data/mk2/level03/settings/misc/misc.txt 29 0 true
+    "wheels" {{template "flag" .wheels}}
+@ + data/mk2/level03/settings/objects/objects.txt 75 0 true
+    "display reset geometry" {{template "flag" .reset_zones}}
+@ + data/mk2/level03/settings/objects/objects.txt 76 0 true
+    "display drop geometry" {{template "flag" .fall_zones}}
+
+@ + data/mk2/level04/settings/misc/misc.txt 19 0 true
+    "Areas" {{template "flag" .areas}}
+@ + data/mk2/level04/settings/misc/misc.txt 20 0 true
+    "Car AI" {{template "flag" .opponent_path}}
+@ + data/mk2/level04/settings/misc/misc.txt 21 0 true
+    "ground normals" {{template "flag" .ground_directions}}
+@ + data/mk2/level04/settings/misc/misc.txt 22 0 true
+    "ground polys" {{template "flag" .ground_parts}}
+@ + data/mk2/level04/settings/misc/misc.txt 23 0 true
+    "invalid respawn areas" {{template "flag" .respawn_gaps}}
+@ + data/mk2/level04/settings/misc/misc.txt 24 0 true
+    "obstacles" {{template "flag" .obstacles}}
+@ + data/mk2/level04/settings/misc/misc.txt 25 0 true
+    "obstacles on track" {{template "flag" .track_obstacles}}
+@ + data/mk2/level04/settings/misc/misc.txt 26 0 true
+    "track boundaries" {{template "flag" .track_borders}}
+@ + data/mk2/level04/settings/misc/misc.txt 27 0 true
+    "track lines" {{template "flag" .track_line}}
+@ + data/mk2/level04/settings/misc/misc.txt 28 0 true
+    "track poly sides" {{template "flag" .track_sides}}
+@ + data/mk2/level04/settings/misc/misc.txt 29 0 true
+    "wheels" {{template "flag" .wheels}}
+@ + data/mk2/level04/settings/objects/objects.txt 77 0 true
+    "display reset geometry" {{template "flag" .reset_zones}}
+@ + data/mk2/level04/settings/objects/objects.txt 78 0 true
+    "display drop geometry" {{template "flag" .fall_zones}}
+
+@ + data/mk2/level05/settings/misc/misc.txt 19 0 true
+    "Areas" {{template "flag" .areas}}
+@ + data/mk2/level05/settings/misc/misc.txt 20 0 true
+    "Car AI" {{template "flag" .opponent_path}}
+@ + data/mk2/level05/settings/misc/misc.txt 21 0 true
+    "computer car" {{template "flag" .opponent_steering}}
+@ + data/mk2/level05/settings/misc/misc.txt 22 0 true
+    "ground normals" {{template "flag" .ground_directions}}
+@ + data/mk2/level05/settings/misc/misc.txt 23 0 true
+    "ground polys" {{template "flag" .ground_parts}}
+@ + data/mk2/level05/settings/misc/misc.txt 24 0 true
+    "invalid respawn areas" {{template "flag" .respawn_gaps}}
+@ + data/mk2/level05/settings/misc/misc.txt 25 0 true
+    "obstacles on track" {{template "flag" .track_obstacles}}
+@ + data/mk2/level05/settings/misc/misc.txt 26 0 true
+    "track boundaries" {{template "flag" .track_borders}}
+@ + data/mk2/level05/settings/misc/misc.txt 27 0 true
+    "track lines" {{template "flag" .track_line}}
+@ + data/mk2/level05/settings/misc/misc.txt 28 0 true
+    "track poly sides" {{template "flag" .track_sides}}
+@ + data/mk2/level05/settings/misc/misc.txt 29 0 true
+    "wheels" {{template "flag" .wheels}}
+@ + data/mk2/level05/settings/objects/objects.txt 76 0 true
+    "display reset geometry" {{template "flag" .reset_zones}}
+@ + data/mk2/level05/settings/objects/objects.txt 77 0 true
+    "display drop geometry" {{template "flag" .fall_zones}}
+
+@ + data/mk2/level06/settings/misc/misc.txt 20 0 true
+    "Areas" {{template "flag" .areas}}
+@ + data/mk2/level06/settings/misc/misc.txt 21 0 true
+    "Car AI" {{template "flag" .opponent_path}}
+@ + data/mk2/level06/settings/misc/misc.txt 22 0 true
+    "computer car" {{template "flag" .opponent_steering}}
+@ + data/mk2/level06/settings/misc/misc.txt 23 0 true
+    "ground normals" {{template "flag" .ground_directions}}
+@ + data/mk2/level06/settings/misc/misc.txt 24 0 true
+    "ground polys" {{template "flag" .ground_parts}}
+@ + data/mk2/level06/settings/misc/misc.txt 25 0 true
+    "invalid respawn areas" {{template "flag" .respawn_gaps}}
+@ + data/mk2/level06/settings/misc/misc.txt 26 0 true
+    "obstacles" {{template "flag" .obstacles}}
+@ + data/mk2/level06/settings/misc/misc.txt 27 0 true
+    "obstacles on track" {{template "flag" .track_obstacles}}
+@ + data/mk2/level06/settings/misc/misc.txt 28 0 true
+    "track boundaries" {{template "flag" .track_borders}}
+@ + data/mk2/level06/settings/misc/misc.txt 29 0 true
+    "track lines" {{template "flag" .track_line}}
+@ + data/mk2/level06/settings/misc/misc.txt 30 0 true
+    "track poly sides" {{template "flag" .track_sides}}
+@ + data/mk2/level06/settings/misc/misc.txt 31 0 true
+    "wheels" {{template "flag" .wheels}}
+@ + data/mk2/level06/settings/objects/objects.txt 76 0 true
+    "display reset geometry" {{template "flag" .reset_zones}}
+@ + data/mk2/level06/settings/objects/objects.txt 77 0 true
+    "display drop geometry" {{template "flag" .fall_zones}}
+
+@ + data/mk2/level07/settings/misc/misc.txt 20 0 true
+    "Areas" {{template "flag" .areas}}
+@ + data/mk2/level07/settings/misc/misc.txt 21 0 true
+    "Car AI" {{template "flag" .opponent_path}}
+@ + data/mk2/level07/settings/misc/misc.txt 22 0 true
+    "computer car" {{template "flag" .opponent_steering}}
+@ + data/mk2/level07/settings/misc/misc.txt 23 0 true
+    "ground normals" {{template "flag" .ground_directions}}
+@ + data/mk2/level07/settings/misc/misc.txt 24 0 true
+    "ground polys" {{template "flag" .ground_parts}}
+@ + data/mk2/level07/settings/misc/misc.txt 25 0 true
+    "invalid respawn areas" {{template "flag" .respawn_gaps}}
+@ + data/mk2/level07/settings/misc/misc.txt 26 0 true
+    "obstacles" {{template "flag" .obstacles}}
+@ + data/mk2/level07/settings/misc/misc.txt 27 0 true
+    "obstacles on track" {{template "flag" .track_obstacles}}
+@ + data/mk2/level07/settings/misc/misc.txt 28 0 true
+    "track boundaries" {{template "flag" .track_borders}}
+@ + data/mk2/level07/settings/misc/misc.txt 29 0 true
+    "track lines" {{template "flag" .track_line}}
+@ + data/mk2/level07/settings/misc/misc.txt 30 0 true
+    "track poly sides" {{template "flag" .track_sides}}
+@ + data/mk2/level07/settings/misc/misc.txt 31 0 true
+    "wheels" {{template "flag" .wheels}}
+@ + data/mk2/level07/settings/objects/objects.txt 76 0 true
+    "display reset geometry" {{template "flag" .reset_zones}}
+@ + data/mk2/level07/settings/objects/objects.txt 77 0 true
+    "display drop geometry" {{template "flag" .fall_zones}}
+
+@ + data/mk2/level08/settings/misc/misc.txt 19 0 true
+    "Areas" {{template "flag" .areas}}
+@ + data/mk2/level08/settings/misc/misc.txt 20 0 true
+    "Car AI" {{template "flag" .opponent_path}}
+@ + data/mk2/level08/settings/misc/misc.txt 21 0 true
+    "computer car" {{template "flag" .opponent_steering}}
+@ + data/mk2/level08/settings/misc/misc.txt 22 0 true
+    "ground normals" {{template "flag" .ground_directions}}
+@ + data/mk2/level08/settings/misc/misc.txt 23 0 true
+    "ground polys" {{template "flag" .ground_parts}}
+@ + data/mk2/level08/settings/misc/misc.txt 24 0 true
+    "invalid respawn areas" {{template "flag" .respawn_gaps}}
+@ + data/mk2/level08/settings/misc/misc.txt 25 0 true
+    "obstacles on track" {{template "flag" .track_obstacles}}
+@ + data/mk2/level08/settings/misc/misc.txt 26 0 true
+    "track boundaries" {{template "flag" .track_borders}}
+@ + data/mk2/level08/settings/misc/misc.txt 27 0 true
+    "track lines" {{template "flag" .track_line}}
+@ + data/mk2/level08/settings/misc/misc.txt 28 0 true
+    "track poly sides" {{template "flag" .track_sides}}
+@ + data/mk2/level08/settings/misc/misc.txt 29 0 true
+    "wheels" {{template "flag" .wheels}}
+@ + data/mk2/level08/settings/objects/objects.txt 76 0 true
+    "display reset geometry" {{template "flag" .reset_zones}}
+@ + data/mk2/level08/settings/objects/objects.txt 77 0 true
+    "display drop geometry" {{template "flag" .fall_zones}}

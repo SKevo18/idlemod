@@ -1,8 +1,0 @@
-@ + data/mk2/settings/karts/karts.txt 10 0 true
-        "homing missile speed" 600.000000
-        "homing missile arm delay" 5.000000
-
-@ + data/mk2/settings/karts/karts.txt 13 0 true
-        "homing missile activation distance" 0.000000
-        "homing missile lock distance" 5.000000
-        "homing missile locked speed" 450.000000

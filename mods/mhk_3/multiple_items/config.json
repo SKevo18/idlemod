@@ -1,0 +1,10 @@
+{
+  "settings": [
+    {"id": "mines", "name": "Mines", "default": 24, "min": 0, "max": 48, "step": 1},
+    {"id": "magnets", "name": "Magnets", "default": 12, "min": 0, "max": 24, "step": 1},
+    {"id": "rockets", "name": "Homing rockets", "hint": "Only 12 of them get a dot from the mod Fixes",
+      "default": 12, "min": 0, "max": 24, "step": 1},
+    {"id": "soaps", "name": "Uses of soap", "hint": "Each one has three bubbles",
+      "default": 6, "min": 0, "max": 12, "step": 1}
+  ]
+}

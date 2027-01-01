@@ -1,0 +1,57 @@
+# The highest flight time and lock distance stand for no limit.
+@ + data/mk2/settings/karts/karts.txt 9 0 true
+        "respawn delay" {{.box_respawn}}
+
+@ + data/mk2/settings/karts/karts.txt 10 0 true
+        "homing missile speed" {{.missile_speed}}
+
+@ + data/mk2/settings/karts/karts.txt 11 0 true
+        "homing missile arm delay" {{.missile_arm_delay}}
+
+@ + data/mk2/settings/karts/karts.txt 12 0 true
+        "homing missile life time" {{if ge .missile_time 60.0}}1500{{else}}{{.missile_time}}{{end}}
+
+@ + data/mk2/settings/karts/karts.txt 13 0 true
+        "homing missile activation distance" {{.missile_turn_distance}}
+
+@ + data/mk2/settings/karts/karts.txt 14 0 true
+        "homing missile lock distance" {{if ge .missile_lock_distance 500.0}}10000{{else}}{{.missile_lock_distance}}{{end}}
+
+@ + data/mk2/settings/karts/karts.txt 15 0 true
+        "homing missile locked speed" {{.missile_locked_speed}}
+
+@ + data/mk2/settings/karts/karts.txt 16 0 true
+        "glibber ball move time" {{.slime_roll_time}}
+
+@ + data/mk2/settings/karts/karts.txt 17 0 true
+        "glibber ball timeout" {{.slime_time}}
+
+@ + data/mk2/settings/karts/karts.txt 18 0 true
+        "blue light time" {{.siren_time}}
+
+@ + data/mk2/settings/karts/karts.txt 19 0 true
+        "blue light accel factor" {{.siren_acceleration}}
+
+@ + data/mk2/settings/karts/karts.txt 20 0 true
+        "blue light max. speed factor" {{.siren_speed}}
+
+@ + data/mk2/settings/karts/karts.txt 21 0 true
+        "shield time" {{.shield_time}}
+
+@ + data/mk2/settings/karts/karts.txt 22 0 true
+        "black hole throwingTimer" {{.hole_flight_time}}
+
+@ + data/mk2/settings/karts/karts.txt 23 0 true
+        "black hole gravity" {{.hole_gravity}}
+
+@ + data/mk2/settings/karts/karts.txt 24 0 true
+        "black hole size" {{.hole_size}}
+
+@ + data/mk2/settings/karts/karts.txt 25 0 true
+        "turbo can time" {{.turbo_time}}
+
+@ + data/mk2/settings/karts/karts.txt 26 0 true
+        "turbo can accel factor" {{.turbo_acceleration}}
+
+@ + data/mk2/settings/karts/karts.txt 27 0 true
+        "turbo can max. speed factor" {{.turbo_speed}}

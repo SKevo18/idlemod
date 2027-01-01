@@ -1,12 +1,7 @@
-# Minimap Tweaks for Moorhuhn Kart 3
+# Better Minimaps
 
-> Improves minimaps for Moorhuhn Kart 3.
+> Minimaps with signs for item boxes, stompers and boosters, and better icons for the karts and the rocket.
 
 **Category:** Graphics
 
-- Added map icons (for item boxes, stompers, boosters);
-- Fixed misaligned routes in Pirateninsel and Shlimalaya;
-
-## Installation
-
-Replace original data file in game's installation directory with modified `data.sar`
+It also fixes the routes of Pirateninsel and Shlimalaya, which were in the wrong place.

@@ -1,9 +1,5 @@
 # Moorhuhn Kart 3 mods
 
-## Installation
-
-Compile `data.sar` and place it in the game's installation root.
-
 ## Modding notes
 
 - Texture images are compiled as Microsoft DirectDraw surface files. You can use tools like [Covertio](convertio.co/png-dds/) to convert them;

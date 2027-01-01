@@ -1,0 +1,249 @@
+{{$harder := eq .class_150 "harder"}}
+
+@ + data/mk2/level01/settings/objects/objects.txt 8 0 true
+        "leading distance" {{mul .distance_ahead 300}}
+@ + data/mk2/level01/settings/objects/objects.txt 9 0 true
+        "leading speed factor" {{mul .speed_ahead 0.5}}
+@ + data/mk2/level01/settings/objects/objects.txt 10 0 true
+        "normal speed factor" {{mul .speed_near 0.7}}
+@ + data/mk2/level01/settings/objects/objects.txt 11 0 true
+        "trailing distance" {{mul .distance_behind 300}}
+@ + data/mk2/level01/settings/objects/objects.txt 12 0 true
+        "trailing speed factor" {{mul .speed_behind 0.8}}
+@ + data/mk2/level01/settings/objects/objects.txt 17 0 true
+        "leading distance" {{mul .distance_ahead 200}}
+@ + data/mk2/level01/settings/objects/objects.txt 18 0 true
+        "leading speed factor" {{mul .speed_ahead 0.6}}
+@ + data/mk2/level01/settings/objects/objects.txt 19 0 true
+        "normal speed factor" {{mul .speed_near 0.85}}
+@ + data/mk2/level01/settings/objects/objects.txt 20 0 true
+        "trailing distance" {{mul .distance_behind 200}}
+@ + data/mk2/level01/settings/objects/objects.txt 21 0 true
+        "trailing speed factor" {{mul .speed_behind 0.85}}
+@ + data/mk2/level01/settings/objects/objects.txt 26 0 true
+        "leading distance" {{if $harder}}{{mul .distance_ahead 500}}{{else}}{{mul .distance_ahead 200}}{{end}}
+@ + data/mk2/level01/settings/objects/objects.txt 27 0 true
+        "leading speed factor" {{if $harder}}{{mul .speed_ahead 0.9}}{{else}}{{mul .speed_ahead 0.7}}{{end}}
+@ + data/mk2/level01/settings/objects/objects.txt 28 0 true
+        "normal speed factor" {{if $harder}}{{mul .speed_near 1}}{{else}}{{mul .speed_near 0.8}}{{end}}
+@ + data/mk2/level01/settings/objects/objects.txt 29 0 true
+        "trailing distance" {{if $harder}}{{mul .distance_behind 100}}{{else}}{{mul .distance_behind 200}}{{end}}
+@ + data/mk2/level01/settings/objects/objects.txt 30 0 true
+        "trailing speed factor" {{if $harder}}{{mul .speed_behind 1.75}}{{else}}{{mul .speed_behind 1}}{{end}}
+
+@ + data/mk2/level02/settings/objects/objects.txt 8 0 true
+        "leading distance" {{mul .distance_ahead 300}}
+@ + data/mk2/level02/settings/objects/objects.txt 9 0 true
+        "leading speed factor" {{mul .speed_ahead 0.6}}
+@ + data/mk2/level02/settings/objects/objects.txt 10 0 true
+        "normal speed factor" {{mul .speed_near 0.7}}
+@ + data/mk2/level02/settings/objects/objects.txt 11 0 true
+        "trailing distance" {{mul .distance_behind 300}}
+@ + data/mk2/level02/settings/objects/objects.txt 12 0 true
+        "trailing speed factor" {{mul .speed_behind 0.9}}
+@ + data/mk2/level02/settings/objects/objects.txt 17 0 true
+        "leading distance" {{mul .distance_ahead 200}}
+@ + data/mk2/level02/settings/objects/objects.txt 18 0 true
+        "leading speed factor" {{mul .speed_ahead 0.7}}
+@ + data/mk2/level02/settings/objects/objects.txt 19 0 true
+        "normal speed factor" {{mul .speed_near 0.8}}
+@ + data/mk2/level02/settings/objects/objects.txt 20 0 true
+        "trailing distance" {{mul .distance_behind 100}}
+@ + data/mk2/level02/settings/objects/objects.txt 21 0 true
+        "trailing speed factor" {{mul .speed_behind 0.9}}
+@ + data/mk2/level02/settings/objects/objects.txt 26 0 true
+        "leading distance" {{if $harder}}{{mul .distance_ahead 500}}{{else}}{{mul .distance_ahead 200}}{{end}}
+@ + data/mk2/level02/settings/objects/objects.txt 27 0 true
+        "leading speed factor" {{if $harder}}{{mul .speed_ahead 0.9}}{{else}}{{mul .speed_ahead 0.8}}{{end}}
+@ + data/mk2/level02/settings/objects/objects.txt 28 0 true
+        "normal speed factor" {{if $harder}}{{mul .speed_near 1}}{{else}}{{mul .speed_near 0.9}}{{end}}
+@ + data/mk2/level02/settings/objects/objects.txt 29 0 true
+        "trailing distance" {{if $harder}}{{mul .distance_behind 100}}{{else}}{{mul .distance_behind 100}}{{end}}
+@ + data/mk2/level02/settings/objects/objects.txt 30 0 true
+        "trailing speed factor" {{if $harder}}{{mul .speed_behind 1.75}}{{else}}{{mul .speed_behind 0.95}}{{end}}
+
+@ + data/mk2/level03/settings/objects/objects.txt 8 0 true
+        "leading distance" {{mul .distance_ahead 300}}
+@ + data/mk2/level03/settings/objects/objects.txt 9 0 true
+        "leading speed factor" {{mul .speed_ahead 0.6}}
+@ + data/mk2/level03/settings/objects/objects.txt 10 0 true
+        "normal speed factor" {{mul .speed_near 0.7}}
+@ + data/mk2/level03/settings/objects/objects.txt 11 0 true
+        "trailing distance" {{mul .distance_behind 200}}
+@ + data/mk2/level03/settings/objects/objects.txt 12 0 true
+        "trailing speed factor" {{mul .speed_behind 0.9}}
+@ + data/mk2/level03/settings/objects/objects.txt 17 0 true
+        "leading distance" {{mul .distance_ahead 200}}
+@ + data/mk2/level03/settings/objects/objects.txt 18 0 true
+        "leading speed factor" {{mul .speed_ahead 0.8}}
+@ + data/mk2/level03/settings/objects/objects.txt 19 0 true
+        "normal speed factor" {{mul .speed_near 0.9}}
+@ + data/mk2/level03/settings/objects/objects.txt 20 0 true
+        "trailing distance" {{mul .distance_behind 200}}
+@ + data/mk2/level03/settings/objects/objects.txt 21 0 true
+        "trailing speed factor" {{mul .speed_behind 0.9}}
+@ + data/mk2/level03/settings/objects/objects.txt 26 0 true
+        "leading distance" {{if $harder}}{{mul .distance_ahead 500}}{{else}}{{mul .distance_ahead 200}}{{end}}
+@ + data/mk2/level03/settings/objects/objects.txt 27 0 true
+        "leading speed factor" {{if $harder}}{{mul .speed_ahead 0.9}}{{else}}{{mul .speed_ahead 0.85}}{{end}}
+@ + data/mk2/level03/settings/objects/objects.txt 28 0 true
+        "normal speed factor" {{if $harder}}{{mul .speed_near 1}}{{else}}{{mul .speed_near 0.9}}{{end}}
+@ + data/mk2/level03/settings/objects/objects.txt 29 0 true
+        "trailing distance" {{if $harder}}{{mul .distance_behind 100}}{{else}}{{mul .distance_behind 200}}{{end}}
+@ + data/mk2/level03/settings/objects/objects.txt 30 0 true
+        "trailing speed factor" {{if $harder}}{{mul .speed_behind 1.75}}{{else}}{{mul .speed_behind 1}}{{end}}
+
+@ + data/mk2/level04/settings/objects/objects.txt 8 0 true
+        "leading distance" {{mul .distance_ahead 300}}
+@ + data/mk2/level04/settings/objects/objects.txt 9 0 true
+        "leading speed factor" {{mul .speed_ahead 0.6}}
+@ + data/mk2/level04/settings/objects/objects.txt 10 0 true
+        "normal speed factor" {{mul .speed_near 0.7}}
+@ + data/mk2/level04/settings/objects/objects.txt 11 0 true
+        "trailing distance" {{mul .distance_behind 200}}
+@ + data/mk2/level04/settings/objects/objects.txt 12 0 true
+        "trailing speed factor" {{mul .speed_behind 0.9}}
+@ + data/mk2/level04/settings/objects/objects.txt 17 0 true
+        "leading distance" {{mul .distance_ahead 200}}
+@ + data/mk2/level04/settings/objects/objects.txt 18 0 true
+        "leading speed factor" {{mul .speed_ahead 0.8}}
+@ + data/mk2/level04/settings/objects/objects.txt 19 0 true
+        "normal speed factor" {{mul .speed_near 0.9}}
+@ + data/mk2/level04/settings/objects/objects.txt 20 0 true
+        "trailing distance" {{mul .distance_behind 200}}
+@ + data/mk2/level04/settings/objects/objects.txt 21 0 true
+        "trailing speed factor" {{mul .speed_behind 0.95}}
+@ + data/mk2/level04/settings/objects/objects.txt 26 0 true
+        "leading distance" {{if $harder}}{{mul .distance_ahead 500}}{{else}}{{mul .distance_ahead 200}}{{end}}
+@ + data/mk2/level04/settings/objects/objects.txt 27 0 true
+        "leading speed factor" {{if $harder}}{{mul .speed_ahead 0.9}}{{else}}{{mul .speed_ahead 0.7}}{{end}}
+@ + data/mk2/level04/settings/objects/objects.txt 28 0 true
+        "normal speed factor" {{if $harder}}{{mul .speed_near 1}}{{else}}{{mul .speed_near 0.8}}{{end}}
+@ + data/mk2/level04/settings/objects/objects.txt 29 0 true
+        "trailing distance" {{if $harder}}{{mul .distance_behind 100}}{{else}}{{mul .distance_behind 100}}{{end}}
+@ + data/mk2/level04/settings/objects/objects.txt 30 0 true
+        "trailing speed factor" {{if $harder}}{{mul .speed_behind 1.75}}{{else}}{{mul .speed_behind 1}}{{end}}
+
+@ + data/mk2/level05/settings/objects/objects.txt 8 0 true
+        "leading distance" {{mul .distance_ahead 300}}
+@ + data/mk2/level05/settings/objects/objects.txt 9 0 true
+        "leading speed factor" {{mul .speed_ahead 0.7}}
+@ + data/mk2/level05/settings/objects/objects.txt 10 0 true
+        "normal speed factor" {{mul .speed_near 0.8}}
+@ + data/mk2/level05/settings/objects/objects.txt 11 0 true
+        "trailing distance" {{mul .distance_behind 300}}
+@ + data/mk2/level05/settings/objects/objects.txt 12 0 true
+        "trailing speed factor" {{mul .speed_behind 0.8}}
+@ + data/mk2/level05/settings/objects/objects.txt 17 0 true
+        "leading distance" {{mul .distance_ahead 200}}
+@ + data/mk2/level05/settings/objects/objects.txt 18 0 true
+        "leading speed factor" {{mul .speed_ahead 0.8}}
+@ + data/mk2/level05/settings/objects/objects.txt 19 0 true
+        "normal speed factor" {{mul .speed_near 0.9}}
+@ + data/mk2/level05/settings/objects/objects.txt 20 0 true
+        "trailing distance" {{mul .distance_behind 200}}
+@ + data/mk2/level05/settings/objects/objects.txt 21 0 true
+        "trailing speed factor" {{mul .speed_behind 0.95}}
+@ + data/mk2/level05/settings/objects/objects.txt 26 0 true
+        "leading distance" {{if $harder}}{{mul .distance_ahead 500}}{{else}}{{mul .distance_ahead 100}}{{end}}
+@ + data/mk2/level05/settings/objects/objects.txt 27 0 true
+        "leading speed factor" {{if $harder}}{{mul .speed_ahead 0.9}}{{else}}{{mul .speed_ahead 0.8}}{{end}}
+@ + data/mk2/level05/settings/objects/objects.txt 28 0 true
+        "normal speed factor" {{if $harder}}{{mul .speed_near 1}}{{else}}{{mul .speed_near 0.95}}{{end}}
+@ + data/mk2/level05/settings/objects/objects.txt 29 0 true
+        "trailing distance" {{if $harder}}{{mul .distance_behind 100}}{{else}}{{mul .distance_behind 100}}{{end}}
+@ + data/mk2/level05/settings/objects/objects.txt 30 0 true
+        "trailing speed factor" {{if $harder}}{{mul .speed_behind 1.75}}{{else}}{{mul .speed_behind 1}}{{end}}
+
+@ + data/mk2/level06/settings/objects/objects.txt 8 0 true
+        "leading distance" {{mul .distance_ahead 300}}
+@ + data/mk2/level06/settings/objects/objects.txt 9 0 true
+        "leading speed factor" {{mul .speed_ahead 0.7}}
+@ + data/mk2/level06/settings/objects/objects.txt 10 0 true
+        "normal speed factor" {{mul .speed_near 0.8}}
+@ + data/mk2/level06/settings/objects/objects.txt 11 0 true
+        "trailing distance" {{mul .distance_behind 200}}
+@ + data/mk2/level06/settings/objects/objects.txt 12 0 true
+        "trailing speed factor" {{mul .speed_behind 0.8}}
+@ + data/mk2/level06/settings/objects/objects.txt 17 0 true
+        "leading distance" {{mul .distance_ahead 200}}
+@ + data/mk2/level06/settings/objects/objects.txt 18 0 true
+        "leading speed factor" {{mul .speed_ahead 0.8}}
+@ + data/mk2/level06/settings/objects/objects.txt 19 0 true
+        "normal speed factor" {{mul .speed_near 0.9}}
+@ + data/mk2/level06/settings/objects/objects.txt 20 0 true
+        "trailing distance" {{mul .distance_behind 100}}
+@ + data/mk2/level06/settings/objects/objects.txt 21 0 true
+        "trailing speed factor" {{mul .speed_behind 0.85}}
+@ + data/mk2/level06/settings/objects/objects.txt 26 0 true
+        "leading distance" {{if $harder}}{{mul .distance_ahead 500}}{{else}}{{mul .distance_ahead 200}}{{end}}
+@ + data/mk2/level06/settings/objects/objects.txt 27 0 true
+        "leading speed factor" {{if $harder}}{{mul .speed_ahead 0.9}}{{else}}{{mul .speed_ahead 0.85}}{{end}}
+@ + data/mk2/level06/settings/objects/objects.txt 28 0 true
+        "normal speed factor" {{if $harder}}{{mul .speed_near 1}}{{else}}{{mul .speed_near 0.95}}{{end}}
+@ + data/mk2/level06/settings/objects/objects.txt 29 0 true
+        "trailing distance" {{if $harder}}{{mul .distance_behind 100}}{{else}}{{mul .distance_behind 100}}{{end}}
+@ + data/mk2/level06/settings/objects/objects.txt 30 0 true
+        "trailing speed factor" {{if $harder}}{{mul .speed_behind 1.75}}{{else}}{{mul .speed_behind 1}}{{end}}
+
+@ + data/mk2/level07/settings/objects/objects.txt 8 0 true
+        "leading distance" {{mul .distance_ahead 300}}
+@ + data/mk2/level07/settings/objects/objects.txt 9 0 true
+        "leading speed factor" {{mul .speed_ahead 0.7}}
+@ + data/mk2/level07/settings/objects/objects.txt 10 0 true
+        "normal speed factor" {{mul .speed_near 0.9}}
+@ + data/mk2/level07/settings/objects/objects.txt 11 0 true
+        "trailing distance" {{mul .distance_behind 200}}
+@ + data/mk2/level07/settings/objects/objects.txt 12 0 true
+        "trailing speed factor" {{mul .speed_behind 0.9}}
+@ + data/mk2/level07/settings/objects/objects.txt 17 0 true
+        "leading distance" {{mul .distance_ahead 200}}
+@ + data/mk2/level07/settings/objects/objects.txt 18 0 true
+        "leading speed factor" {{mul .speed_ahead 0.8}}
+@ + data/mk2/level07/settings/objects/objects.txt 19 0 true
+        "normal speed factor" {{mul .speed_near 0.9}}
+@ + data/mk2/level07/settings/objects/objects.txt 20 0 true
+        "trailing distance" {{mul .distance_behind 100}}
+@ + data/mk2/level07/settings/objects/objects.txt 21 0 true
+        "trailing speed factor" {{mul .speed_behind 0.95}}
+@ + data/mk2/level07/settings/objects/objects.txt 26 0 true
+        "leading distance" {{if $harder}}{{mul .distance_ahead 500}}{{else}}{{mul .distance_ahead 100}}{{end}}
+@ + data/mk2/level07/settings/objects/objects.txt 27 0 true
+        "leading speed factor" {{if $harder}}{{mul .speed_ahead 0.9}}{{else}}{{mul .speed_ahead 0.95}}{{end}}
+@ + data/mk2/level07/settings/objects/objects.txt 28 0 true
+        "normal speed factor" {{if $harder}}{{mul .speed_near 1}}{{else}}{{mul .speed_near 0.95}}{{end}}
+@ + data/mk2/level07/settings/objects/objects.txt 29 0 true
+        "trailing distance" {{if $harder}}{{mul .distance_behind 100}}{{else}}{{mul .distance_behind 100}}{{end}}
+@ + data/mk2/level07/settings/objects/objects.txt 30 0 true
+        "trailing speed factor" {{if $harder}}{{mul .speed_behind 1.75}}{{else}}{{mul .speed_behind 1}}{{end}}
+
+@ + data/mk2/level08/settings/objects/objects.txt 8 0 true
+        "leading distance" {{mul .distance_ahead 300}}
+@ + data/mk2/level08/settings/objects/objects.txt 9 0 true
+        "leading speed factor" {{mul .speed_ahead 0.8}}
+@ + data/mk2/level08/settings/objects/objects.txt 10 0 true
+        "normal speed factor" {{mul .speed_near 0.9}}
+@ + data/mk2/level08/settings/objects/objects.txt 11 0 true
+        "trailing distance" {{mul .distance_behind 200}}
+@ + data/mk2/level08/settings/objects/objects.txt 12 0 true
+        "trailing speed factor" {{mul .speed_behind 0.95}}
+@ + data/mk2/level08/settings/objects/objects.txt 17 0 true
+        "leading distance" {{mul .distance_ahead 200}}
+@ + data/mk2/level08/settings/objects/objects.txt 18 0 true
+        "leading speed factor" {{mul .speed_ahead 0.8}}
+@ + data/mk2/level08/settings/objects/objects.txt 19 0 true
+        "normal speed factor" {{mul .speed_near 0.95}}
+@ + data/mk2/level08/settings/objects/objects.txt 20 0 true
+        "trailing distance" {{mul .distance_behind 100}}
+@ + data/mk2/level08/settings/objects/objects.txt 21 0 true
+        "trailing speed factor" {{mul .speed_behind 0.95}}
+@ + data/mk2/level08/settings/objects/objects.txt 26 0 true
+        "leading distance" {{if $harder}}{{mul .distance_ahead 500}}{{else}}{{mul .distance_ahead 100}}{{end}}
+@ + data/mk2/level08/settings/objects/objects.txt 27 0 true
+        "leading speed factor" {{if $harder}}{{mul .speed_ahead 0.9}}{{else}}{{mul .speed_ahead 0.95}}{{end}}
+@ + data/mk2/level08/settings/objects/objects.txt 28 0 true
+        "normal speed factor" {{if $harder}}{{mul .speed_near 1}}{{else}}{{mul .speed_near 0.95}}{{end}}
+@ + data/mk2/level08/settings/objects/objects.txt 29 0 true
+        "trailing distance" {{if $harder}}{{mul .distance_behind 100}}{{else}}{{mul .distance_behind 100}}{{end}}
+@ + data/mk2/level08/settings/objects/objects.txt 30 0 true
+        "trailing speed factor" {{if $harder}}{{mul .speed_behind 1.75}}{{else}}{{mul .speed_behind 1}}{{end}}
