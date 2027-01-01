@@ -26,13 +26,22 @@ local function is_ignored(contact)
     if own[contact.body_b] then return zones[mesh_of(contact.body_a, contact.part_a)] == "ignore" end
 end
 
+-- Each place in the list has its own memory for the forces of a contact, and a pointer to it just before body_a. The
+-- pointer stays when a contact moves, or else all karts and boxes start to jump until the next race loads.
+local SIZE, AFTER_POINTER = ffi.sizeof("mhk2_contact"), ffi.offsetof("mhk2_contact", "body_a")
+local function move(contacts, from, to)
+    local source, target = ffi.cast("uint8_t *", contacts + from), ffi.cast("uint8_t *", contacts + to)
+    ffi.copy(target, source, AFTER_POINTER - 4)
+    ffi.copy(target + AFTER_POINTER, source + AFTER_POINTER, SIZE - AFTER_POINTER)
+end
+
 restomod.hook(mhk2.symbols.find_contacts, function(original, physics, near, near_count, contacts, room)
     local count = original(physics, near, near_count, contacts, room)
     if not next(zones) then return count end
     local kept = 0
     for i = 0, count - 1 do
         if not is_ignored(contacts[i]) then
-            if kept < i then contacts[kept] = contacts[i] end
+            if kept < i then move(contacts, i, kept) end
             kept = kept + 1
         end
     end
