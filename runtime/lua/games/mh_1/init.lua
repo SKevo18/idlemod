@@ -2,7 +2,7 @@
 -- The exe has no symbols, so all names here come from reading its code.
 
 local ffi = require "ffi"
-local bit = require "bit"
+local values = require "lib.values"
 
 local mh1 = {name = "Moorhuhnjagd"}
 
@@ -61,7 +61,7 @@ end)
 -- time from memory once per frame, and that can come from here.
 local step, frozen, added = ffi.new("float[1]"), false, 0
 local own_step = idlemod.patches{
-    {0x407B18, "D8 25 70 77 45 00", "D8 25 " .. bit.tohex(bit.bswap(tonumber(ffi.cast("uintptr_t", step))))},
+    {0x407B18, "D8 25 70 77 45 00", "D8 25 " .. values.to_code(step)},
 }
 function mh1.freeze_time(on)
     frozen = on

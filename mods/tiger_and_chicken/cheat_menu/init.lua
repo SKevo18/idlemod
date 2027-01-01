@@ -1,6 +1,7 @@
 local ffi = require "ffi"
 local tiger, menu = idlemod.game, idlemod.menu
 local scale = require "lib.scale"()
+local values = require "lib.values"
 
 -- Changes of health go through this code. The new code leaves it if they would hurt a player. There is no room for the
 -- check for enemies that cannot be hurt at the moment, but the code for attacks also has one.
@@ -24,12 +25,9 @@ end)
 -- The game multiplies the damage of a player with the factor of the skill here. The new code also multiplies it with
 -- a number of this script, which is negative, because damage is a negative change of health.
 local damage_factor = ffi.new("float[1]", -1)
-local address = tonumber(ffi.cast("uintptr_t", damage_factor))
-local factor_bytes = ("%02X %02X %02X %02X"):format(bit.band(address, 0xFF), bit.band(bit.rshift(address, 8), 0xFF),
-                                                    bit.band(bit.rshift(address, 16), 0xFF), bit.rshift(address, 24))
 local more_damage = idlemod.patches{
     {0x43D6E6, "8B 4D 18 F7 D8 89 01 8B 4F 28 FF 15 E0 5B 48 00 8B 55 18 DA 0A E8 50 56 03 00 8B 4D 18 8B 55 0C 89 01",
-               "50 DB 04 24 59 8B 4F 28 D8 89 A8 00 00 00 D8 0D " .. factor_bytes .. " E8 51 56 03 00 8B 4D 18 8B 55 0C 89 01 90"},
+               "50 DB 04 24 59 8B 4F 28 D8 89 A8 00 00 00 D8 0D " .. values.to_code(damage_factor) .. " E8 51 56 03 00 8B 4D 18 8B 55 0C 89 01 90"},
 }
 menu.number("damage", "Damage of your attacks", {min = 1, max = 20}, function(value)
     damage_factor[0] = -value

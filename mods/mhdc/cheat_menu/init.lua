@@ -21,10 +21,10 @@ menu.action("win_level", "Finish the level", function()
     for i = 0, 2 do game.wanted[i] = 0 end
 end)
 
--- Like games/scale.lua, but a target that turns around only changes the sign of its speed.
+-- Like lib/scale.lua, but a target that turns around only changes the sign of its speed.
 local scaled = {}
 local function scale(target, factor)
-    local key = tonumber(ffi.cast("uintptr_t", target))
+    local key = values.address(target)
     local normal, now = scaled[key], math.abs(target.speed)
     if not normal or now ~= normal.now then
         normal = {value = now}

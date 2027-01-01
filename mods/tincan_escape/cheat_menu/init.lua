@@ -1,4 +1,5 @@
 local ffi = require "ffi"
+local values = require "lib.values"
 local tincan, menu = idlemod.game, idlemod.menu
 
 menu.toggle("invincible", "Bots cannot catch you", idlemod.patches{
@@ -19,9 +20,7 @@ menu.toggle("walk_through_walls", "Arrow keys ignore walls and red fields", idle
 -- The level multiplies the milliseconds since the last picture by a constant that other code uses too, so it gets its
 -- own one here.
 local seconds = ffi.new("float[1]", 0.001)
-local address = tonumber(ffi.cast("uintptr_t", seconds))
-local bytes = ffi.string(ffi.new("uint32_t[1]", address), 4):gsub(".", function(c) return ("%02X "):format(c:byte()) end)
-local own_seconds = idlemod.patches{{0x4327EC, "D8 0D A8 05 45 00", "D8 0D " .. bytes}}
+local own_seconds = idlemod.patches{{0x4327EC, "D8 0D A8 05 45 00", "D8 0D " .. values.to_code(seconds)}}
 menu.number("game_speed", "Speed of all steps and animations", {min = 1, max = 4, step = 0.5}, function(value)
     seconds[0] = 0.001 * value
     own_seconds(value ~= 1)

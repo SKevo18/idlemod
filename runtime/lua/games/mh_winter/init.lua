@@ -2,7 +2,7 @@
 -- The exe has no symbols, so all names here come from reading its code.
 
 local ffi = require "ffi"
-local bit = require "bit"
+local values = require "lib.values"
 
 local winter = {name = "Moorhuhn Winter"}
 
@@ -68,7 +68,7 @@ winter.quarter = ffi.new("double[1]", ffi.cast("double *", 0x4371C0)[0] / 4)
 winter.slow_chickens = idlemod.patches{
     {0x4076C3, "C1 F8 08", "C1 F8 0A"},
     {0x40777F, "DC 0D C0 71 43 00",
-     "DC 0D " .. bit.tohex(bit.bswap(tonumber(ffi.cast("uintptr_t", winter.quarter))))},
+     "DC 0D " .. values.to_code(winter.quarter)},
 }
 
 -- on_points(function(target, points) return other_points end): a hit gives points

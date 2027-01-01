@@ -4,6 +4,7 @@
 -- *.s3d_perch_run in MH-DvS.pack. The members of the scripts have names, so mods find them without any addresses.
 
 local ffi = require "ffi"
+local values = require "lib.values"
 
 -- Windows can put this exe anywhere, so all addresses count from its start.
 local base = idlemod.base
@@ -105,8 +106,6 @@ local function key_of(code)
     return count > 0 and ffi.string(names[0].text, names[0].length) or nil
 end
 
-local function address_of(pointer) return tonumber(ffi.cast("uintptr_t", pointer)) end
-
 idlemod.hook(dvs.symbols.init_actor, function(original, code, errors, name, members, actor)
     original(code, errors, name, members, actor)
     code = ffi.cast("dvs_code *", code)
@@ -114,23 +113,20 @@ idlemod.hook(dvs.symbols.init_actor, function(original, code, errors, name, memb
     if not kind_of[key] then return end
     local script = setmetatable({code = code, members = ffi.cast("dvs_members *", members), places = {}}, Script)
     running[key] = running[key] or {}
-    running[key][address_of(members)] = script
+    running[key][values.address(members)] = script
     started.fire(script, kind_of[key])
 end)
 
 idlemod.hook(dvs.symbols.finish_actor, function(original, code, errors, name, members, actor)
-    for _, scripts in pairs(running) do scripts[address_of(members)] = nil end
+    for _, scripts in pairs(running) do scripts[values.address(members)] = nil end
     original(code, errors, name, members, actor)
 end)
 
 -- The main loop multiplies the time of the last two frames by 0.5 to get the average (fmul). Here it takes our own
 -- number. The address of the 0.5 moves with the exe.
 local time_factor = ffi.new("double[1]", 0.5)
-local function hex(address)
-    return (ffi.string(ffi.new("uint32_t[1]", address), 4):gsub(".", function(c) return ("%02X"):format(c:byte()) end))
-end
-local old = hex(ffi.cast("uint32_t *", base + 0x35C7)[0])
-idlemod.patch(base + 0x35C5, "DC 0D" .. old, "DC 0D" .. hex(address_of(time_factor)))
+local old = values.to_code(ffi.cast("uint32_t *", base + 0x35C7)[0])
+idlemod.patch(base + 0x35C5, "DC 0D" .. old, "DC 0D" .. values.to_code(time_factor))
 
 -- 1 is the normal speed of the whole game.
 function dvs.set_speed(speed) time_factor[0] = 0.5 * speed end

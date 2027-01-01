@@ -1,6 +1,7 @@
 -- Moorhuhn: Tiger and Chicken. The engine is in FledgeCore.dll, which exports its C++ classes.
 
 local ffi = require "ffi"
+local values = require "lib.values"
 
 local tiger = {name = "Moorhuhn: Tiger and Chicken"}
 
@@ -29,7 +30,7 @@ local function export(name)
     if engine == nil then return nil end
     local address = ffi.C.GetProcAddress(engine, name)
     if address == nil then error("FledgeCore.dll has no " .. name) end
-    return tonumber(ffi.cast("uintptr_t", address))
+    return values.address(address)
 end
 
 -- Like idlemod.patches, but for the code of the engine. The addresses are for a DLL at 0x10000000, where Windows does
@@ -38,7 +39,7 @@ function tiger.engine_patches(list)
     if engine == nil then return function() end end
     local moved = {}
     for i, patch in ipairs(list) do
-        moved[i] = {tonumber(ffi.cast("uintptr_t", engine)) + patch[1] - 0x10000000, patch[2], patch[3]}
+        moved[i] = {values.address(engine) + patch[1] - 0x10000000, patch[2], patch[3]}
     end
     return idlemod.patches(moved)
 end

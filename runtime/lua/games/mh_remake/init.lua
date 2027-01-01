@@ -2,7 +2,7 @@
 -- The exe has no symbols, so all names here come from reading its code.
 
 local ffi = require "ffi"
-local bit = require "bit"
+local values = require "lib.values"
 
 local remake = {name = "Moorhuhn Remake"}
 
@@ -70,7 +70,7 @@ end
 -- slow_chickens(true) lets the chickens fly at a quarter of their speed. Their step is multiplied by a number that
 -- other code uses too, so it gets its own.
 remake.quarter = ffi.new("double[1]", ffi.cast("double *", 0x448C80)[0] / 4)
-local address = bit.tohex(bit.bswap(tonumber(ffi.cast("uintptr_t", remake.quarter))))
+local address = values.to_code(remake.quarter)
 remake.slow_chickens = idlemod.patches{
     {0x40BF85, "DC 0D 80 8C 44 00", "DC 0D " .. address},
     {0x40BFA4, "DC 0D 80 8C 44 00", "DC 0D " .. address},

@@ -2,6 +2,7 @@
 
 local ffi = require "ffi"
 local motion = require "online.motion"
+local values = require "lib.values"
 
 local SIZE = ffi.sizeof("mp_state")
 local FLOATS = 11           -- at the start of the type, the adapter checks extra
@@ -35,10 +36,9 @@ local function parse(body)
     if #body ~= SIZE then return end
     local state = ffi.new("mp_state")
     ffi.copy(state, body, SIZE)
-    local floats, bits = ffi.cast("const float *", state), ffi.cast("const uint32_t *", state)
     for i = 0, FLOATS - 1 do
-        -- Looks at the bits first, because LuaJIT keeps its own values in a NaN, and reading one could crash the game.
-        if bit.band(bits[i], 0x7F800000) == 0x7F800000 or math.abs(floats[i]) > 1e7 then return end
+        local number = values.finite(ffi.cast("const float *", state) + i)
+        if not number or math.abs(number) > 1e7 then return end
     end
     local length = math.sqrt(state.qx ^ 2 + state.qy ^ 2 + state.qz ^ 2 + state.qw ^ 2)
     if length < 0.5 or length > 2 then return end

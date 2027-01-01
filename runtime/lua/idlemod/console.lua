@@ -6,6 +6,7 @@ local core = require "idlemod.core"
 local overlay = require "idlemod.overlay"
 local undo = require "idlemod.undo"
 local text = require "lib.text"
+local values = require "lib.values"
 
 local menu = {KEY = 0xC0} -- the virtual key code of the key that opens it
 local entries, output = {}, {}
@@ -72,7 +73,7 @@ function menu.number(name, description, range, handler)
     local entry = {name = name, description = description, handler = handler, value = range.value or range.min}
     local first = entry.value
     function entry.set(value)
-        value = math.max(range.min, math.min(range.max, value))
+        value = values.clamp(value, range.min, range.max)
         local old = entry.value
         entry.value = value
         if not run(entry, value) then entry.value = old end
@@ -260,12 +261,12 @@ end)
 
 local function draw(width, rows)
     local list, lines = matches(), {}
-    chosen = math.max(1, math.min(chosen, #list))
+    chosen = values.clamp(chosen, 1, #list)
     local hint = "arrows and Enter, or type a command"
     lines[1] = {text.fit(idlemod.game.name, width - #hint) .. hint, COLOR.accent}
 
     local room = math.max(3, math.floor(rows * 0.7) - 6)
-    local first = math.max(1, math.min(chosen - math.floor(room / 2), #list - room + 1))
+    local first = values.clamp(chosen - math.floor(room / 2), 1, #list - room + 1)
     local name_width, value_width = 0, 0
     for _, entry in ipairs(entries) do
         name_width = math.max(name_width, #entry.name)

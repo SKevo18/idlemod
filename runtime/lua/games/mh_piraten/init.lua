@@ -2,7 +2,7 @@
 -- The exe has no symbols, so all names here come from reading its code.
 
 local ffi = require "ffi"
-local bit = require "bit"
+local values = require "lib.values"
 
 local piraten = {name = "Moorhuhn Piraten"}
 
@@ -77,7 +77,7 @@ end
 -- slow_chickens(true) lets the chickens fly at a quarter of their speed. Their step is multiplied by a number that
 -- other code uses too, so it gets its own.
 piraten.quarter = ffi.new("double[1]", ffi.cast("double *", 0x4491E0)[0] / 4)
-local address = bit.tohex(bit.bswap(tonumber(ffi.cast("uintptr_t", piraten.quarter))))
+local address = values.to_code(piraten.quarter)
 piraten.slow_chickens = idlemod.patches{
     {0x419342, "DC 0D E0 91 44 00", "DC 0D " .. address},
     {0x419361, "DC 0D E0 91 44 00", "DC 0D " .. address},
