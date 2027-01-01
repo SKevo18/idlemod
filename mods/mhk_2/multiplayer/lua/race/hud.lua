@@ -1,5 +1,6 @@
 -- Names over the karts, news and the standings.
 local mp = require "online.multiplayer"
+local our = require "mod.session"
 local hud = require "games.mhk_2.hud"
 
 hud.on_draw(function(width, height)
@@ -17,3 +18,14 @@ hud.on_draw(function(width, height)
         hud.write(entry.detail, 590 * x_unit, y, 0.6, hud.RIGHT, font)
     end
 end)
+
+-- Where the name of a player belongs, as x, y and the distance, or nil.
+local function nametag(_, slot)
+    local session = our.session
+    if not session or not session.own then return end
+    for _, puppet in pairs(session.puppets) do
+        if puppet.slot == slot and not puppet.hidden then return hud.place_above(puppet.car) end
+    end
+end
+
+return nametag

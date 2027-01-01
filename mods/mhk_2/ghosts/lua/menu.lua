@@ -3,10 +3,12 @@
 -- with 800 x 600.
 local ghosts = require "online.ghosts"
 local texts = require("online.ghosts.texts").de
-local adapter = ...
-local mhk2 = idlemod.game
 local menu = require "games.mhk_2.menu"
-local text, heading, small, small_item = mhk2.to_text, menu.heading, menu.small, menu.small_item
+local game_texts = require "games.mhk_2.menu.texts"
+local buttons = require "games.mhk_2.menu.buttons"
+local pages = require "games.mhk_2.menu.pages"
+local mhk2 = idlemod.game
+local text, heading, small, small_item = mhk2.to_text, game_texts.heading, game_texts.small, game_texts.small_item
 
 local TIMES, TIMES_CHANGED, RESULT = 0x17, 0x18, 0x0F -- pages of the game: the times of time trials, and after a race
 local LOAD_BUTTON, SEND_BUTTON = 2, 1                 -- their items for phantoms, from 0
@@ -19,6 +21,7 @@ local NAME_WIDTH = 180
 
 local first = 1                                       -- the first entry that the page shows
 local shown                                           -- the leaderboard that it belongs to
+local shown_track, shown_class                        -- its settings
 
 local function add_settings(page, view)
     local y = 122
@@ -52,7 +55,7 @@ local function add_list(page, list)
             cell(entry.rank .. ".", 312, y + 5)
             page:add_picture(page.menu.driver_pictures[entry.driver - 1], 362, y, 28, 28)
             local name = text(entry.name)
-            page:add_row(row, small_item(name, menu.fit(name, 0.6, NAME_WIDTH)), LIST_X - 70, y)
+            page:add_row(row, small_item(name, game_texts.fit(name, 0.6, NAME_WIDTH)), LIST_X - 70, y)
             -- Made from the address of the player, for two players with the same name.
             page:add_label(PALE:format(small(text(entry.code), 0.42)), 600, y + 7, menu.LEFT)
             cell(entry.time, 710, y + 5)
@@ -66,7 +69,7 @@ local function add_list(page, list)
     end
 end
 
-local page = menu.page {
+local page = pages.add {
     number = 0x41,
     build = function(page, view)
         add_settings(page, view)
@@ -75,33 +78,35 @@ local page = menu.page {
     end,
     back = ghosts.back,
     leave = function(current)
-        current.score_track, current.score_class = adapter.shown_track - 1, adapter.shown_class - 1
+        current.score_track, current.score_class = shown_track - 1, shown_class - 1
         menu.set_page(current, TIMES)
     end,
 }
 
 for _, number in ipairs{TIMES, TIMES_CHANGED} do
-    menu.take_button(number, LOAD_BUTTON, function() return small_item("Online-Bestzeiten", 0.8) end, function(current)
+    buttons.take_button(number, LOAD_BUTTON, function()
+        return small_item("Online-Bestzeiten", 0.8)
+    end, function(current)
         ghosts.open(current.score_track + 1, current.score_class + 1)
     end)
 end
 
 -- After a time trial. The button also says how the last answer of the server was.
-menu.take_button(RESULT, SEND_BUTTON, function()
-    if mhk2.parameters().mode ~= 0 then return end
+buttons.take_button(RESULT, SEND_BUTTON, function()
+    if mhk2.parameters().mode ~= mhk2.modes.time_trial then return end
     local label = small_item(text(ghosts.message() or texts.submit), 0.8)
     return ghosts.has_run() and label or GREY:format(label)
 end, ghosts.submit)
 
-function adapter.menu(view)
+local function show(view)
     if view then
         if view.list ~= shown then shown, first = view.list, 1 end
         for _, row in ipairs(view.rows) do
-            adapter.shown_track, adapter.shown_class = row.track or adapter.shown_track, row.class or adapter.shown_class
+            shown_track, shown_class = row.track or shown_track, row.class or shown_class
         end
         view.key = ("%s\n%d"):format(view.key, view.list.version)
     end
     page:show(view)
 end
 
-function adapter.close_menu() page:close() end
+return {show = show, close = function() page:close() end}

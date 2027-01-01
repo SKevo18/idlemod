@@ -1,6 +1,7 @@
 -- Texts over a race of Moorhuhn Kart 2, with the fonts that the game uses for its own numbers. Mods share this.
 local ffi = require "ffi"
 local geometry = require "lib.geometry"
+local values = require "lib.values"
 local mhk2 = idlemod.game
 local symbols, text = mhk2.symbols, mhk2.to_text
 
@@ -16,8 +17,8 @@ local set_font, draw_text = idlemod.func(symbols.set_font), idlemod.func(symbols
 
 local drawer, width, height
 
--- on_draw(function(width, height) ... end) runs while the game draws its numbers. The size is in pixels. Only then write
--- and nametag work.
+-- on_draw(function(width, height) ... end) runs while the game draws its numbers. The size is in pixels. Only then
+-- write and nametag work.
 local draw = idlemod.event()
 hud.on_draw = draw.add
 
@@ -38,7 +39,7 @@ end
 
 function hud.nametag(value, x, y, distance)
     if distance >= FARTHEST then return end
-    local size = math.max(0.35, math.min(0.6, 6 / distance))
+    local size = values.clamp(6 / distance, 0.35, 0.6)
     hud.write(value, x, y - size * LINE * height / 600 / 2, size, hud.MIDDLE)
 end
 
