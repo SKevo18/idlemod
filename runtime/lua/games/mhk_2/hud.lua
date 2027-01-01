@@ -2,7 +2,7 @@
 local ffi = require "ffi"
 local geometry = require "lib.geometry"
 local values = require "lib.values"
-local mhk2 = idlemod.game
+local mhk2 = restomod.game
 local symbols, text = mhk2.symbols, mhk2.to_text
 
 local hud = {LEFT = 0, RIGHT = 1, MIDDLE = 2}
@@ -11,15 +11,15 @@ local LINE = 52                -- the height of a line at the size 1
 local FARTHEST = 150           -- names of karts that are further away are left out
 local TAG_HEIGHT = 1.4         -- above the middle of the kart
 
-local get_drawer = idlemod.func(symbols.text_drawer)
-local save_style, restore_style = idlemod.func(symbols.save_style), idlemod.func(symbols.restore_style)
-local set_font, draw_text = idlemod.func(symbols.set_font), idlemod.func(symbols.draw_text)
+local get_drawer = restomod.func(symbols.text_drawer)
+local save_style, restore_style = restomod.func(symbols.save_style), restomod.func(symbols.restore_style)
+local set_font, draw_text = restomod.func(symbols.set_font), restomod.func(symbols.draw_text)
 
 local drawer, width, height
 
 -- on_draw(function(width, height) ... end) runs while the game draws its numbers. The size is in pixels. Only then
 -- write and nametag work.
-local draw = idlemod.event()
+local draw = restomod.event()
 hud.on_draw = draw.add
 
 -- x is in pixels: the left border, the right border or the middle of the text. y is its top.
@@ -32,7 +32,7 @@ end
 
 -- Where the name of a kart belongs: x, y in pixels and the distance, or nil if the kart is behind the camera.
 function hud.place_above(car)
-    local view, projection = idlemod.transforms()
+    local view, projection = restomod.transforms()
     if not view then return end
     return geometry.project(view, projection, car.position[0], car.position[1] + TAG_HEIGHT, car.position[2])
 end
@@ -43,10 +43,10 @@ function hud.nametag(value, x, y, distance)
     hud.write(value, x, y - size * LINE * height / 600 / 2, size, hud.MIDDLE)
 end
 
-idlemod.hook(symbols.draw_hud, function(original, game_hud)
+restomod.hook(symbols.draw_hud, function(original, game_hud)
     original(game_hud)
     drawer = get_drawer()
-    width, height = idlemod.screen()
+    width, height = restomod.screen()
     save_style(drawer)
     drawer.unit_x, drawer.unit_y = width / 800, height / 600
     draw.fire(width, height)

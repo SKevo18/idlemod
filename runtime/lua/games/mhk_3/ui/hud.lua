@@ -73,7 +73,7 @@ local function readable(tags)
         if tag.distance < FARTHEST then kept[#kept + 1] = tag end
     end
     table.sort(kept, function(a, b) return a.distance < b.distance end)
-    local shown, width, height = {}, idlemod.screen()
+    local shown, width, height = {}, restomod.screen()
     for _, tag in ipairs(kept) do
         local is_free = true
         for _, other in ipairs(shown) do
@@ -87,13 +87,13 @@ end
 
 -- Where the name of a kart at a place is in the picture: x, y, distance, or nil if it is behind the camera.
 function hud.nametag(at)
-    local view, projection = idlemod.transforms()
+    local view, projection = restomod.transforms()
     if view then return geometry.project(view, projection, at.x, at.y + 1.5, at.z) end
 end
 
 -- Puts names over karts, from a list of {slot, text, x, y, distance}.
 function hud.put_nametags(put, tags)
-    local screen_width, screen_height = idlemod.screen()
+    local screen_width, screen_height = restomod.screen()
     for _, tag in ipairs(readable(tags)) do
         local x, y = tag.x / screen_width * gui.WIDTH, tag.y / screen_height * gui.HEIGHT
         put("name" .. tag.slot, x - 200, y - 28, 400, 28, tag.text,
@@ -102,7 +102,7 @@ function hud.put_nametags(put, tags)
 end
 
 -- The windows belong to the display of the race and go away with it.
-idlemod.hook(mhk3.symbols.unload_race, function(original, race)
+restomod.hook(mhk3.symbols.unload_race, function(original, race)
     for _, forget in ipairs(forget_all) do forget() end
     return original(race)
 end)

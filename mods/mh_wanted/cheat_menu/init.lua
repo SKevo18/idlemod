@@ -1,13 +1,13 @@
-local mhw, menu = idlemod.game, idlemod.menu
+local mhw, menu = restomod.game, restomod.menu
 
-menu.toggle("infinite_ammo", "Shots do not use up bullets", idlemod.patches{{0x44F958, "49", "90"}})
-menu.toggle("invincible", "Hits do not cost a heart", idlemod.patches{
+menu.toggle("infinite_ammo", "Shots do not use up bullets", restomod.patches{{0x44F958, "49", "90"}})
+menu.toggle("invincible", "Hits do not cost a heart", restomod.patches{
     {0x44FA59, "FF 8E 88 01 00 00", "66 0F 1F 44 00 00"},
 })
-menu.toggle("freeze_time", "The time stands still", idlemod.patches{{0x450126, "D8 64 24 5C", "0F 1F 40 00"}})
+menu.toggle("freeze_time", "The time stands still", restomod.patches{{0x450126, "D8 64 24 5C", "0F 1F 40 00"}})
 
 -- Each of the three levels has a function that says if its tasks are done, here they all return true.
-menu.toggle("skip_tasks", "The next level opens without its tasks", idlemod.patches{
+menu.toggle("skip_tasks", "The next level opens without its tasks", restomod.patches{
     {0x450AC0, "57 8B F9 8B 87", "B0 01 C2 04 00"},
     {0x46A4D0, "56 8B F1 8B 86", "B0 01 C2 04 00"},
     {0x471600, "57 8B F9 8B 87", "B0 01 C2 04 00"},
@@ -35,7 +35,7 @@ local speed = menu.number("game_speed", "Speed of the whole game", {min = 0.25, 
 local debug_info = menu.toggle("debug_info", "Show pictures per second and more")
 
 local clock_rate, info_shown
-idlemod.on_frame(function()
+restomod.on_frame(function()
     local game, hud = mhw.game(), mhw.hud()
     if game then
         clock_rate = clock_rate or tonumber(game.clock_rate)

@@ -1,26 +1,26 @@
-local atlantis, menu = idlemod.game, idlemod.menu
+local atlantis, menu = restomod.game, restomod.menu
 local player = atlantis.player
 
 local shield = menu.toggle("invincible", "A shield that stays, only pits still kill", function(on)
     if not on then player.shield_time = 0 end
 end)
 
-menu.toggle("infinite_ammo", "Shots, harpoons and grenades stay", idlemod.patches{
+menu.toggle("infinite_ammo", "Shots, harpoons and grenades stay", restomod.patches{
     {0x4055B5, "83 86 9C 00 00 00 FF", "0F 1F 80 00 00 00 00"},
     {0x40562E, "83 86 A0 00 00 00 FF", "0F 1F 80 00 00 00 00"},
     {0x4056C2, "83 86 A4 00 00 00 FF", "0F 1F 80 00 00 00 00"},
 })
 
-local lives = menu.toggle("infinite_lives", "You do not lose lives", idlemod.patches{
+local lives = menu.toggle("infinite_lives", "You do not lose lives", restomod.patches{
     {0x406391, "83 C0 FF", "0F 1F 00"},
 })
 
-menu.toggle("infinite_breath", "You can dive forever", idlemod.patches{
+menu.toggle("infinite_breath", "You can dive forever", restomod.patches{
     {0x4061DD, "83 86 A8 00 00 00 FF", "0F 1F 80 00 00 00 00"},
 })
 
 -- The second patch is for the time after the end of the level.
-menu.toggle("freeze_time", "The time stands still", idlemod.patches{
+menu.toggle("freeze_time", "The time stands still", restomod.patches{
     {0x4062E2, "83 86 AC 00 00 00 FF", "0F 1F 80 00 00 00 00"},
     {0x406300, "83 C1 FF", "0F 1F 00"},
 })
@@ -55,7 +55,7 @@ end)
 
 menu.action("finish_level", "Finish this level now", function() atlantis.level_done[0] = 1 end)
 
-idlemod.on_frame(function()
+restomod.on_frame(function()
     if shield.on then player.shield_time = atlantis.shield_time[0] end
     -- Without a life left, the game is over before the patched code runs.
     if lives.on and player.lives == 0 then player.lives = 1 end

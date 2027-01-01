@@ -7,6 +7,6 @@ local lying, soap, rocket = require "mod.items.lying", require "mod.items.soap",
 
 local kinds = {lying.mine, lying.magnet, soap, rocket, rocket = rocket}
 for _, kind in ipairs(kinds) do kind.drops, kind.free = {}, {} end
-rocket.drops = idlemod.game.extra_rockets
+rocket.drops = restomod.game.extra_rockets
 
 return kinds

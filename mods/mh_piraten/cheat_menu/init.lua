@@ -1,5 +1,5 @@
-local piraten = idlemod.game
-local menu = idlemod.menu
+local piraten = restomod.game
+local menu = restomod.menu
 
 menu.toggle("infinite_ammo", "You never have to reload", function(on) piraten.infinite_ammo[0] = on and 1 or 0 end)
 menu.toggle("freeze_time", "The clock stands still", function(on) piraten.freeze_time[0] = on and 1 or 0 end)

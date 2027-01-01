@@ -8,7 +8,7 @@
       <AssemblerScript>{ Game   : TINCan Race.exe
   Version: 
   Date   : 2026-02-06
-  Author : idlemod
+  Author : restomod
 
   Powerups are not being consumed when used.
 }
@@ -82,7 +82,7 @@ TINCan Race.exe+57429: 69 45 00 70 6A 45 00           - imul eax,[ebp+00],"TINCa
       <AssemblerScript>{ Game   : TINCan Race.exe
   Version: 
   Date   : 2026-02-06
-  Author : idlemod
+  Author : restomod
 
   Collecting powerup boxes does not give you a powerup.
 }

@@ -1,13 +1,13 @@
 -- What the items of others, stampers, walls and gaps do to a kart.
 
 local ffi = require "ffi"
-local symbols = idlemod.game.symbols
+local symbols = restomod.game.symbols
 local session = require "mod.session"
 local things = require "mod.race.things"
 
-local set_animation, start_animation = idlemod.func(symbols.set_animation), idlemod.func(symbols.start_animation)
-local press_kart, crush_kart = idlemod.func(symbols.press_kart), idlemod.func(symbols.crush_kart)
-local explode = idlemod.func(symbols.explode)
+local set_animation, start_animation = restomod.func(symbols.set_animation), restomod.func(symbols.start_animation)
+local press_kart, crush_kart = restomod.func(symbols.press_kart), restomod.func(symbols.crush_kart)
+local explode = restomod.func(symbols.explode)
 
 local set_place = ffi.typeof(
     "void (__thiscall *)(void *, float, float, float, float, float, float, float, float, float)")

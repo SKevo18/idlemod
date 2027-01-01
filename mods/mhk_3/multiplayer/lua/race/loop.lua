@@ -1,6 +1,6 @@
 -- The way of an online race through the game, from picture to picture.
 
-local mhk3 = idlemod.game
+local mhk3 = restomod.game
 local symbols = mhk3.symbols
 local races = require "games.mhk_3.races"
 local session = require "mod.session"
@@ -8,17 +8,17 @@ local hud = require "mod.race.hud"
 local messages = require "mod.race.messages"
 local others = require "mod.race.others"
 
-local resume_clock, hide_start_text = idlemod.func(symbols.resume_clock), idlemod.func(symbols.hide_start_text)
+local resume_clock, hide_start_text = restomod.func(symbols.resume_clock), restomod.func(symbols.hide_start_text)
 
 local SPACE, PAUSE = 0x59, 0x39     -- in the input
 
-idlemod.hook(symbols.unload_race, function(original, game)
+restomod.hook(symbols.unload_race, function(original, game)
     local result = original(game)
     session.current = nil
     return result
 end)
 
-idlemod.hook(symbols.run_race, function(original, game, input)
+restomod.hook(symbols.run_race, function(original, game, input)
     local now = session.current
     if not now or now.game ~= game then return original(game, input) end
     if game.start_state == races.WAITING then input[SPACE] = now.is_released and 1 or 0 end
@@ -37,13 +37,13 @@ idlemod.hook(symbols.run_race, function(original, game, input)
     return result
 end)
 
-idlemod.hook(symbols.update_minimap, function(original, game)
+restomod.hook(symbols.update_minimap, function(original, game)
     original(game)
     if session.current and session.current.game == game then hide_start_text(game.hud) end
 end)
 
 -- After the world and before the display, when the camera is the one of this picture.
-idlemod.hook(symbols.draw_scene, function(original, scene, time, camera)
+restomod.hook(symbols.draw_scene, function(original, scene, time, camera)
     original(scene, time, camera)
     local now = session.current
     if not now or not now.game or now.game.scene ~= scene then return end

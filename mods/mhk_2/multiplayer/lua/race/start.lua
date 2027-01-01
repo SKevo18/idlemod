@@ -3,13 +3,13 @@ local values = require "lib.values"
 local our = require "mod.session"
 local menu = require "mod.menu"
 local items = require "mod.race.items"
-local mhk2 = idlemod.game
+local mhk2 = restomod.game
 local symbols = mhk2.symbols
 
 -- The number of karts in a race with computer karts.
 local kart_count = {}
 for count = 1, 6 do
-    kart_count[count] = idlemod.patches{{0x409443, "BE 07 00 00 00", ("BE %02X 00 00 00"):format(count)}}
+    kart_count[count] = restomod.patches{{0x409443, "BE 07 00 00 00", ("BE %02X 00 00 00"):format(count)}}
 end
 
 -- The game ends every race at the same lap, so a race with more or fewer laps starts with a different number.
@@ -45,7 +45,7 @@ local function end_session()
 end
 
 -- The game puts the karts on the grid after the loading.
-idlemod.hook(symbols.reset_race, function(original, race)
+restomod.hook(symbols.reset_race, function(original, race)
     local session = our.session
     if not session then return original(race) end
     original(race)
@@ -58,7 +58,7 @@ idlemod.hook(symbols.reset_race, function(original, race)
     session.own = cars[1]
 end)
 
-idlemod.hook(symbols.exit_race, function(original, race)
+restomod.hook(symbols.exit_race, function(original, race)
     if our.session then end_session() end
     return original(race)
 end)

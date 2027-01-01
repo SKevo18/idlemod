@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Mod } from "../bindings/github.com/SKevo18/idlemod/internal/library";
+  import type { Mod } from "../bindings/github.com/SKevo18/restomod/internal/library";
   import { symbolOf } from "./categories";
 
   let { gameID, mod }: { gameID: string; mod: Mod } = $props();

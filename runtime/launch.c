@@ -5,7 +5,7 @@
 #define PATH_CHARS 32768
 
 static int fail(const char *what) {
-    fprintf(stderr, "idlemod-launch: %s (error %lu)\n", what, GetLastError());
+    fprintf(stderr, "restomod-launch: %s (error %lu)\n", what, GetLastError());
     return 1;
 }
 
@@ -36,13 +36,13 @@ static BOOL set_path(const wchar_t *variable, const wchar_t *path) {
 int wmain(int argc, wchar_t **argv) {
     static wchar_t game[PATH_CHARS], folder[PATH_CHARS], dll[PATH_CHARS], mods[PATH_CHARS], full[PATH_CHARS];
     for (; argc > 2 && argv[1][0] == L'-'; argc -= 2, argv += 2) {
-        const wchar_t *variable = !wcscmp(argv[1], L"--files") ? L"IDLEMOD_FILES"
-                                  : !wcscmp(argv[1], L"--log") ? L"IDLEMOD_LOG" : NULL;
+        const wchar_t *variable = !wcscmp(argv[1], L"--files") ? L"RESTOMOD_FILES"
+                                  : !wcscmp(argv[1], L"--log") ? L"RESTOMOD_LOG" : NULL;
         if (!variable) break;
         if (!set_path(variable, argv[2])) return fail("bad path");
     }
     if (argc < 2 || argv[1][0] == L'-') {
-        fputs("usage: idlemod-launch [--files <manifest>] [--log <file>] <game.exe> [mod folder]...\n", stderr);
+        fputs("usage: restomod-launch [--files <manifest>] [--log <file>] <game.exe> [mod folder]...\n", stderr);
         return 2;
     }
 
@@ -51,7 +51,7 @@ int wmain(int argc, wchar_t **argv) {
     wcsncpy(folder, game, name - game);
 
     if (!GetModuleFileNameW(NULL, dll, PATH_CHARS)) return fail("cannot find the runtime");
-    wcscpy(wcsrchr(dll, L'\\') + 1, L"idlemod-runtime.dll");
+    wcscpy(wcsrchr(dll, L'\\') + 1, L"restomod-runtime.dll");
 
     for (int i = 2; i < argc; i++) {
         if (!GetFullPathNameW(argv[i], PATH_CHARS, full, NULL)) return fail("bad mod path");
@@ -59,7 +59,7 @@ int wmain(int argc, wchar_t **argv) {
         if (*mods) wcscat(mods, L";");
         wcscat(mods, full);
     }
-    SetEnvironmentVariableW(L"IDLEMOD_MODS", *mods ? mods : NULL);
+    SetEnvironmentVariableW(L"RESTOMOD_MODS", *mods ? mods : NULL);
 
     STARTUPINFOW startup = {.cb = sizeof startup};
     PROCESS_INFORMATION child;
@@ -67,7 +67,7 @@ int wmain(int argc, wchar_t **argv) {
         return fail("cannot start the game");
 
     if (!inject(child.hProcess, dll)) {
-        int code = fail("cannot load idlemod-runtime.dll into the game");
+        int code = fail("cannot load restomod-runtime.dll into the game");
         TerminateProcess(child.hProcess, 1);
         return code;
     }

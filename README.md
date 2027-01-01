@@ -1,6 +1,6 @@
-# Idlemod
+# Restomod
 
-A mod loader for the Moorhuhn games. Choose a game, turn on some mods and press Play.
+A mod loader for older games. Choose a game, turn on some mods and press Play. Most of the games are about the Moorhuhn, and there are others such as TINcan Race and TINcan Escape.
 
 - Downloads mods one by one, from the ones in this repository
 - Sorts the mods of a game into categories and has a search for them
@@ -14,7 +14,7 @@ A mod loader for the Moorhuhn games. Choose a game, turn on some mods and press 
 
 ## Install
 
-Get the app for your system from the [releases](https://github.com/SKevo18/idlemod/releases) page. On Linux it needs GTK 4 and WebKitGTK 6.0. macOS blocks the first start, because the app is not notarized by Apple. Allow it in System Settings under Privacy & Security.
+Get the app for your system from the [releases](https://github.com/SKevo18/restomod/releases) page. On Linux it needs GTK 4 and WebKitGTK 6.0. macOS blocks the first start, because the app is not notarized by Apple. Allow it in System Settings under Privacy & Security.
 
 Games on macOS and Linux need [CrossOver](https://www.codeweavers.com/crossover) or Wine. Games in a CrossOver bottle start with CrossOver, and games in a Wine prefix with the `wine` in your `PATH`. To use another Wine, or for games in any other folder, choose the Wine program in the settings. On macOS that can also be an app that contains Wine.
 
@@ -72,7 +72,7 @@ The mod `multiplayer` for Moorhuhn Kart Extra, 2, 3 and Thunder adds a button "M
 
 A vote takes 10 seconds. If nobody votes or if there is a draw, chance decides.
 
-The mod uses the public server `play.moorhuhn.online:24570`. The server only passes the karts on and trusts the players. The connection is not encrypted.
+The mod uses the public server `play-og.moorhuhn.online:24570`. The server only passes the karts on and trusts the players. The connection is not encrypted.
 
 You can also run your own server. It needs Go to build and one port, 24570 by default, that is open for TCP and UDP:
 
@@ -83,13 +83,13 @@ go build ./cmd/multiplayer-server
 
 One server has the lobbies of all the games, and `-games mhk_2` limits it to some of them. `-help` shows the other options. Players set the address of the server in the console of the game with `server example.com:24570`.
 
-## Ghosts
+## Time trials
 
-The mod `ghosts` for the same games adds a leaderboard to the time trials. After a time trial you can submit your run under any name. Choose a run on the leaderboard to race against its ghost. [ghosts.moorhuhn.online](https://ghosts.moorhuhn.online) shows all leaderboards in the browser.
+The mod `time_trials` for the same games adds a leaderboard to the time trials. Each time trial that you finish goes there by itself, under the name that you choose. A switch next to the leaderboard turns that off, and then you submit your runs with a button. Choose a run on the leaderboard to race against its ghost. [time-trials-og.moorhuhn.online](https://time-trials-og.moorhuhn.online) shows all leaderboards in the browser.
 
 A leaderboard shows the best run of each player, or all runs. There are no accounts, so anybody can use any name. That is why a code follows each name. The server makes it from the internet address of the player with a secret key, so it does not reveal the address. The same name with another code is probably another player. It can also be the same one after their address has changed.
 
-The server believes the times and does not check for cheats.
+The server believes the times. The mod does not submit a run if a cheat was on or if a mod with changed values makes the kart drive in another way.
 
 To run your own server, set its address in the console of the game with `ghost_server https://example.com`:
 
@@ -107,7 +107,7 @@ The folder `ghosts` then has all the runs. To remove a run, stop the server and 
 To look into a game, unpack its archive with the command-line tool, which is also on the releases page:
 
 ```bash
-idlemod-cli unpack mhk_2 "Moorhuhn Kart 2/data/mhk2-00.dat" unpacked
+restomod-cli unpack mhk_2 "Moorhuhn Kart 2/data/mhk2-00.dat" unpacked
 ```
 
 Das verbotene Schloss, Tiger and Chicken and TINcan Escape have more than one archive. For them, give the tool the game folder instead of an archive.
@@ -121,7 +121,7 @@ The app does not write a modified archive. It only works out what the new archiv
 | Folder | Content |
 | --- | --- |
 | `app` | The app, made with [Wails](https://v3.wails.io) and Svelte |
-| `cmd/idlemod` | The command-line tool |
+| `cmd/restomod` | The command-line tool |
 | `cmd/multiplayer-server` | The server for online races |
 | `cmd/ghost-server` | The server for the leaderboards and ghosts |
 | `internal` | Archives, mods, finding and starting games, lobbies, leaderboards |
@@ -137,7 +137,7 @@ runtime/build.sh
 cd app && wails3 task package
 ```
 
-The app is then in `app/bin`. The tests run with `go test ./...`. With the path of a Wine prefix in `IDLEMOD_TEST_PREFIX` and a Wine program in `IDLEMOD_TEST_WINE`, they also try the runtime with a real Windows program.
+The app is then in `app/bin`. The tests run with `go test ./...`. With the path of a Wine prefix in `RESTOMOD_TEST_PREFIX` and a Wine program in `RESTOMOD_TEST_WINE`, they also try the runtime with a real Windows program.
 
 ## Wait, what?
 

@@ -15,13 +15,13 @@ local menu = require "games.mhk_2.menu"
 local texts = require "games.mhk_2.menu.texts"
 local input = require "games.mhk_2.menu.input"
 require "games.mhk_2.menu.buttons" -- its hook for update_menu has to be there before the one of this file
-local mhk2 = idlemod.game
+local mhk2 = restomod.game
 local symbols, text = mhk2.symbols, mhk2.to_text
 
 local CURSOR = "<scale 0.5 1.0>I</scale>"
 
-local clear_items, add_button = idlemod.func(symbols.clear_items), idlemod.func(symbols.add_button)
-local draw_picture = idlemod.func(symbols.draw_picture)
+local clear_items, add_button = restomod.func(symbols.clear_items), restomod.func(symbols.add_button)
+local draw_picture = restomod.func(symbols.draw_picture)
 
 local pages = {}
 
@@ -81,7 +81,7 @@ local function build(self, view)
     self.rows, self.pictures, self.areas = {}, {}, {}
     if self.editing and not self:find_row(self.editing) then
         self.editing = nil
-        idlemod.focus(nil)
+        restomod.focus(nil)
     end
     clear_items(ffi.cast("uint8_t *", current) + 0x130)
     self:build(view)
@@ -115,7 +115,7 @@ function page:close()
     self.view = nil
 end
 
-idlemod.hook(symbols.update_menu, function(original, current, seconds)
+restomod.hook(symbols.update_menu, function(original, current, seconds)
     local result = original(current, seconds)
     local own = by_number[current.page]
     if own and own.view then input.update(own, current, seconds) end
@@ -123,7 +123,7 @@ idlemod.hook(symbols.update_menu, function(original, current, seconds)
 end)
 
 local WHOLE = ffi.new("float[4]", {0, 0, 1, 1})
-idlemod.hook(symbols.draw_items, function(original, current)
+restomod.hook(symbols.draw_items, function(original, current)
     original(current)
     local own = by_number[current.page]
     if not own or not own.view then return end

@@ -16,7 +16,7 @@ function geometry.rotate(qx, qy, qz, qw, x, y, z)
 end
 
 -- Where a point of the world is in the picture: x, y in pixels and the distance from the camera, or nil if it is behind
--- the camera. The matrices have 16 floats like D3DMATRIX, see idlemod.transforms().
+-- the camera. The matrices have 16 floats like D3DMATRIX, see restomod.transforms().
 function geometry.project(view, projection, x, y, z)
     local cx = x * view[0] + y * view[4] + z * view[8] + view[12]
     local cy = x * view[1] + y * view[5] + z * view[9] + view[13]
@@ -25,7 +25,7 @@ function geometry.project(view, projection, x, y, z)
     local sy = cx * projection[1] + cy * projection[5] + cz * projection[9] + projection[13]
     local sw = cx * projection[3] + cy * projection[7] + cz * projection[11] + projection[15]
     if sw <= 0 then return end
-    local width, height = idlemod.screen()
+    local width, height = restomod.screen()
     return (sx / sw + 1) / 2 * width, (1 - sy / sw) / 2 * height, math.sqrt(cx * cx + cy * cy + cz * cz)
 end
 

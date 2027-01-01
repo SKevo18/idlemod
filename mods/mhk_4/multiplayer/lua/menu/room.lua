@@ -2,7 +2,7 @@
 
 local parts = require "games.mhk_4.ui.parts"
 local add_players = require "mod.menu.players"
-local gui = idlemod.game.gui
+local gui = restomod.game.gui
 
 local MAX_RESULTS = 7
 

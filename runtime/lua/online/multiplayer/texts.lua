@@ -12,7 +12,7 @@ return {
         broken = "Something went wrong, you left the race", ends = "The race ends in %d s",
         wait_start = "Waiting for the other players", has_left = "left", bad_server = "The server address is wrong",
         lost = "No connection to the server", code_length = "The code has 5 characters",
-        errors = {version = "Please update Idlemod", game = "The server does not have this game",
+        errors = {version = "Please update Restomod", game = "The server does not have this game",
                   busy = "The server is full", code = "There is no room with this code", full = "This room is full"},
     },
     de = {
@@ -28,7 +28,7 @@ return {
         ends = "Das Rennen endet in %d s", wait_start = "Warte auf die anderen Spieler", has_left = "weg",
         bad_server = "Die Adresse des Servers ist falsch", lost = "Keine Verbindung zum Server",
         code_length = "Der Code hat 5 Zeichen",
-        errors = {version = "Bitte Idlemod aktualisieren", game = "Der Server kennt dieses Spiel nicht",
+        errors = {version = "Bitte Restomod aktualisieren", game = "Der Server kennt dieses Spiel nicht",
                   busy = "Der Server ist voll", code = "Es gibt keinen Raum mit diesem Code", full = "Dieser Raum ist voll"},
     },
 }

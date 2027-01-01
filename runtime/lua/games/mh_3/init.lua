@@ -65,16 +65,16 @@ function mh3.nearest_chicken()
 end
 
 -- on_points(function(target, points) return other_points end): a hit gives points
-local points = idlemod.event()
+local points = restomod.event()
 mh3.on_points = points.add
-idlemod.hook(mh3.symbols.give_points, function(original, target, value)
+restomod.hook(mh3.symbols.give_points, function(original, target, value)
     return original(target, points.fire(ffi.cast("mh3_object *", target), value))
 end)
 
 -- on_miss(function() end): a shot hit nothing but the landscape
-local miss = idlemod.event()
+local miss = restomod.event()
 mh3.on_miss = miss.add
-idlemod.hook(mh3.symbols.check_shot, function(original)
+restomod.hook(mh3.symbols.check_shot, function(original)
     original()
     if clicked[0] ~= 0 and mh3.player.shells > 0 and target[0] == nil then miss.fire() end
 end)

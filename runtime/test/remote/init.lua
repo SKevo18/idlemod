@@ -23,7 +23,7 @@ void *__stdcall GetThreadDesktop(uint32_t);
 int __stdcall SwitchDesktop(void *);
 ]]
 
-local folder = ... .. "\\..\\..\\..\\build\\test\\sessions\\" .. assert(os.getenv("IDLEMOD_REMOTE")) .. "\\"
+local folder = ... .. "\\..\\..\\..\\build\\test\\sessions\\" .. assert(os.getenv("RESTOMOD_REMOTE")) .. "\\"
 
 -- Everything that makes a sound on current versions of Windows ends in IAudioRenderClient::ReleaseBuffer, which has a
 -- flag for silence. This sets the flag in every call.
@@ -64,7 +64,7 @@ local function mute()
     slot[0] = ffi.cast("uint32_t", code)
 end
 local muted, message = pcall(mute)
-if not muted then idlemod.log("cannot mute the game: %s", message) end
+if not muted then restomod.log("cannot mute the game: %s", message) end
 
 local remote = setmetatable({ffi = ffi}, {__index = _G})
 local lines
@@ -122,7 +122,7 @@ function remote.click(x, y, right)
 end
 
 function remote.shot(name)
-    idlemod.screenshot(folder .. (name or "shot") .. ".bmp")
+    restomod.screenshot(folder .. (name or "shot") .. ".bmp")
     remote.wait(2)
 end
 
@@ -189,7 +189,7 @@ end
 function remote.poke(ctype, address, value) ffi.cast(ffi.typeof("$ *", ffi.typeof(ctype)), address)[0] = value end
 
 local job, id
-idlemod.on_frame(function()
+restomod.on_frame(function()
     if not job then
         local file = io.open(folder .. "in.lua", "rb")
         if not file then return end

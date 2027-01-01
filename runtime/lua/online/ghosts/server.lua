@@ -3,14 +3,14 @@
 
 local json = require "lib.json"
 
-local DEFAULT = "https://ghosts.moorhuhn.online"
+local DEFAULT = "https://time-trials-og.moorhuhn.online"
 
 local server = {}
 
 local chosen -- the address that the player has set, or nil
 
 function server.choose(address) chosen = address end
-function server.address() return ((os.getenv("IDLEMOD_GHOST_SERVER") or chosen or DEFAULT):gsub("/+$", "")) end
+function server.address() return ((os.getenv("RESTOMOD_GHOST_SERVER") or chosen or DEFAULT):gsub("/+$", "")) end
 
 local function escape(text) return (text:gsub("[^%w%-_%.~]", function(c) return ("%%%02X"):format(c:byte()) end)) end
 
@@ -27,14 +27,14 @@ end
 local function to_bytes(body) return body end
 
 local function ask(method, path, values, body, read, handler)
-    idlemod.http(method, url(path, values), body, function(status, answer)
+    restomod.http(method, url(path, values), body, function(status, answer)
         if not status then
-            idlemod.log("no answer from the ghost server: %s", answer)
+            restomod.log("no answer from the ghost server: %s", answer)
             return handler(nil, "lost")
         end
         local result = status >= 200 and status < 300 and read(answer)
         if result then return handler(result) end
-        idlemod.log("the ghost server answered %d", status)
+        restomod.log("the ghost server answered %d", status)
         handler(nil, (to_table(answer) or {}).error or "server")
     end)
 end

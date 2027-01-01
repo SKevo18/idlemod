@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Game } from "../bindings/github.com/SKevo18/idlemod/internal/library";
+  import type { Game } from "../bindings/github.com/SKevo18/restomod/internal/library";
   import Dialog from "./Dialog.svelte";
 
   let { game, hasCopy, onremove, onclose }: {
@@ -17,9 +17,9 @@
 <Dialog title="Remove {game.name}?" action="Remove" onsubmit={() => onremove(game.dir)} {onclose}>
   <div>
     {#if hasCopy}
-      <p>Idlemod forgets this copy of the game. The mods stay, because another copy uses them.</p>
+      <p>Restomod forgets this copy of the game. The mods stay, because another copy uses them.</p>
     {:else}
-      <p>Idlemod forgets the game and deletes its mods.</p>
+      <p>Restomod forgets the game and deletes its mods.</p>
       {#if own.length > 0}
         <p class="own">This includes {own.length === 1 ? "a mod" : "mods"} that you added yourself: {own.join(", ")}</p>
       {/if}

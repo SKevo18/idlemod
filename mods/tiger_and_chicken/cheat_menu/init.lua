@@ -1,5 +1,5 @@
 local ffi = require "ffi"
-local tiger, menu = idlemod.game, idlemod.menu
+local tiger, menu = restomod.game, restomod.menu
 local scale = require "lib.scale"()
 local values = require "lib.values"
 
@@ -16,7 +16,7 @@ local free_skills = tiger.engine_patches{
     {0x1018BB11, "55 8B EC 51 51 83 7D 08 00 56 8B F1 74 2D E8 CE 10 00 00 85 C0 7E 24 DB 45 08 8B CE D9 5D FC E8 BD 10 00 00 89 45 08 DB 45 08 51 8B CE D8 7D FC D8 46 70 D9 1C 24 E8 E2 01 00 00 5E C9 C2 04 00",
                  "55 8B EC 56 8B F1 83 7D 08 00 74 2B 7F 0C 8B 46 1C F6 80 8D 01 00 00 1E 75 1D E8 C2 10 00 00 85 C0 7E 14 50 DB 45 08 DA 34 24 D8 46 70 D9 1C 24 8B CE E8 E6 01 00 00 5E 5D C2 04 00 CC CC CC CC"},
 }
-local bright_icons = idlemod.patches{{0x415E13, "0F 8D D7 00 00 00", "90 E9 D7 00 00 00"}}
+local bright_icons = restomod.patches{{0x415E13, "0F 8D D7 00 00 00", "90 E9 D7 00 00 00"}}
 local infinite_chi = menu.toggle("infinite_chi", "Skills do not use up your Chi", function(on)
     free_skills(on)
     bright_icons(on)
@@ -25,7 +25,7 @@ end)
 -- The game multiplies the damage of a player with the factor of the skill here. The new code also multiplies it with
 -- a number of this script, which is negative, because damage is a negative change of health.
 local damage_factor = ffi.new("float[1]", -1)
-local more_damage = idlemod.patches{
+local more_damage = restomod.patches{
     {0x43D6E6, "8B 4D 18 F7 D8 89 01 8B 4F 28 FF 15 E0 5B 48 00 8B 55 18 DA 0A E8 50 56 03 00 8B 4D 18 8B 55 0C 89 01",
                "50 DB 04 24 59 8B 4F 28 D8 89 A8 00 00 00 D8 0D " .. values.to_code(damage_factor) .. " E8 51 56 03 00 8B 4D 18 8B 55 0C 89 01 90"},
 }
@@ -67,7 +67,7 @@ local function scale_clock(name, factor)
     if clock then scale(name, clock, "speed", factor) end
 end
 
-idlemod.on_frame(function()
+restomod.on_frame(function()
     -- The game changes these values itself, for example when time slows down.
     scale_clock("player", speed.value)
     scale_clock("others", enemy_speed.value)

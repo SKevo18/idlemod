@@ -1,10 +1,10 @@
-local winter = idlemod.game
-local menu = idlemod.menu
+local winter = restomod.game
+local menu = restomod.menu
 
-menu.toggle("infinite_ammo", "You never have to reload", idlemod.patches{
+menu.toggle("infinite_ammo", "You never have to reload", restomod.patches{
     {0x40B8A9, "4A 89 15 40 DE 47 00", "90 89 15 40 DE 47 00"},  -- one shell less
 })
-menu.toggle("freeze_time", "The clock stands still", idlemod.patches{
+menu.toggle("freeze_time", "The clock stands still", restomod.patches{
     {0x40D2B9, "A3 D0 7B 48 00", "0F 1F 44 00 00"},  -- sets the time that is left
 })
 menu.action("add_time", "Get 10 more seconds", function()
@@ -31,7 +31,7 @@ local before = 0
 local special_shells = menu.toggle("special_shells", "Shells that also break stone and ice", function(on)
     if on then before = winter.player.special_shells else winter.player.special_shells = before end
 end)
-idlemod.on_frame(function()
+restomod.on_frame(function()
     -- A new round starts with normal shells.
     if special_shells.on and winter.player.special_shells == 0 then
         before, winter.player.special_shells = 0, 1

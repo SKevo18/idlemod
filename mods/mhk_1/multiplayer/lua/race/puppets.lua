@@ -7,7 +7,7 @@ local values = require "lib.values"
 local items = require "mod.race.items"
 local place_of = require("mod.race.kart").place_of
 local ANIMATIONS = require("mod.race.state").ANIMATIONS
-local game = idlemod.game
+local game = restomod.game
 local call = game.functions
 local clamp, finite, puppet_of = values.clamp, values.finite, session.puppet_of
 
@@ -112,28 +112,28 @@ local function move_puppet(puppet, kart)
     keep_in_list(puppet, track, kart, now)
 end
 
-idlemod.hook(game.symbols.functions.update_opponent, function(original, kart)
+restomod.hook(game.symbols.functions.update_opponent, function(original, kart)
     local puppet = puppet_of(kart)
     if puppet then return move_puppet(puppet, kart) end
     original(kart)
 end)
 
 -- Walls, falls and laps of a puppet come from its owner, and so does what it does after a trap.
-idlemod.hook(game.symbols.functions.follow_road, function(original, road, kart, chunk)
+restomod.hook(game.symbols.functions.follow_road, function(original, road, kart, chunk)
     local puppet = puppet_of(kart)
     if not puppet or not puppet.known then original(road, kart, chunk) end
 end)
-idlemod.hook(game.symbols.functions.set_kart_state, function(original, kart, state)
+restomod.hook(game.symbols.functions.set_kart_state, function(original, kart, state)
     if not puppet_of(kart) then original(kart, state) end
 end)
-idlemod.hook(game.symbols.functions.respawn, function(original, kart)
+restomod.hook(game.symbols.functions.respawn, function(original, kart)
     if not puppet_of(kart) then original(kart) end
 end)
 
 function puppets.nametag(_, slot)
     local puppet = session.puppets and session.puppets[-slot]
     if not puppet or puppet.gone or puppet.hidden or not session.track() then return end
-    local view, projection = idlemod.transforms()
+    local view, projection = restomod.transforms()
     if not view then return end
     local x, y, height = place_of(puppet.kart)
     return geometry.project(view, projection, x, height + NAMETAG_HEIGHT, y)

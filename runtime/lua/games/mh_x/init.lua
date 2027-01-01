@@ -57,7 +57,7 @@ local big_gun = ffi.cast("int32_t *", 0x560DD0)        -- 2 while it fires
 
 function mhx.in_round() return screen[0] == 1 end
 
-mhx.add_points = idlemod.func(mhx.symbols.add_points)
+mhx.add_points = restomod.func(mhx.symbols.add_points)
 
 -- The living chicken on the screen that is closest to the crosshair, or nil.
 function mhx.nearest_chicken()
@@ -77,27 +77,27 @@ end
 -- other code uses too, so it gets its own.
 mhx.quarter = ffi.new("double[1]", ffi.cast("double *", 0x455228)[0] / 4)
 local address = values.to_code(mhx.quarter)
-mhx.slow_chickens = idlemod.patches{
+mhx.slow_chickens = restomod.patches{
     {0x40EA04, "DC 0D 28 52 45 00", "DC 0D " .. address},
     {0x40EA1E, "DC 0D 28 52 45 00", "DC 0D " .. address},
 }
 
-local get_big_gun = idlemod.func(mhx.symbols.get_big_gun)
+local get_big_gun = restomod.func(mhx.symbols.get_big_gun)
 function mhx.get_big_gun()
     if mhx.in_round() and level[0] == 1 and edition[0] > 1 and has_big_gun[0] == 0 then get_big_gun() end
 end
 
 -- on_points(function(target, points) return other_points end): a hit gives points
-local points = idlemod.event()
+local points = restomod.event()
 mhx.on_points = points.add
-idlemod.hook(mhx.symbols.give_points, function(original, target, value, x, y)
+restomod.hook(mhx.symbols.give_points, function(original, target, value, x, y)
     return original(target, points.fire(ffi.cast("mhx_object *", target), value), x, y)
 end)
 
 -- on_miss(function() end): a shot hit nothing but the landscape
-local miss = idlemod.event()
+local miss = restomod.event()
 mhx.on_miss = miss.add
-idlemod.hook(mhx.symbols.check_shot, function(original)
+restomod.hook(mhx.symbols.check_shot, function(original)
     original()
     if big_gun[0] ~= 2 and clicked[0] ~= 0 and mhx.player.shells > 0 and target[0] == nil then miss.fire() end
 end)

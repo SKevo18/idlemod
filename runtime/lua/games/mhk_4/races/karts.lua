@@ -34,7 +34,7 @@ end
 
 -- Returns x, y and the distance of the name of a kart in the picture, or nil if it is behind the camera.
 function karts.nametag(kart)
-    local view, projection = idlemod.transforms()
+    local view, projection = restomod.transforms()
     if view then return geometry.project(view, projection, kart.x, kart.y + 1.6, kart.z) end
 end
 

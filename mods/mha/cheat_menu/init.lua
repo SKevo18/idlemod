@@ -1,4 +1,4 @@
-local mha, menu = idlemod.game, idlemod.menu
+local mha, menu = restomod.game, restomod.menu
 
 local function not_yet() menu.print("The game is still loading") end
 
@@ -34,7 +34,7 @@ end)
 -- Lets the clock of the game run ahead. It cannot run slower, because the game expects that it never goes back.
 local speed = menu.number("game_speed", "Speed of the whole game", {min = 1, max = 5, step = 0.5})
 local seen
-idlemod.on_frame(function()
+restomod.on_frame(function()
     local clock = mha.clock()
     if not clock then return end
     local passed = seen and clock.time - seen or 0

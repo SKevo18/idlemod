@@ -1,7 +1,7 @@
 -- The karts of the other players. Their computers say where they are, what they have in the world and how far they are.
 
 local values = require "lib.values"
-local mhk3 = idlemod.game
+local mhk3 = restomod.game
 local symbols = mhk3.symbols
 local driving = require "games.mhk_3.races.driving"
 local puppets = require "games.mhk_3.races.puppets"
@@ -9,7 +9,7 @@ local session = require "mod.session"
 local state_of = require "mod.race.state"
 local things = require "mod.race.things"
 
-local hide_dot = idlemod.func(symbols.hide_dot)
+local hide_dot = restomod.func(symbols.hide_dot)
 
 local LATE = 1.5  -- seconds that a thing may be here before its owner says that it is there
 local GONE = 0.3  -- seconds that it stays when it is not there any more, because it may still hit the own kart
@@ -57,7 +57,7 @@ local function update_lap(puppet, kart)
     if bit.band(state.flags, driving.FINISHED) ~= 0 then kart.finished, kart.can_drive = 1, 0 end
 end
 
-idlemod.hook(symbols.count_laps, function(original, game)
+restomod.hook(symbols.count_laps, function(original, game)
     if session.current and session.current.game == game then
         for number, puppet in pairs(session.current.puppets) do update_lap(puppet, game.karts[number]) end
     end

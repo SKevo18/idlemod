@@ -1,4 +1,4 @@
-local game, menu = idlemod.game, idlemod.menu
+local game, menu = restomod.game, restomod.menu
 
 local infinite_items = menu.toggle("infinite_items", "Your items are never used up", function(on)
     if on then return end
@@ -24,11 +24,11 @@ end)
 local speed = menu.number("speed", "Top speed of your kart", {min = 0.5, max = 3, step = 0.25, value = 1})
 
 -- The opponents ask to use their item here. This only takes the argument off the stack.
-menu.toggle("no_opponent_items", "Opponents never use their items", idlemod.patches{
+menu.toggle("no_opponent_items", "Opponents never use their items", restomod.patches{
     {0x41E6C8, "E8 73 64 FF FF", "83 C4 04 66 90"},
 })
 
-idlemod.on_frame(function()
+restomod.on_frame(function()
     for i, kart in ipairs(game.players()) do
         -- An item with uses left comes back after a use, like the hammer. One left is enough and is easy to take back.
         if infinite_items.on then game.set_uses(kart, 2) end

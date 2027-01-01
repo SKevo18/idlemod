@@ -8,4 +8,4 @@ The game refills its music from a second thread every 100 ms. When a race starts
 
 [mhk2-experiments](https://github.com/Markimk13/mhk2-experiments) found the cause and fixes it the same way in the exe.
 
-This is a script, so it only works from the Idlemod app.
+This is a script, so it only works from the Restomod app.

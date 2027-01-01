@@ -33,15 +33,15 @@ typedef struct { uint8_t _0[0x34]; uint8_t pressed; } mha_key; // the game clear
 #pragma pack(pop)
 ]]
 
-function mha.clock() return idlemod.follow("mha_clock", 0x58B660, 0) end
-function mha.score() return idlemod.follow("mha_score", 0x5052D8, 0) end
-function mha.inventory() return idlemod.follow("void", 0x5052E0, 0) end
-function mha.room() return idlemod.follow("void", 0x505458, 0) end
+function mha.clock() return restomod.follow("mha_clock", 0x58B660, 0) end
+function mha.score() return restomod.follow("mha_score", 0x5052D8, 0) end
+function mha.inventory() return restomod.follow("void", 0x5052E0, 0) end
+function mha.room() return restomod.follow("void", 0x505458, 0) end
 -- F12, which opens the cheats of the developers. The game only has this key with mha.enable_cheat_key.
-function mha.cheat_key() return idlemod.follow("mha_key", 0x503DAC, 0) end
+function mha.cheat_key() return restomod.follow("mha_key", 0x503DAC, 0) end
 
-local take_item, drop_item = idlemod.func(mha.symbols.take_item), idlemod.func(mha.symbols.drop_item)
-local set_score = idlemod.func(mha.symbols.set_score)
+local take_item, drop_item = restomod.func(mha.symbols.take_item), restomod.func(mha.symbols.drop_item)
+local set_score = restomod.func(mha.symbols.set_score)
 
 -- Puts an item, a number from 0, into the inventory. Returns false if there is no inventory yet.
 function mha.take(item)
@@ -67,6 +67,6 @@ end
 
 -- Does the same as the hidden setting _fx_ in mhp.cfg, which adds F12 to the keys of the game. Only has an effect while
 -- the scripts load, because the game sets up its keys when it starts.
-function mha.enable_cheat_key() idlemod.patch(0x4020E6, "74 44", "90 90") end
+function mha.enable_cheat_key() restomod.patch(0x4020E6, "74 44", "90 90") end
 
 return mha

@@ -4,7 +4,7 @@ local ffi = require "ffi"
 local lan_karts = require "games.mhk_4.races.karts"
 local our = require "mod.session"
 local items = require "mod.race.items"
-local mhk4 = idlemod.game
+local mhk4 = restomod.game
 local symbols = mhk4.symbols
 
 -- What the owner of a kart adds to an mp_state
@@ -26,9 +26,9 @@ local ANIMATIONS = {
     [25] = {1, 0}, [26] = {1, 0}, [27] = {1, 0}, [28] = {0.5, 0}, [29] = {1, 0},
 }
 
-local play_animation = idlemod.func(symbols.play_animation)
-local stop_animation = idlemod.func(symbols.stop_animation)
-local track_position = idlemod.func(symbols.track_position)
+local play_animation = restomod.func(symbols.play_animation)
+local stop_animation = restomod.func(symbols.stop_animation)
+local track_position = restomod.func(symbols.track_position)
 
 local karts = {}
 
@@ -101,7 +101,7 @@ function karts.place(kart, slot)
 end
 
 -- The owner of a kart knows when it is through the finish line.
-idlemod.hook(symbols.check_finish, function(original, kart, time, laps)
+restomod.hook(symbols.check_finish, function(original, kart, time, laps)
     local slot = our.puppet_slot(kart)
     if not slot then return original(kart, time, laps) end
     local finish_time = our.session.puppets[slot].finish_time

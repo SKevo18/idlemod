@@ -10,7 +10,7 @@ local our = require "mod.session"
 local items = require "mod.race.items"
 local karts = require "mod.race.karts"
 local lan_mode = require "mod.race.lan_mode"
-local mhk4 = idlemod.game
+local mhk4 = restomod.game
 
 -- Until the first steps of the physics some values of a kart are not set.
 local FIRST_PICTURES = 10

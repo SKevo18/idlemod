@@ -1,6 +1,6 @@
 -- Test only: Moorhuhn Kart 2 in a silent 640x480 window that does not take the focus.
 -- The patches come from mhk2-experiments (sandbox/tools/prep_fps.py, prep_opt.py), see lua/games/mhk_2.
-local patch = idlemod.patch
+local patch = restomod.patch
 
 patch(0x46F8B4, "C6 40 0C 01", "C6 40 0C 00")                   -- a framed window instead of fullscreen
 patch(0x46F94A, "6A 20", "6A 0B")                               -- its size

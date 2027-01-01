@@ -8,4 +8,4 @@ In the original game a new mine makes the last one of the same driver disappear,
 
 It does nothing in network games, because the other computers would not know about the additional items.
 
-This is a script, so it only works from the Idlemod app.
+This is a script, so it only works from the Restomod app.

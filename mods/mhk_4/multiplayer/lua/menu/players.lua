@@ -1,7 +1,7 @@
 -- The list of the players in the room and during the vote.
 
 local builder = require "games.mhk_4.ui.builder"
-local gui = idlemod.game.gui
+local gui = restomod.game.gui
 
 local DRIVER_IMAGES, NOTHING = builder.DRIVER_IMAGES, builder.NOTHING
 local YELLOW, WHITE, colours = builder.YELLOW, builder.WHITE, builder.colours

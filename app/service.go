@@ -5,9 +5,9 @@ import (
 	"net/http"
 	"runtime"
 
-	"github.com/SKevo18/idlemod/internal/launch"
-	"github.com/SKevo18/idlemod/internal/library"
-	"github.com/SKevo18/idlemod/internal/mod"
+	"github.com/SKevo18/restomod/internal/launch"
+	"github.com/SKevo18/restomod/internal/library"
+	"github.com/SKevo18/restomod/internal/mod"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 

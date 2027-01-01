@@ -1,9 +1,9 @@
 -- Mines and magnets, which stay where a kart has put them.
 
-local mhk3 = idlemod.game
+local mhk3 = restomod.game
 local fields = require "mod.fields"
 local away, distance, swap, swap_vectors = fields.away, fields.distance, fields.swap, fields.swap_vectors
-local move_object = idlemod.func(mhk3.symbols.move_object)
+local move_object = restomod.func(mhk3.symbols.move_object)
 
 local AWAY = fields.AWAY
 

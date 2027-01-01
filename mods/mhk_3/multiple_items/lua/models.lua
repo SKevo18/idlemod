@@ -1,7 +1,7 @@
 -- The models of the drops in the scene of a race.
 
 local ffi = require "ffi"
-local mhk3 = idlemod.game
+local mhk3 = restomod.game
 local kinds = require "mod.items"
 
 local NETWORK = 2
@@ -9,7 +9,7 @@ local NETWORK = 2
 -- The models have to be in the scene before the race starts. The game finds the objects of a kart by counting, so the
 -- additional ones come after those of all karts. The shadow is the last object of a kart.
 local scene, shadows = nil, 0
-idlemod.hook(mhk3.symbols.add_object, function(original, this, device, model, layer)
+restomod.hook(mhk3.symbols.add_object, function(original, this, device, model, layer)
     local object = original(this, device, model, layer)
     if not ffi.string(model):find("kart_shadow", 1, true) then return object end
     shadows = shadows + 1

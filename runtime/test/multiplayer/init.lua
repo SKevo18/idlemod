@@ -4,13 +4,13 @@ local mp = require "online.multiplayer"
 
 local LAPS_TIME, RADIUS = 12, 40
 local phase, since, racing_since = "menu", 0, nil
-local own_speed = 0.8 + idlemod.time() % 1 * 0.4
+local own_speed = 0.8 + restomod.time() % 1 * 0.4
 fake = {events = {}, positions = {}, own = {}} -- for the test, see harness.py
 
-local function enter(next) phase, since = next, idlemod.time() end
+local function enter(next) phase, since = next, restomod.time() end
 
 local function own_place(race)
-    local angle = (racing_since and idlemod.time() - racing_since or 0) * own_speed * 0.5
+    local angle = (racing_since and restomod.time() - racing_since or 0) * own_speed * 0.5
     local radius = RADIUS + race.local_slot * 3
     return math.cos(angle) * radius, math.sin(angle) * radius, angle, radius
 end
@@ -27,8 +27,8 @@ mp.run {
         end
     end,
     phase = function()
-        if phase == "loading" and idlemod.time() - since > 1 then enter("ready") end
-        if phase == "racing" and idlemod.time() - since > LAPS_TIME / own_speed then enter("finished") end
+        if phase == "loading" and restomod.time() - since > 1 then enter("ready") end
+        if phase == "racing" and restomod.time() - since > LAPS_TIME / own_speed then enter("finished") end
         return phase
     end,
     start = function() enter("loading") end,
@@ -51,13 +51,13 @@ mp.run {
     end,
     frame = function(race)
         fake.hud = mp.hud()
-        for _, tag in ipairs(fake.hud.nametags) do idlemod.draw.text(tag.x, tag.y - 16, tag.text, 14, true) end
+        for _, tag in ipairs(fake.hud.nametags) do restomod.draw.text(tag.x, tag.y - 16, tag.text, 14, true) end
         fake.own = {own_place(race)}
         for slot, info in ipairs(race.slots) do
             local state = not info.is_local and race:state(slot)
             if state then
                 fake.positions[slot] = {state.x, state.z}
-                idlemod.draw.rectangle(400 + state.x * 5 - 5, 300 + state.z * 4 - 5, 10, 10, 0xFF00FF00)
+                restomod.draw.rectangle(400 + state.x * 5 - 5, 300 + state.z * 4 - 5, 10, 10, 0xFF00FF00)
             end
         end
     end,

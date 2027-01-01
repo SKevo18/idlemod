@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/SKevo18/idlemod/internal/multiplayer"
+	"github.com/SKevo18/restomod/internal/multiplayer"
 )
 
 // Some games have other laps in a time trial than in the online races. This file has them by ID of the game.

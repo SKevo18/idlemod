@@ -1,7 +1,7 @@
-local mh1 = idlemod.game
-local menu = idlemod.menu
+local mh1 = restomod.game
+local menu = restomod.menu
 
-menu.toggle("infinite_ammo", "You never have to reload", idlemod.patches{
+menu.toggle("infinite_ammo", "You never have to reload", restomod.patches{
     {0x40797F, "40 83 F8 08", "90 83 F8 08"},  -- one more used shell
 })
 menu.toggle("freeze_time", "The clock stands still", mh1.freeze_time)
@@ -19,7 +19,7 @@ menu.toggle("slow_chickens", "Everything flies at a quarter of its speed", funct
     mh1.speed = on and 0.25 or 1
 end)
 
-idlemod.on_frame(function()
+restomod.on_frame(function()
     -- The code that adds points is in many places, so this looks for a higher score instead.
     if mh1.score[0] > score then
         mh1.score[0] = mh1.score[0] + (mh1.score[0] - score) * (multiplier.value - 1)

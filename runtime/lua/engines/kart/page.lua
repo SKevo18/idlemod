@@ -12,7 +12,7 @@
 --   first()                    can be left out. The name of the first element, or nil for the first row.
 
 local elements = require "engines.kart.elements"
-local game = idlemod.game
+local game = restomod.game
 local call = game.functions
 local set_text, element, show = elements.set_text, elements.element, elements.show
 
@@ -73,7 +73,7 @@ end
 function Page:is_open(game_menu) return elements.current(game_menu) == self.screen end
 
 function Page:go(game_menu, to)
-    idlemod.focus(nil)
+    restomod.focus(nil)
     self.shown_key, self.shown = nil, nil
     call.menu_command(game_menu, game.to_name("go:screen:" .. to))
 end
@@ -84,7 +84,7 @@ function Page:select(name) call.select(game.menu().overlay, game.to_name(name)) 
 function Page:type(event, value)
     local number = self:row_of(self.shown)
     local row = self.content and number and self.content.rows[number]
-    if not game.menu() or not row or not row.type then return idlemod.focus(nil) end
+    if not game.menu() or not row or not row.type then return restomod.focus(nil) end
     if event == "char" then
         if not value:find("%c") then row.type(value) end
     elseif value == KEY.backspace then row.erase()
@@ -124,19 +124,19 @@ function Page:show(new_content, key, fill)
         fill(overlay, target)
     end
     local row = content.rows[self:row_of(target) or 0]
-    idlemod.focus(row and row.type and self.on_text_key or nil)
+    restomod.focus(row and row.type and self.on_text_key or nil)
 end
 
 -- For when a track takes the place of the menu.
 function Page:close()
-    idlemod.focus(nil)
+    restomod.focus(nil)
     self.content, self.shown_key, self.shown = nil, nil, nil
 end
 
 -- Each page has its own hooks, so a mod that does not load takes back only its own ones.
 local function add_hooks(page)
     local options = page.options
-    idlemod.hook(game.symbols.functions.menu_command, function(original, game_menu, command)
+    restomod.hook(game.symbols.functions.menu_command, function(original, game_menu, command)
         local owner, action, number = game.text(command):match("^(%a+):(%a+):?(%d*)$")
         if owner ~= options.prefix then return original(game_menu, command) end
         number = tonumber(number)
@@ -144,7 +144,7 @@ local function add_hooks(page)
     end)
 
     -- The game also finds hidden elements below the mouse, so this makes them narrow until it finds another one.
-    idlemod.hook(game.symbols.functions.element_at, function(original, overlay, x, y)
+    restomod.hook(game.symbols.functions.element_at, function(original, overlay, x, y)
         local name, hidden = original(overlay, x, y), {}
         while page.content and name.text.length > 0 do
             local below = element(overlay, name)
@@ -158,7 +158,7 @@ local function add_hooks(page)
     end)
 
     -- Escape opens a popup in the other menus.
-    idlemod.hook(game.symbols.functions.open_popup, function(original, game_menu, popup)
+    restomod.hook(game.symbols.functions.open_popup, function(original, game_menu, popup)
         if page.content and page:is_open(game_menu) then return options.back() end
         original(game_menu, popup)
     end)

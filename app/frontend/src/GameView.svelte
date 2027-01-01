@@ -1,9 +1,9 @@
 <script lang="ts">
   import { flip } from "svelte/animate";
   import { crossfade } from "svelte/transition";
-  import { App as Backend } from "../bindings/github.com/SKevo18/idlemod/app";
-  import type { Game, Mod } from "../bindings/github.com/SKevo18/idlemod/internal/library";
-  import type { Conflict } from "../bindings/github.com/SKevo18/idlemod/internal/mod";
+  import { App as Backend } from "../bindings/github.com/SKevo18/restomod/app";
+  import type { Game, Mod } from "../bindings/github.com/SKevo18/restomod/internal/library";
+  import type { Conflict } from "../bindings/github.com/SKevo18/restomod/internal/mod";
   import { byCategory } from "./categories";
   import { messageOf } from "./errors";
   import Icon from "./Icon.svelte";

@@ -51,7 +51,7 @@ local scroll = ffi.cast("int32_t *", 0x49E8D4)         -- two numbers for each l
 
 function remake.in_round() return screen[0] == 1 end
 
-remake.add_points = idlemod.func(remake.symbols.add_points)
+remake.add_points = restomod.func(remake.symbols.add_points)
 
 -- The flying chicken on the screen that is closest to the crosshair, or nil.
 function remake.nearest_chicken()
@@ -71,22 +71,22 @@ end
 -- other code uses too, so it gets its own.
 remake.quarter = ffi.new("double[1]", ffi.cast("double *", 0x448C80)[0] / 4)
 local address = values.to_code(remake.quarter)
-remake.slow_chickens = idlemod.patches{
+remake.slow_chickens = restomod.patches{
     {0x40BF85, "DC 0D 80 8C 44 00", "DC 0D " .. address},
     {0x40BFA4, "DC 0D 80 8C 44 00", "DC 0D " .. address},
 }
 
 -- on_points(function(target, points) return other_points end): a hit gives points
-local points = idlemod.event()
+local points = restomod.event()
 remake.on_points = points.add
-idlemod.hook(remake.symbols.give_points, function(original, target, value, x, y)
+restomod.hook(remake.symbols.give_points, function(original, target, value, x, y)
     return original(target, points.fire(ffi.cast("remake_object *", target), value), x, y)
 end)
 
 -- on_miss(function() end): a shot hit nothing but the landscape
-local miss = idlemod.event()
+local miss = restomod.event()
 remake.on_miss = miss.add
-idlemod.hook(remake.symbols.check_shot, function(original)
+restomod.hook(remake.symbols.check_shot, function(original)
     original()
     if clicked[0] ~= 0 and remake.player.shells > 0 and target[0] == nil then miss.fire() end
 end)

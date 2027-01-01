@@ -6,7 +6,7 @@ local texts = require "games.mhk_2.menu.texts"
 local buttons = require "games.mhk_2.menu.buttons"
 local pages = require "games.mhk_2.menu.pages"
 local vote = require "mod.menu.vote"
-local text, heading = idlemod.game.to_text, texts.heading
+local text, heading = restomod.game.to_text, texts.heading
 
 local function add_driver_picture(page, driver, x, y, size)
     if driver >= 1 and driver <= 7 then page:add_picture(page.menu.driver_pictures[driver - 1], x, y, size, size) end

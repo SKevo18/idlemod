@@ -13,9 +13,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/SKevo18/idlemod/internal/game"
-	"github.com/SKevo18/idlemod/internal/launch"
-	"github.com/SKevo18/idlemod/internal/mod"
+	"github.com/SKevo18/restomod/internal/game"
+	"github.com/SKevo18/restomod/internal/launch"
+	"github.com/SKevo18/restomod/internal/mod"
 )
 
 const (

@@ -1,13 +1,13 @@
 -- Buttons in the pages of the game.
 local ffi = require "ffi"
 local menu = require "games.mhk_2.menu"
-local mhk2 = idlemod.game
+local mhk2 = restomod.game
 local symbols = mhk2.symbols
 
 local MAIN_PAGE = 0
 local MAIN_BUTTON = 1                 -- the place of the new button in the main menu, from 0
 
-local add_button, set_text = idlemod.func(symbols.add_button), idlemod.func(symbols.set_text)
+local add_button, set_text = restomod.func(symbols.add_button), restomod.func(symbols.set_text)
 
 local buttons = {}
 
@@ -53,7 +53,7 @@ local function label_button(current)
     set_text(shown, new)
 end
 
-idlemod.hook(symbols.set_page, function(original, current, number)
+restomod.hook(symbols.set_page, function(original, current, number)
     original(current, number)
     if number == MAIN_PAGE and main_button and current == mhk2.menu() then insert_main_button(current) end
     label_button(current)
@@ -71,7 +71,7 @@ local function press_button(current, press)
     current.selected = -1
 end
 
-idlemod.hook(symbols.navigate, function(original, current, seconds)
+restomod.hook(symbols.navigate, function(original, current, seconds)
     original(current, seconds)
     selected, selected_page = current.selected, current.page
     local button = taken[current.page]
@@ -88,7 +88,7 @@ idlemod.hook(symbols.navigate, function(original, current, seconds)
     end
 end)
 
-idlemod.hook(symbols.update_menu, function(original, current, seconds)
+restomod.hook(symbols.update_menu, function(original, current, seconds)
     selected = nil
     local result = original(current, seconds)
     if selected and current.page == selected_page then current.selected = selected end

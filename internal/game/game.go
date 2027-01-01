@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/SKevo18/idlemod/internal/archive"
+	"github.com/SKevo18/restomod/internal/archive"
 )
 
 // A Game is a supported game.

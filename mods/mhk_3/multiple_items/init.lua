@@ -1,7 +1,7 @@
 -- A kart has one place for each kind of item that stays in the world. This mod moves what is there into a drop before
 -- the kart uses the same item again. Drops only lie around or fly. When one comes near a kart that it could hit, it
 -- changes places with the item in the kart of its owner, and the game does the rest.
-local mhk3 = idlemod.game
+local mhk3 = restomod.game
 local fields = require "mod.fields"
 local kinds = require "mod.items"
 local running_race = require("mod.models").running_race
@@ -10,7 +10,7 @@ local STEP = fields.STEP
 local MAX_STEPS = 20 -- for each picture, like the game
 local MARGIN = 2     -- a drop changes places this much before it hits
 
-idlemod.hook(mhk3.symbols.use_item, function(original, kart, time, seconds)
+restomod.hook(mhk3.symbols.use_item, function(original, kart, time, seconds)
     local race = running_race()
     for _, kind in ipairs(race and kinds or {}) do
         if kind.item == kart.item and kind.is_live(kart) and not (kind.holds and kind.holds(kart, race)) then
@@ -27,9 +27,9 @@ idlemod.hook(mhk3.symbols.use_item, function(original, kart, time, seconds)
 end)
 
 -- The game skips a hit while another kart still suffers from a mine of the same driver.
-idlemod.patch(0x4A9380, "0F 84 72 04 00 00", "0F 1F 44 00 00 90")
+restomod.patch(0x4A9380, "0F 84 72 04 00 00", "0F 1F 44 00 00 90")
 -- A second after a hit, the game removes the rocket of the driver who fired again. By then it can be a new one.
-idlemod.patch(0x5014D6, "0F 8C E8 00 00 00", "E9 E9 00 00 00 90")
+restomod.patch(0x5014D6, "0F 8C E8 00 00 00", "E9 E9 00 00 00 90")
 
 -- The distance to the nearest kart that the item can hit.
 local function reach(kind, race, owner, from)
@@ -46,7 +46,7 @@ local function reach(kind, race, owner, from)
 end
 
 local last_time = 0
-idlemod.on_frame(function()
+restomod.on_frame(function()
     local race = running_race()
     if not race then
         last_time = 0

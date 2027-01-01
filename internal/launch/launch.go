@@ -17,19 +17,19 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/SKevo18/idlemod/internal/archive"
-	"github.com/SKevo18/idlemod/internal/game"
-	"github.com/SKevo18/idlemod/internal/mod"
+	"github.com/SKevo18/restomod/internal/archive"
+	"github.com/SKevo18/restomod/internal/game"
+	"github.com/SKevo18/restomod/internal/mod"
 )
 
 //go:embed all:runtime
 var runtimeFiles embed.FS
 
 const (
-	launcherName = "idlemod-launch.exe"
+	launcherName = "restomod-launch.exe"
 	manifestName = "files.txt"
 	dataName     = "data.bin"
-	logName      = "idlemod.log"
+	logName      = "restomod.log"
 )
 
 // ErrNoRuntime is returned by a build without the Windows programs.

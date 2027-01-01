@@ -2,7 +2,7 @@
 
 local ffi = require "ffi"
 local our = require "mod.session"
-local mhk4 = idlemod.game
+local mhk4 = restomod.game
 local symbols, kinds = mhk4.symbols, mhk4.items
 
 -- Items that become a thing on the track. The value is true if they belong to one driver.
@@ -15,8 +15,8 @@ local NO_SOUND = 0xFFFF
 -- How close a kart must be for the electric ray and the turtle shell of another one, as in the game.
 local RAY_RANGE, RAM_RANGE = 9, 2.5
 
-local hit_kart = idlemod.func(symbols.hit_kart)
-local add_projectile = idlemod.func(symbols.add_projectile)
+local hit_kart = restomod.func(symbols.hit_kart)
+local add_projectile = restomod.func(symbols.add_projectile)
 
 local items = {}
 
@@ -61,7 +61,7 @@ function items.ram(kart, slot)
     end
 end
 
-idlemod.hook(symbols.use_item, function(original, kart)
+restomod.hook(symbols.use_item, function(original, kart)
     if our.race() and kart.number == our.session.player and kart.item == kinds.electric_ray and kart.finished == 0 then
         our.session.race:send("ray", {})
     end
@@ -69,12 +69,12 @@ idlemod.hook(symbols.use_item, function(original, kart)
 end)
 
 -- A crash of the own game would also end the race for the others.
-idlemod.hook(symbols.play_sound, function(original, program, sound)
+restomod.hook(symbols.play_sound, function(original, program, sound)
     if our.race() and sound == NO_SOUND then return nil end
     return original(program, sound)
 end)
 
-idlemod.hook(symbols.add_projectile, function(original, list, item, at, direction, owner)
+restomod.hook(symbols.add_projectile, function(original, list, item, at, direction, owner)
     original(list, item, at, direction, owner)
     if our.race() and owner == our.session.player then
         our.session.race:send("shot", {item = item, x = at[0], y = at[1], z = at[2],
@@ -83,7 +83,7 @@ idlemod.hook(symbols.add_projectile, function(original, list, item, at, directio
 end)
 
 -- In the LAN mode the computer of the attacker decides what was hit. Here each player decides it for the own kart.
-idlemod.hook(symbols.touch_projectile, function(original, settings, joint, contact)
+restomod.hook(symbols.touch_projectile, function(original, settings, joint, contact)
     if our.race() then
         local is_first = contact.a.object.surface == PROJECTILE_SURFACE
         local geom, other = is_first and contact.a or contact.b, is_first and contact.b or contact.a

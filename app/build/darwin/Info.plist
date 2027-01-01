@@ -5,11 +5,11 @@
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleName</key>
-    <string>Idlemod</string>
+    <string>Restomod</string>
     <key>CFBundleExecutable</key>
-    <string>idlemod</string>
+    <string>restomod</string>
     <key>CFBundleIdentifier</key>
-    <string>ac.svit.idlemod</string>
+    <string>ac.svit.restomod</string>
     <key>CFBundleVersion</key>
     <string>2.0.0</string>
     <key>CFBundleShortVersionString</key>

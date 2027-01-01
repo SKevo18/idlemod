@@ -13,7 +13,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/SKevo18/idlemod/internal/ghosts"
+	"github.com/SKevo18/restomod/internal/ghosts"
 )
 
 func main() {

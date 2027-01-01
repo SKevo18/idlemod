@@ -1,7 +1,7 @@
 -- The page for the vote about the next track, with a picture of each track.
 local menu = require "games.mhk_2.menu"
 local texts = require "games.mhk_2.menu.texts"
-local mhk2 = idlemod.game
+local mhk2 = restomod.game
 local text, is_pressed = mhk2.to_text, menu.is_pressed
 
 local VOTE_COLUMNS = 4

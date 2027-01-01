@@ -8,5 +8,5 @@ for file in data/*; do
     name=$(basename "$file")
     [ "$name" = README.md ] && continue
     echo "Unpacking $file"
-    go run ./cmd/idlemod unpack "${name%%.*}" "$file" "unpacked/${name%.*}"
+    go run ./cmd/restomod unpack "${name%%.*}" "$file" "unpacked/${name%.*}"
 done

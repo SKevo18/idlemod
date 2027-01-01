@@ -9,7 +9,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/SKevo18/idlemod/internal/archive"
+	"github.com/SKevo18/restomod/internal/archive"
 )
 
 func contentFiles(contents map[string]string) map[string]archive.File {

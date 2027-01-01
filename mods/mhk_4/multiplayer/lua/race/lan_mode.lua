@@ -5,10 +5,10 @@ local races = require "games.mhk_4.races"
 local our = require "mod.session"
 local hud = require "mod.race.hud"
 local karts = require "mod.race.karts"
-local mhk4 = idlemod.game
+local mhk4 = restomod.game
 local symbols = mhk4.symbols
 
-local set_start_text = idlemod.func(symbols.set_start_text)
+local set_start_text = restomod.func(symbols.set_start_text)
 
 -- The LAN mode leaves a race without a connection, and this is where the game looks for one.
 local connected = ffi.cast("uint8_t *", 0x554330 + 0x14)
@@ -41,12 +41,12 @@ function lan_mode.start(race)
 end
 
 -- The shared code shows the results, and a race with others is no record.
-idlemod.hook(symbols.show_results, function(original, game_race)
+restomod.hook(symbols.show_results, function(original, game_race)
     return our.race() and 0 or original(game_race)
 end)
 
 -- The race of the others goes on without the window.
-idlemod.hook(symbols.window_procedure, function(original, window, message, w, l)
+restomod.hook(symbols.window_procedure, function(original, window, message, w, l)
     local result = original(window, message, w, l)
     if our.race() then is_awake[0] = 1 end
     return result

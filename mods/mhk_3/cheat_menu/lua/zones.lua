@@ -1,7 +1,7 @@
 -- What the zones of a track do to the karts of the players.
 
 local ffi = require "ffi"
-local mhk3, menu = idlemod.game, idlemod.menu
+local mhk3, menu = restomod.game, restomod.menu
 
 -- The zones of a track are meshes. The game calls a function for each contact of a kart with one, and these change it
 -- for the karts of the players. Opponents keep the zones, because they need them to get free again.
@@ -10,14 +10,14 @@ local reset_zones = menu.mode("reset_zones", "Zones that set you back: normal, n
 local fall_zones = menu.mode("fall_zones", "Gaps you fall into: normal, solid ground, wall", zone_states)
 
 local WHEEL, KART = 5, 6
-local touch_wall = idlemod.func(mhk3.symbols.touch_wall)
+local touch_wall = restomod.func(mhk3.symbols.touch_wall)
 
 local function part_of(contact, kind)
     local a, b = contact.a.data, contact.b.data
     return a.kind == kind and a.number or b.number
 end
 
-idlemod.hook(mhk3.symbols.touch_reset, function(original, this, surface, contact)
+restomod.hook(mhk3.symbols.touch_reset, function(original, this, surface, contact)
     local race, number = mhk3.race(), part_of(contact, KART)
     if reset_zones.state == "off" or not race or not mhk3.is_player(race, number) then
         return original(this, surface, contact)
@@ -69,7 +69,7 @@ local function block(kart, edge, contact, wheel, time)
     kart.wall_depth = 0.1
 end
 
-idlemod.hook(mhk3.symbols.touch_fall, function(original, this, surface, contact)
+restomod.hook(mhk3.symbols.touch_fall, function(original, this, surface, contact)
     local race, part = mhk3.race(), part_of(contact, WHEEL)
     local number, wheel = math.floor(part / 5), part % 5
     if fall_zones.state == "off" or not race or not mhk3.is_player(race, number)

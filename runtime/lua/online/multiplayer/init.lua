@@ -45,7 +45,7 @@ local all_texts = require "online.multiplayer.texts"
 require "online.motion" -- for the type mp_state
 local ffi = require "ffi"
 
-local DEFAULT_SERVER = "play.moorhuhn.online:24570"
+local DEFAULT_SERVER = "play-og.moorhuhn.online:24570"
 local SEND_RATE = 1 / 20 -- seconds
 local START_TIMEOUT = 15 -- seconds that a game can stay in its menu after start()
 
@@ -60,10 +60,10 @@ local state_size = ffi.sizeof("mp_state")
 mp.session = session
 
 local function notice(format, ...)
-    table.insert(session.notices, {text = format:format(...), ends = idlemod.time() + 5})
+    table.insert(session.notices, {text = format:format(...), ends = restomod.time() + 5})
 end
 
-local function save() idlemod.save("multiplayer", saved) end
+local function save() restomod.save("multiplayer", saved) end
 
 function mp.name() return saved.name end
 function mp.driver() return saved.drivers[adapter.id] or 1 end
@@ -89,7 +89,7 @@ local function call(name, ...)
     local arguments, count = {...}, select("#", ...)
     local results = {xpcall(function() return adapter[name](unpack(arguments, 1, count)) end, debug.traceback)}
     if results[1] then return unpack(results, 2, 4) end
-    idlemod.log("error in %s of the multiplayer mod: %s", name, results[2])
+    restomod.log("error in %s of the multiplayer mod: %s", name, results[2])
     session.error = texts.broken
     if name ~= "leave" then mp.quit_race() end
 end
@@ -122,7 +122,7 @@ end
 function handlers.race(message)
     end_race()
     local race = race_class.new(client, message, adapter)
-    if race.local_slot then session.race, race.received = race, idlemod.time() end
+    if race.local_slot then session.race, race.received = race, restomod.time() end
 end
 
 function handlers.go(message, race) race.go_at = message.at end
@@ -172,7 +172,7 @@ local function on_state(number, slot, time, body)
     if session.race and session.race.number == number then session.race:on_state(slot, time, body) end
 end
 
-function mp.server() return os.getenv("IDLEMOD_SERVER") or saved.server or DEFAULT_SERVER end
+function mp.server() return os.getenv("RESTOMOD_SERVER") or saved.server or DEFAULT_SERVER end
 
 -- Sends a message, after connecting if that is necessary.
 local function ask(message)
@@ -244,7 +244,7 @@ end
 function mp.game() return client and client.game end
 
 local function update_race()
-    local race, now = session.race, idlemod.time()
+    local race, now = session.race, restomod.time()
     local phase = call("phase")
     if session.race ~= race then return end
     if not race.started then
@@ -299,7 +299,7 @@ local function on_frame()
         client:poll()
         if client.status == "closed" then
             local problem = client.problem and texts.lost
-            idlemod.log("connection lost: %s", client.problem)
+            restomod.log("connection lost: %s", client.problem)
             client, session.lobby = nil, nil
             end_race()
             session.error = problem
@@ -307,26 +307,26 @@ local function on_frame()
         end
     end
     if session.race then update_race() end
-    while session.notices[1] and session.notices[1].ends < idlemod.time() do table.remove(session.notices, 1) end
+    while session.notices[1] and session.notices[1].ends < restomod.time() do table.remove(session.notices, 1) end
     show_menu()
 end
 
 -- Starts the mod of a game.
 function mp.run(game_adapter)
     adapter = game_adapter
-    saved = idlemod.load("multiplayer")
+    saved = restomod.load("multiplayer")
     saved.drivers = type(saved.drivers) == "table" and saved.drivers or {}
     if type(saved.name) ~= "string" or saved.name == "" then
-        saved.name = ("Chicken %d"):format(math.floor(idlemod.time() * 1000) % 9000 + 1000)
+        saved.name = ("Chicken %d"):format(math.floor(restomod.time() * 1000) % 9000 + 1000)
     end
-    idlemod.menu.text("server", "Server for online races, as host:port", mp.server(), function(value)
+    restomod.menu.text("server", "Server for online races, as host:port", mp.server(), function(value)
         if not value:find("^.+:%d+$") then error("the server has to look like example.com:24570", 0) end
         saved.server = value
         save()
     end)
     texts = all_texts[adapter.language]
     screens = make_screens(mp, adapter, texts)
-    idlemod.on_frame(on_frame)
+    restomod.on_frame(on_frame)
 end
 
 return mp

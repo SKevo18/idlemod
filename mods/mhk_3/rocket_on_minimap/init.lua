@@ -1,10 +1,11 @@
-local mhk3 = idlemod.game
+local mhk3 = restomod.game
 local symbols = mhk3.symbols
-local show, hide, move = idlemod.func(symbols.show_dot), idlemod.func(symbols.hide_dot), idlemod.func(symbols.move_dot)
+local show, hide = restomod.func(symbols.show_dot), restomod.func(symbols.hide_dot)
+local move = restomod.func(symbols.move_dot)
 
 local FIRST_DOT, LAST_DOT = 6, 17 -- the game itself only uses the first six, one for each kart
 
-idlemod.hook(symbols.update_minimap, function(original, race)
+restomod.hook(symbols.update_minimap, function(original, race)
     original(race)
     local dot = FIRST_DOT
     local function add(rocket)

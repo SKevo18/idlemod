@@ -50,7 +50,7 @@ function mh1.nearest_chicken()
 end
 
 mh1.speed = 1  -- of everything that flies, falls or turns
-idlemod.hook(mh1.symbols.move, function(original)
+restomod.hook(mh1.symbols.move, function(original)
     local time = mh1.frame_time[0]
     mh1.frame_time[0] = time * mh1.speed
     original()
@@ -60,7 +60,7 @@ end)
 -- The round keeps the time that is left in a variable on its stack, which is out of reach. But it subtracts the frame
 -- time from memory once per frame, and that can come from here.
 local step, frozen, added = ffi.new("float[1]"), false, 0
-local own_step = idlemod.patches{
+local own_step = restomod.patches{
     {0x407B18, "D8 25 70 77 45 00", "D8 25 " .. values.to_code(step)},
 }
 function mh1.freeze_time(on)
@@ -68,7 +68,7 @@ function mh1.freeze_time(on)
     own_step(on)
 end
 function mh1.add_time(seconds) added = added + seconds end
-idlemod.on_frame(function()
+restomod.on_frame(function()
     step[0] = 0
     if added > 0 then step[0], added = (frozen and 0 or mh1.frame_time[0]) - added * 1000, 0 end
     own_step(frozen or step[0] ~= 0)

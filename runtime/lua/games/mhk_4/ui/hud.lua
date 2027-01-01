@@ -36,7 +36,7 @@ function hud.nametags(root, build, count)
     local labels = {}
     for i = 1, count do labels[i] = {window = build.label(root, {0, 0, 0.4, 0.06}, 26, "HorzCentred"), text = ""} end
     return function(tags)
-        local width, height = idlemod.screen()
+        local width, height = restomod.screen()
         for i, label in ipairs(labels) do
             local tag = tags[i]
             local is_near = tag and tag.distance < NAMETAG_RANGE

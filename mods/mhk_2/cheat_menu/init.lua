@@ -1,10 +1,10 @@
-local mhk2, menu = idlemod.game, idlemod.menu
+local mhk2, menu = restomod.game, restomod.menu
 
 -- The order of these is the order in the menu.
 require "mod.items"
 require "mod.driving"
 
-menu.toggle("no_opponent_items", "Opponents never use their items", idlemod.patches{{0x43A5F4, "75 04", "EB 04"}})
+menu.toggle("no_opponent_items", "Opponents never use their items", restomod.patches{{0x43A5F4, "75 04", "EB 04"}})
 
 menu.action("last_lap", "Go to the last lap of a championship race", function()
     local parameters, cars = mhk2.parameters(), mhk2.players()

@@ -63,7 +63,7 @@ function mh2.nearest_chicken()
 end
 
 mh2.speed = 1  -- of the targets
-idlemod.hook(mh2.symbols.move_targets, function(original, this)
+restomod.hook(mh2.symbols.move_targets, function(original, this)
     local program = mh2.program
     local time = program.frame_time
     program.frame_time = time * mh2.speed
@@ -72,9 +72,9 @@ idlemod.hook(mh2.symbols.move_targets, function(original, this)
 end)
 
 -- on_miss(function() return target end): a shot hits nothing, but it can hit the target with this number instead
-local miss = idlemod.event()
+local miss = restomod.event()
 mh2.on_miss = miss.add
-idlemod.hook(mh2.symbols.find_target, function(original, this)
+restomod.hook(mh2.symbols.find_target, function(original, this)
     original(this)
     if mh2.program.target == -1 then mh2.program.target = miss.fire(nil, -1) end
 end)

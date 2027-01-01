@@ -6,8 +6,8 @@ local mhk3 = require "games.mhk_3"
 local gui = require "games.mhk_3.ui.gui"
 local symbols = mhk3.symbols
 
-local click_sound = idlemod.func(symbols.click_sound)
-local change_page = idlemod.func(symbols.change_page)
+local click_sound = restomod.func(symbols.click_sound)
+local change_page = restomod.func(symbols.change_page)
 
 local ESCAPE = 0x1B
 
@@ -161,7 +161,7 @@ function pages.new(options)
     return owner
 end
 
-idlemod.hook(symbols.run_menu, function(original, this)
+restomod.hook(symbols.run_menu, function(original, this)
     menu = this
     for _, owner in ipairs(owners) do owner.frame() end
     for _, action in ipairs(gui.take_clicks()) do
@@ -172,14 +172,14 @@ idlemod.hook(symbols.run_menu, function(original, this)
 end)
 
 -- The game deletes the menu before it loads a race.
-idlemod.hook(symbols.load_race, function(original, ...)
+restomod.hook(symbols.load_race, function(original, ...)
     menu = nil
     gui.forget_clicks()
     for _, owner in ipairs(owners) do owner.forget() end
     return original(...)
 end)
 
-idlemod.on_key(ESCAPE, function()
+restomod.on_key(ESCAPE, function()
     for _, owner in ipairs(owners) do
         if owner.is_open() then owner.back() end
     end

@@ -26,7 +26,7 @@ typedef struct {
     size_t unsent_size;
 } Connection;
 
-static const char *const class_name = "idlemod.connection";
+static const char *const class_name = "restomod.connection";
 
 static void release(Connection *c) {
     if (InterlockedDecrement(&c->users)) return;

@@ -14,7 +14,7 @@ local config_names = {
 
 -- Names and texts of the game.
 local function add_names(game)
-    local make_name = idlemod.func(game.symbols.make_name)
+    local make_name = restomod.func(game.symbols.make_name)
     local names = {}
 
     -- The game compares names without upper and lower case. Each text is only converted once.
@@ -37,7 +37,7 @@ end
 local function add_items(game)
     game.items = {"rocket", "fireball", "weight", "water_bomb", "hammer", "gum", "hole", "spikes", "sun", "turbo"}
 
-    local pick_up = idlemod.func(game.symbols.pick_up)
+    local pick_up = restomod.func(game.symbols.pick_up)
     local order = ffi.cast("int32_t *", game.symbols.item_order)
 
     -- Which of game.items a name such as "pickup:rakete" means, or nil.
@@ -68,7 +68,7 @@ return function(title, symbols)
 
     -- The track that is running, or nil in the menus.
     function game.track()
-        local level = idlemod.follow("mhk_track *", symbols.application, 0x70)
+        local level = restomod.follow("mhk_track *", symbols.application, 0x70)
         if level and level[0] ~= nil and level[0].class_address == symbols.track_class then return level[0] end
     end
 
@@ -83,7 +83,7 @@ return function(title, symbols)
 
     -- The functions that only multiplayer needs. Not every game has their addresses.
     game.functions = {}
-    for name, symbol in pairs(symbols.functions or {}) do game.functions[name] = idlemod.func(symbol) end
+    for name, symbol in pairs(symbols.functions or {}) do game.functions[name] = restomod.func(symbol) end
 
     function game.application() return ffi.cast("mhk_application **", symbols.application)[0] end
 

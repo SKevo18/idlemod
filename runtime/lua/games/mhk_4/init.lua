@@ -51,8 +51,8 @@ function mhk4.rivals()
     return list
 end
 
-local get_money = idlemod.func(mhk4.symbols.get_money)
-local set_money = idlemod.func(mhk4.symbols.set_money)
+local get_money = restomod.func(mhk4.symbols.get_money)
+local set_money = restomod.func(mhk4.symbols.set_money)
 
 -- The player's money of the career, or nil if there is no profile. The shop shows a new amount when it opens again.
 local function profiles()

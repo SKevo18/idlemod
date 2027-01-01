@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/SKevo18/idlemod/internal/archive"
+	"github.com/SKevo18/restomod/internal/archive"
 )
 
 func install(t *testing.T, id, dir string) {

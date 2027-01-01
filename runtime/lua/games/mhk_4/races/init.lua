@@ -21,8 +21,8 @@ local mhk4 = require "games.mhk_4"
 local karts = require "games.mhk_4.races.karts"
 local symbols = mhk4.symbols
 
-local set_string = idlemod.func(symbols.set_string)
-local remove_kart = idlemod.func(symbols.remove_kart)
+local set_string = restomod.func(symbols.set_string)
+local remove_kart = restomod.func(symbols.remove_kart)
 
 -- The names in the config.xml of the game
 local TRACKS = {"berlin", "sydney", "macao", "stpetersburg", "mexico", "peking", "miami", "vegas", "dubai"}
@@ -106,10 +106,10 @@ end
 local take_figure = {}
 for i = 2, 7 do
     local push = ("6A %02X"):format(i)
-    take_figure[i] = idlemod.patches{{0x49C852, "6A 01", push}, {0x49D5E4, "6A 01", push}}
+    take_figure[i] = restomod.patches{{0x49C852, "6A 01", push}, {0x49D5E4, "6A 01", push}}
 end
 
-idlemod.hook(symbols.create_kart, function(original, kart, renderer, scene, number, config, ...)
+restomod.hook(symbols.create_kart, function(original, kart, renderer, scene, number, config, ...)
     local count = 1
     if current and not current.is_over then
         for i = 1, number do
@@ -122,7 +122,7 @@ idlemod.hook(symbols.create_kart, function(original, kart, renderer, scene, numb
     return result
 end)
 
-idlemod.hook(symbols.update_race, function(original, game_race, input)
+restomod.hook(symbols.update_race, function(original, game_race, input)
     local race = races.running(current) and current
     if race then
         race.picture = race.picture + 1
@@ -132,7 +132,7 @@ idlemod.hook(symbols.update_race, function(original, game_race, input)
     if race and race.after_update then race.after_update(game_race) end
 end)
 
-idlemod.hook(symbols.update_remote_kart, function(original, kart, time, step)
+restomod.hook(symbols.update_remote_kart, function(original, kart, time, step)
     local slot = kart.number + 1
     local game_race = races.running(current)
     local puppet = game_race and current.puppets[slot]
@@ -159,7 +159,7 @@ idlemod.hook(symbols.update_remote_kart, function(original, kart, time, step)
 end)
 
 -- The game sorts the karts by lap and place, and those that drive on after the finish must not swap their ranks.
-idlemod.hook(symbols.update_ranks, function(original, game_race)
+restomod.hook(symbols.update_ranks, function(original, game_race)
     if not races.running(current) then return original(game_race) end
     local laps, finished = {}, {}
     for i = 0, game_race.kart_count - 1 do
@@ -177,12 +177,12 @@ idlemod.hook(symbols.update_ranks, function(original, game_race)
     for i, lap in pairs(laps) do game_race.karts[i].lap = lap end
 end)
 
-idlemod.hook(symbols.move_map_point, function(original, hud, number, at)
+restomod.hook(symbols.move_map_point, function(original, hud, number, at)
     local puppet = races.running(current) and current.puppets[number + 1]
     if not (puppet and puppet.is_gone) then original(hud, number, at) end
 end)
 
-idlemod.hook(symbols.delete_race, function(original, game_race)
+restomod.hook(symbols.delete_race, function(original, game_race)
     original(game_race)
     if current then
         if current.on_delete then current.on_delete() end
@@ -191,7 +191,7 @@ idlemod.hook(symbols.delete_race, function(original, game_race)
 end)
 
 -- The program writes the result of a career race after delete_race, so it must not see the old settings before this.
-idlemod.hook(symbols.create_main_page, function(original, game_menu)
+restomod.hook(symbols.create_main_page, function(original, game_menu)
     original(game_menu)
     if current and current.is_over then restore(mhk4.program().settings, current.saved) end
 end)

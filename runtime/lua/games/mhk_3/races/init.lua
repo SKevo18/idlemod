@@ -36,7 +36,7 @@ local MOST_KARTS = 6
 
 -- The game makes six karts for every race and one for a time trial. In a race of a mod it reads the number from here.
 local kart_count = ffi.new("int32_t[1]", MOST_KARTS)
-local set_kart_count = idlemod.patches {
+local set_kart_count = restomod.patches {
     {0x4AB072, "8B 57 28 F7 DA 1B D2 83 E2 05 42", "8B 15 " .. values.to_code(kart_count) .. " 0F 1F 44 00 00"},
 }
 
@@ -83,12 +83,12 @@ function races.leave(race)
     if race.game then race.game.is_over = 1 end
 end
 
-idlemod.hook(symbols.run_menu, function(original, this)
+restomod.hook(symbols.run_menu, function(original, this)
     menu = this
     return original(this)
 end)
 
-idlemod.hook(symbols.load_race, function(original, game, sounds, device, settings)
+restomod.hook(symbols.load_race, function(original, game, sounds, device, settings)
     menu = nil
     local race = puppets.race
     if not race then return original(game, sounds, device, settings) end
@@ -103,7 +103,7 @@ idlemod.hook(symbols.load_race, function(original, game, sounds, device, setting
     return result
 end)
 
-idlemod.hook(symbols.unload_race, function(original, game)
+restomod.hook(symbols.unload_race, function(original, game)
     local race = puppets.race
     if not race then return original(game) end
     local settings = game.settings

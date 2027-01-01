@@ -4,7 +4,7 @@ local ffi = require "ffi"
 local session = require "mod.session"
 local values = require "lib.values"
 local place_of = require("mod.race.kart").place_of
-local game = idlemod.game
+local game = restomod.game
 local call = game.functions
 local clamp = values.clamp
 
@@ -57,7 +57,7 @@ end
 
 -- While a track loads, the game makes a kart for each of the five drivers. The one of the player becomes all karts of
 -- the race, and the others none.
-idlemod.hook(game.symbols.functions.create_kart, function(original, track, driver, kind, place_kind, x, y, height,
+restomod.hook(game.symbols.functions.create_kart, function(original, track, driver, kind, place_kind, x, y, height,
                                                           rotation_kind, yaw)
     if not session.race or track.state ~= 1 then
         return original(track, driver, kind, place_kind, x, y, height, rotation_kind, yaw)

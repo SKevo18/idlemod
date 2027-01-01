@@ -15,7 +15,7 @@ void __stdcall Sleep(unsigned long);
 local winmm = ffi.load("winmm")
 local free_music = {0x488FD0, "void (__thiscall *)(void *)", "56 68 18 FE 59 00 8B F1"}
 
-idlemod.hook(free_music, function(original, this)
+restomod.hook(free_music, function(original, this)
     local music = ffi.cast("mhk2_music *", this)
     if music.has_timer ~= 0 then
         winmm.timeKillEvent(music.timer)
@@ -29,6 +29,6 @@ idlemod.hook(free_music, function(original, this)
         ffi.C.Sleep(1)
         waited = waited + 1
     end
-    if waited > 0 then idlemod.log("waited for a music refill (%d x 1 ms), this could have been a crash", waited) end
+    if waited > 0 then restomod.log("waited for a music refill (%d x 1 ms), this could have been a crash", waited) end
     original(this)
 end)

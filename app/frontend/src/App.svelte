@@ -1,8 +1,8 @@
 <script lang="ts">
   import { Events, System } from "@wailsio/runtime";
   import { SvelteSet } from "svelte/reactivity";
-  import { App as Backend, type State } from "../bindings/github.com/SKevo18/idlemod/app";
-  import type { Game, Mod } from "../bindings/github.com/SKevo18/idlemod/internal/library";
+  import { App as Backend, type State } from "../bindings/github.com/SKevo18/restomod/app";
+  import type { Game, Mod } from "../bindings/github.com/SKevo18/restomod/internal/library";
   import GameView from "./GameView.svelte";
   import Icon from "./Icon.svelte";
   import { messageOf } from "./errors";
@@ -151,7 +151,7 @@
       <div class="empty">
         <h1>No games found</h1>
         <p>
-          Idlemod looked for supported games in the usual places.<br />
+          Restomod looked for supported games in the usual places.<br />
           You can also add them manually.
         </p>
         <button class="button" onclick={() => run("", Backend.AddFolder)}>

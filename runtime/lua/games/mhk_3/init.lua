@@ -51,8 +51,8 @@ mhk3.extra_rockets = {}
 
 -- Functions that one mod calls and another one hooks. They are here because a function has other bytes after a hook.
 -- symbols.lua describes what they do.
-mhk3.set_item = idlemod.func(mhk3.symbols.set_item)
-mhk3.use_item = idlemod.func(mhk3.symbols.use_item)
-mhk3.mute_race = idlemod.func(mhk3.symbols.mute_race)
+mhk3.set_item = restomod.func(mhk3.symbols.set_item)
+mhk3.use_item = restomod.func(mhk3.symbols.use_item)
+mhk3.mute_race = restomod.func(mhk3.symbols.mute_race)
 
 return mhk3

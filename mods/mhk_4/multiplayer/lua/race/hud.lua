@@ -4,7 +4,7 @@ local mp = require "online.multiplayer"
 local builder = require "games.mhk_4.ui.builder"
 local hud_parts = require "games.mhk_4.ui.hud"
 local our = require "mod.session"
-local mhk4 = idlemod.game
+local mhk4 = restomod.game
 local gui = mhk4.gui
 
 local YELLOW, WHITE = builder.YELLOW, builder.WHITE
@@ -54,7 +54,7 @@ local function draw(is_waiting)
     end
 end
 
-idlemod.hook(mhk4.symbols.draw_projectiles, function(original, list, time, step, camera)
+restomod.hook(mhk4.symbols.draw_projectiles, function(original, list, time, step, camera)
     original(list, time, step, camera)
     local game_race = our.race()
     if not game_race then return end

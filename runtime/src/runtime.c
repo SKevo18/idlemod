@@ -24,7 +24,7 @@ void to_utf8(const wchar_t *text, char *out, int size) {
 }
 
 // Lua uses this function instead of fopen, whose names cannot have every character. See build.sh.
-FILE *idlemod_fopen(const char *name, const char *mode) {
+FILE *restomod_fopen(const char *name, const char *mode) {
     wchar_t wide_name[MAX_PATH], wide_mode[16];
     if (!MultiByteToWideChar(CP_UTF8, 0, name, -1, wide_name, MAX_PATH) ||
         !MultiByteToWideChar(CP_UTF8, 0, mode, -1, wide_mode, 16)) {
@@ -195,7 +195,7 @@ static int traceback(lua_State *L) {
     return 1;
 }
 
-// Runs lua/idlemod/init.lua, which loads the mods. The base is the address of the exe.
+// Runs lua/restomod/init.lua, which loads the mods. The base is the address of the exe.
 void start_lua(const wchar_t *mods, const char *hash, const void *base) {
     game_base = base;
     static const luaL_Reg functions[] = {
@@ -221,7 +221,7 @@ void start_lua(const wchar_t *mods, const char *hash, const void *base) {
     http_register(L);
     lua_pushcfunction(L, traceback);
     lua_pushfstring(L, "%slua\\", lua_dir);
-    int failed = luaL_loadfile(L, lua_pushfstring(L, "%sidlemod\\init.lua", lua_tostring(L, 2)));
+    int failed = luaL_loadfile(L, lua_pushfstring(L, "%srestomod\\init.lua", lua_tostring(L, 2)));
     if (!failed) {
         lua_newtable(L);
         luaL_register(L, NULL, functions);
@@ -241,7 +241,7 @@ void start_lua(const wchar_t *mods, const char *hash, const void *base) {
 }
 
 // The rest makes the DLL start by itself. test/check.c has its own start.
-#ifndef IDLEMOD_CHECK
+#ifndef RESTOMOD_CHECK
 static uint8_t *entry_point;
 static uint8_t entry_bytes[5];
 
@@ -255,21 +255,21 @@ static void start(void) {
     GetModuleFileNameW(NULL, exe, MAX_PATH);
     wcscpy_s(folder, MAX_PATH, exe);
     wcsrchr(folder, L'\\')[1] = 0;
-    if (!GetEnvironmentVariableW(L"IDLEMOD_LOG", log_path, MAX_PATH))
-        _snwprintf_s(log_path, MAX_PATH + 16, _TRUNCATE, L"%lsidlemod.log", folder);
+    if (!GetEnvironmentVariableW(L"RESTOMOD_LOG", log_path, MAX_PATH))
+        _snwprintf_s(log_path, MAX_PATH + 16, _TRUNCATE, L"%lsrestomod.log", folder);
     log_file = _wfopen(log_path, L"w");
     static char exe_name[MAX_PATH * 3];
     to_utf8(exe, exe_name, sizeof exe_name);
-    log_line("idlemod runtime, %s", exe_name);
+    log_line("restomod runtime, %s", exe_name);
     AddVectoredExceptionHandler(1, log_crash);
 
     if (MH_Initialize() != MH_OK) {
         log_line("error: cannot start MinHook");
         return;
     }
-    if (GetEnvironmentVariableW(L"IDLEMOD_FILES", manifest, MAX_PATH) && !files_start(manifest, folder))
+    if (GetEnvironmentVariableW(L"RESTOMOD_FILES", manifest, MAX_PATH) && !files_start(manifest, folder))
         log_line("error: the game runs with its original files");
-    if (!GetEnvironmentVariableW(L"IDLEMOD_MODS", mods, sizeof mods / sizeof *mods)) return;
+    if (!GetEnvironmentVariableW(L"RESTOMOD_MODS", mods, sizeof mods / sizeof *mods)) return;
     if (sha256_file(exe, hash)) start_lua(mods, hash, GetModuleHandleW(NULL));
     else log_line("error: cannot read the exe");
 }

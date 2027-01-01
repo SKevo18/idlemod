@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { App as Backend } from "../bindings/github.com/SKevo18/idlemod/app";
-  import type { Wine } from "../bindings/github.com/SKevo18/idlemod/internal/launch";
+  import { App as Backend } from "../bindings/github.com/SKevo18/restomod/app";
+  import type { Wine } from "../bindings/github.com/SKevo18/restomod/internal/launch";
   import Dialog from "./Dialog.svelte";
   import Icon from "./Icon.svelte";
 
@@ -28,7 +28,7 @@
   {#snippet children(attempt)}
     <div class="field">
       <label for="program">Wine program</label>
-      <span class="hint" title="Idlemod finds CrossOver bottles and Wine prefixes by itself. With a program here, all games start with it instead.">
+      <span class="hint" title="Restomod finds CrossOver bottles and Wine prefixes by itself. With a program here, all games start with it instead.">
         <Icon name="info" size={16} />
       </span>
       <input id="program" bind:value={program} placeholder="Found automatically" spellcheck="false" autocomplete="off" />

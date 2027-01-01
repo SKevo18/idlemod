@@ -47,9 +47,9 @@ typedef struct { uint8_t _0[0x394]; uint8_t show_debug_info; } mhw_hud;
 #pragma pack(pop)
 ]]
 
-function mhw.game() return idlemod.follow("mhw_game", 0x541F70, 0) end
-function mhw.score() return idlemod.follow("mhw_score", 0x542044, 0) end
-function mhw.hud() return idlemod.follow("mhw_hud", 0x542064, 0) end
+function mhw.game() return restomod.follow("mhw_game", 0x541F70, 0) end
+function mhw.score() return restomod.follow("mhw_score", 0x542044, 0) end
+function mhw.hud() return restomod.follow("mhw_hud", 0x542064, 0) end
 
 local levels = {[4] = 0x54200C, [5] = 0x542010, [6] = 0x542014, [7] = 0x542018}
 
@@ -57,10 +57,10 @@ local levels = {[4] = 0x54200C, [5] = 0x542010, [6] = 0x542014, [7] = 0x542018}
 function mhw.level()
     local game = mhw.game()
     local address = game and levels[game.state]
-    return address and idlemod.follow("mhw_level", address, 0x38)
+    return address and restomod.follow("mhw_level", address, 0x38)
 end
 
-local push_event = idlemod.func(mhw.symbols.push_event)
+local push_event = restomod.func(mhw.symbols.push_event)
 
 -- Sends one of mhw.events. Returns false if the game has not started yet.
 function mhw.send(event)

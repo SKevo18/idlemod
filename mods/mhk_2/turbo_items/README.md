@@ -4,4 +4,4 @@
 
 **Category:** Items
 
-This is a script, so it only works from the Idlemod app.
+This is a script, so it only works from the Restomod app.

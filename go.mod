@@ -1,4 +1,4 @@
-module github.com/SKevo18/idlemod
+module github.com/SKevo18/restomod
 
 go 1.27.0
 

@@ -1,4 +1,4 @@
-local dvs, menu = idlemod.game, idlemod.menu
+local dvs, menu = restomod.game, restomod.menu
 
 -- Calls a function for each running script of the kinds. Between levels there is no player.
 local function each(kinds, handler)
@@ -100,7 +100,7 @@ dvs.on_script(function(script, kind)
     end
 end)
 
-idlemod.on_frame(function()
+restomod.on_frame(function()
     if not invincible.on and not air_jumps.on then return end
     each({"player", "mount"}, function(script)
         if invincible.on then script:member("m_isInvulnerable")[0] = 1 end

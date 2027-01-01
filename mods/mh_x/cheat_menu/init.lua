@@ -1,10 +1,10 @@
-local mhx = idlemod.game
-local menu = idlemod.menu
+local mhx = restomod.game
+local menu = restomod.menu
 
-menu.toggle("infinite_ammo", "You never have to reload", idlemod.patches{
+menu.toggle("infinite_ammo", "You never have to reload", restomod.patches{
     {0x419C67, "49 B8 1E 00 00 00", "90 B8 1E 00 00 00"},  -- one shell less
 })
-menu.toggle("freeze_time", "The clock stands still", idlemod.patches{
+menu.toggle("freeze_time", "The clock stands still", restomod.patches{
     {0x41B7C7, "A3 9C 1E 58 00", "0F 1F 44 00 00"},  -- sets the time that is left
 })
 menu.action("add_time", "Get 10 more seconds", function()

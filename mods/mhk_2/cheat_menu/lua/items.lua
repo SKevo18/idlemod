@@ -1,5 +1,5 @@
 -- Items for the player, and no effect of those of the others.
-local mhk2, menu = idlemod.game, idlemod.menu
+local mhk2, menu = restomod.game, restomod.menu
 
 -- The game empties the slot after a use, so the item comes back with the next picture.
 local used = {}
@@ -18,7 +18,7 @@ end)
 
 -- The game checks here if a kart has a siren or a shield or was just set back. The new code does the same, but it
 -- first checks if a player drives the kart.
-menu.toggle("invincible", "No item has an effect on you", idlemod.patches{
+menu.toggle("invincible", "No item has an effect on you", restomod.patches{
     {0x4310B1, "8B 86 48 02 00 00 83 F8 02 0F 84 FB 01 00 00 83 F8 03 0F 84 F2 01 00 00 83 BE 70 02 00 00 14 0F 84 E5 01 00 00",
                "8D 86 60 02 00 00 80 78 7C 00 75 0F 80 78 10 14 74 09 8A 40 E8 24 FE 3C 02 75 05 E9 EA 01 00 00 0F 1F 44 00 00"}, -- fake box
     {0x4312E3, "8B 86 48 02 00 00 83 F8 02 0F 84 F7 01 00 00 83 F8 03 0F 84 EE 01 00 00 83 BE 70 02 00 00 14 0F 84 E1 01 00 00",
@@ -31,7 +31,7 @@ menu.toggle("invincible", "No item has an effect on you", idlemod.patches{
                "8D 86 60 02 00 00 80 78 7C 00 75 0F 80 78 10 14 74 09 8A 40 E8 24 FE 3C 02 75 05 E9 1D 01 00 00 0F 1F 44 00 00"}, -- black hole
 })
 
-idlemod.on_frame(function()
+restomod.on_frame(function()
     for _, car in ipairs(mhk2.players()) do
         if used[car.number] and car.held_item == mhk2.items.none then car.held_item = used[car.number] end
         used[car.number] = nil

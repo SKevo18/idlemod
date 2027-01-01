@@ -118,9 +118,9 @@ function lobby.show(new_view)
     if not view then return page:show(nil) end
     if is_vote() then
         shown_track = math.min(shown_track, #view.rows)
-        if is_new then results_end = #view.results > 0 and idlemod.time() + RESULTS_TIME or 0 end
+        if is_new then results_end = #view.results > 0 and restomod.time() + RESULTS_TIME or 0 end
     end
-    local shows_tracks = is_vote() and idlemod.time() >= results_end
+    local shows_tracks = is_vote() and restomod.time() >= results_end
     page:show({name = view.name, title = view.title, message = view.message, back = view.back,
                help = view.subtitle or "Escape: " .. view.back, rows = is_vote() and {} or view.rows},
               ("%s %d %s"):format(view.key, shown_track, shows_tracks),

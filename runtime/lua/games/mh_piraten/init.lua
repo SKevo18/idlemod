@@ -78,27 +78,27 @@ end
 -- other code uses too, so it gets its own.
 piraten.quarter = ffi.new("double[1]", ffi.cast("double *", 0x4491E0)[0] / 4)
 local address = values.to_code(piraten.quarter)
-piraten.slow_chickens = idlemod.patches{
+piraten.slow_chickens = restomod.patches{
     {0x419342, "DC 0D E0 91 44 00", "DC 0D " .. address},
     {0x419361, "DC 0D E0 91 44 00", "DC 0D " .. address},
 }
 
-local get_cannon = idlemod.func(piraten.symbols.get_cannon)
+local get_cannon = restomod.func(piraten.symbols.get_cannon)
 function piraten.get_cannon()
     if screen[0] == 1 and level[0] == 1 and has_cannon[0] == 0 then get_cannon() end
 end
 
 -- on_points(function(target, points) return other_points end): a hit gives points
-local points = idlemod.event()
+local points = restomod.event()
 piraten.on_points = points.add
-idlemod.hook(piraten.symbols.give_points, function(original, target, value, x, y)
+restomod.hook(piraten.symbols.give_points, function(original, target, value, x, y)
     original(target, points.fire(ffi.cast("piraten_object *", target), value), x, y)
 end)
 
 -- on_miss(function() end): a shot hit nothing but the landscape
-local miss = idlemod.event()
+local miss = restomod.event()
 piraten.on_miss = miss.add
-idlemod.hook(piraten.symbols.check_shot, function(original)
+restomod.hook(piraten.symbols.check_shot, function(original)
     original()
     if clicked[0] ~= 0 and piraten.player.shells > 0 and target[0] == nil then miss.fire() end
 end)

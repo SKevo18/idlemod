@@ -2,7 +2,7 @@
 -- kart two more places. The new code below lets the game handle the three places of a kart one after the other.
 local ffi = require "ffi"
 local values = require "lib.values"
-local mhk2 = idlemod.game
+local mhk2 = restomod.game
 local NONE = mhk2.items.none
 
 ffi.cdef [[
@@ -84,7 +84,7 @@ local code = ([[
 ffi.copy(effects.code, code, #code)
 
 local function jump(from, old, offset)
-    idlemod.patch(from, old, "E9 " .. values.to_code(values.address(effects.code) + offset - (from + 5)) .. " 90")
+    restomod.patch(from, old, "E9 " .. values.to_code(values.address(effects.code) + offset - (from + 5)) .. " 90")
 end
 jump(0x4332DB, "8B 86 74 02 00 00", 0x00) -- update
 jump(0x43391D, "8B 86 DC 01 00 00", 0x0C) -- next
@@ -98,7 +98,7 @@ end
 local running = {[mhk2.items.siren] = true, [mhk2.items.shield] = true, [mhk2.items.turbo] = true}
 
 -- The game calls this before each new item, and when a hit or a respawn ends the effect.
-idlemod.hook(mhk2.symbols.end_powerup, function(original, this)
+restomod.hook(mhk2.symbols.end_powerup, function(original, this)
     local car, item = ffi.cast("mhk2_car *", this), mhk2.used_item
     local more = effects.more[car.number]
     if item and not running[item] then return end
@@ -115,7 +115,7 @@ idlemod.hook(mhk2.symbols.end_powerup, function(original, this)
 end)
 
 -- Loading a race makes new karts, and nothing runs for them yet.
-idlemod.hook({0x42FCF0, "void (__thiscall *)(void *)", "6A FF 68 22 90 58 00"}, function(original, this)
+restomod.hook({0x42FCF0, "void (__thiscall *)(void *)", "6A FF 68 22 90 58 00"}, function(original, this)
     local more = effects.more[ffi.cast("mhk2_car *", this).number]
     more[0].item, more[1].item = NONE, NONE
     original(this)
@@ -123,7 +123,7 @@ end)
 
 -- A hit only looks at the first place, so a siren or a shield goes there.
 local function rank(item) return item == NONE and 0 or item == mhk2.items.turbo and 1 or 2 end
-idlemod.on_frame(function()
+restomod.on_frame(function()
     for _, car in ipairs(mhk2.cars()) do
         for i = 0, 1 do
             local place = effects.more[car.number][i]

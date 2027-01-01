@@ -14,7 +14,7 @@ The app lists the mods in this folder and downloads the ones that a user chooses
 | `init.lua` | A script that runs inside the game |
 | `lua/` | More files of the script, see [Larger scripts](#larger-scripts) |
 
-The paths are the ones that `idlemod-cli unpack` writes. Some games have more than one archive. Their paths start in the game folder, and an archive is like a folder with the name of its file:
+The paths are the ones that `restomod-cli unpack` writes. Some games have more than one archive. Their paths start in the game folder, and an archive is like a folder with the name of its file:
 
 | Game | Examples |
 | --- | --- |
@@ -40,7 +40,7 @@ This replaces line 12. The [gopatch](https://github.com/SKevo18/gopatch) reposit
 Scripts are in Lua and work with the exact version of a game for which the app knows the addresses, see [runtime/lua/games/index.lua](../runtime/lua/games/index.lua). Mods that only change files work with every version.
 
 ```lua
-local mhk2 = idlemod.game
+local mhk2 = restomod.game
 
 mhk2.on_powerup(function(car, item)
     return mhk2.items.turbo
@@ -49,22 +49,22 @@ end)
 
 Every game has these functions:
 
-- `idlemod.log(format, ...)` writes a line into the log
-- `idlemod.on_frame(handler)` runs a function before the game shows a picture
-- `idlemod.patch(address, old, new)` replaces bytes, if the old ones are there
-- `idlemod.patches{{address, old, new}, ...}` returns a function that makes several of these changes with `true` and takes them back with `false`
-- `idlemod.hook(symbol, replacement)` replaces a function of the game and passes the original one to the replacement. Several mods can hook the same function.
-- `idlemod.func(symbol)` returns a function of the game to call it
-- `idlemod.follow(type, address, offset, ...)` follows pointers of the game and returns a pointer to the value, or `nil` if there is none at the moment
-- `idlemod.screenshot(path)` saves the next picture as a BMP file
-- `idlemod.draw.rectangle(x, y, width, height, color, bottom_color)` and `idlemod.draw.text(x, y, text, size, bold, color)` draw on the next picture. Colors are `0xAARRGGBB`. `idlemod.draw.text_width(text, size, bold)` measures a text, and `idlemod.screen()` returns the size of the picture.
-- `idlemod.transforms()` returns the view and the projection of the last 3D scene, for games that give them to Direct3D
-- `idlemod.on_key(key, handler)` runs a function when the user presses a key, and `idlemod.focus(handler)` takes the whole keyboard until `idlemod.focus(nil)`. Several mods can use the same key.
-- `idlemod.http(method, url, body, handler)` asks a web server without making the game wait. `handler(status, body)` gets the answer later, or `handler(nil, problem)`.
-- `idlemod.connect(kind, host, port)` opens a `"tcp"` or `"udp"` connection that never makes the game wait
-- `idlemod.save(name, table)` and `idlemod.load(name)` keep data between the starts of a game
-- `idlemod.time()` returns seconds for measuring
-- `idlemod.game` is the module of the game
+- `restomod.log(format, ...)` writes a line into the log
+- `restomod.on_frame(handler)` runs a function before the game shows a picture
+- `restomod.patch(address, old, new)` replaces bytes, if the old ones are there
+- `restomod.patches{{address, old, new}, ...}` returns a function that makes several of these changes with `true` and takes them back with `false`
+- `restomod.hook(symbol, replacement)` replaces a function of the game and passes the original one to the replacement. Several mods can hook the same function.
+- `restomod.func(symbol)` returns a function of the game to call it
+- `restomod.follow(type, address, offset, ...)` follows pointers of the game and returns a pointer to the value, or `nil` if there is none at the moment
+- `restomod.screenshot(path)` saves the next picture as a BMP file
+- `restomod.draw.rectangle(x, y, width, height, color, bottom_color)` and `restomod.draw.text(x, y, text, size, bold, color)` draw on the next picture. Colors are `0xAARRGGBB`. `restomod.draw.text_width(text, size, bold)` measures a text, and `restomod.screen()` returns the size of the picture.
+- `restomod.transforms()` returns the view and the projection of the last 3D scene, for games that give them to Direct3D
+- `restomod.on_key(key, handler)` runs a function when the user presses a key, and `restomod.focus(handler)` takes the whole keyboard until `restomod.focus(nil)`. Several mods can use the same key.
+- `restomod.http(method, url, body, handler)` asks a web server without making the game wait. `handler(status, body)` gets the answer later, or `handler(nil, problem)`.
+- `restomod.connect(kind, host, port)` opens a `"tcp"` or `"udp"` connection that never makes the game wait
+- `restomod.save(name, table)` and `restomod.load(name)` keep data between the starts of a game
+- `restomod.time()` returns seconds for measuring
+- `restomod.game` is the module of the game
 
 A `symbol` is a table with the address, the C type and the first bytes of a function. A script that fails is taken back completely, and the game goes on without it. The app shows the error after the game ends.
 
@@ -85,11 +85,11 @@ mods/mhk_2/multiplayer/
 
 | Folder in [runtime/lua](../runtime/lua) | Content |
 | --- | --- |
-| `idlemod` | The functions of `idlemod`, with a file for each topic |
+| `restomod` | The functions of `restomod`, with a file for each topic |
 | `lib` | Helpers that know no game, such as `lib.values` for numbers and pointers, `lib.geometry` for rotations and the way from the world into the picture, and `lib.scale` to change a value of a game object by a factor |
 | `online` | Online races, ghosts, and what both need |
 | `engines` | What several games have in common |
-| `games` | A folder for each game with its ID. `idlemod.game` is its `init.lua`, and `require "games.mhk_2.hud"` loads another file of it. |
+| `games` | A folder for each game with its ID. `restomod.game` is its `init.lua`, and `require "games.mhk_2.hud"` loads another file of it. |
 
 What only one mod needs belongs to the mod. What several mods of a game need belongs to the folder of the game.
 
@@ -98,21 +98,21 @@ What only one mod needs belongs to the mod. What several mods of a game need bel
 Scripts can add their own commands to a console, which opens with the key left of the 1. On some keyboards that is the key next to the left Shift. Up and Down choose a command, and Left and Right change its value. Enter uses it. It is also possible to type a command, such as `speed 2`. While the console is open, the game gets no key presses.
 
 ```lua
-local menu = idlemod.menu
+local menu = restomod.menu
 
 local shield = menu.toggle("shield", "Nothing can hit you")
-menu.toggle("free_shop", "Everything is free", idlemod.patches{{0x4C47DC, "89 94 81 1C 08 00 00", "0F 1F 80 00 00 00 00"}})
+menu.toggle("free_shop", "Everything is free", restomod.patches{{0x4C47DC, "89 94 81 1C 08 00 00", "0F 1F 80 00 00 00 00"}})
 menu.number("speed", "Speed of your kart", {min = 1, max = 5, step = 0.5}, function(value) end)
 local walls = menu.mode("walls", "What the walls do", {"normal", "off", "bouncy"}, function(state) end)
 menu.choice("item", "Give yourself an item", {"rocket", "turbo"}, function(name, position) end)
 menu.action("win", "Win the race", function() end)
 
-idlemod.on_frame(function()
+restomod.on_frame(function()
     if shield.on then end
 end)
 ```
 
-`menu.text(name, description, value, handler)` is a text that the user types after the name. A `mode` changes at once, and a `choice` only does something with Enter. `menu.print(format, ...)` writes into the console. The console also has the commands `help`, `clear` and `lua`, which runs a line of Lua in the game: `lua idlemod.game.name`.
+`menu.text(name, description, value, handler)` is a text that the user types after the name. A `mode` changes at once, and a `choice` only does something with Enter. `menu.print(format, ...)` writes into the console. The console also has the commands `help`, `clear` and `lua`, which runs a line of Lua in the game: `lua restomod.game.name`.
 
 Every game has a mod with the ID `cheat_menu` that shows how this works.
 
@@ -122,4 +122,4 @@ Every game has a mod with the ID `cheat_menu` that shows how this works.
 
 ### Ghosts
 
-`require("online.ghosts").run(adapter)` adds the leaderboards to the time trials of a game. The adapter starts a time trial, passes on what the game has recorded and shows the leaderboard in the menus of the game. The head of [runtime/lua/online/ghosts/init.lua](../runtime/lua/online/ghosts/init.lua) describes it, and each mod with the ID `ghosts` is an example. Recordings come from strangers, so the adapter declares its samples with limits, and [runtime/lua/online/ghosts/recording.lua](../runtime/lua/online/ghosts/recording.lua) refuses a recording that breaks them. The server uses the same lists as the online races, and [internal/ghosts/trials.json](../internal/ghosts/trials.json) has the games whose time trials have other laps.
+`require("online.ghosts").run(adapter)` adds the leaderboards to the time trials of a game. The adapter starts a time trial, passes on what the game has recorded and shows the leaderboard in the menus of the game. The head of [runtime/lua/online/ghosts/init.lua](../runtime/lua/online/ghosts/init.lua) describes it, and each mod with the ID `time_trials` is an example. Recordings come from strangers, so the adapter declares its samples with limits, and [runtime/lua/online/ghosts/recording.lua](../runtime/lua/online/ghosts/recording.lua) refuses a recording that breaks them. The server uses the same lists as the online races, and [internal/ghosts/trials.json](../internal/ghosts/trials.json) has the games whose time trials have other laps.

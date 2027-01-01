@@ -21,7 +21,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/SKevo18/idlemod/internal/multiplayer"
+	"github.com/SKevo18/restomod/internal/multiplayer"
 )
 
 const (

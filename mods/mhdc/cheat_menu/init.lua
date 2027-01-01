@@ -1,5 +1,5 @@
 local bit, ffi = require "bit", require "ffi"
-local mhdc, menu = idlemod.game, idlemod.menu
+local mhdc, menu = restomod.game, restomod.menu
 
 local infinite_ammo = menu.toggle("infinite_ammo", "Shoot without using ammo or reloading", function(on)
     local game = mhdc.game()
@@ -34,7 +34,7 @@ local function scale(target, factor)
     normal.now = math.abs(target.speed)
 end
 
-idlemod.on_frame(function()
+restomod.on_frame(function()
     local game = mhdc.level()
     if not game then
         scaled, last_score = {}, nil

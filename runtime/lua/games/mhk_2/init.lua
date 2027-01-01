@@ -53,7 +53,7 @@ end
 mhk2.hud = pointer("mhk2_hud", 0x5E8528)
 
 local messages = pointer("void", 0x5E84F0)
-local message_id = idlemod.func(mhk2.symbols.message_id)
+local message_id = restomod.func(mhk2.symbols.message_id)
 function mhk2.message(name) return message_id(messages(), name) end
 
 -- The karts of the race that is running, the player's first.
@@ -74,7 +74,7 @@ function mhk2.players()
     return list
 end
 
-mhk2.start_race = idlemod.func(mhk2.symbols.start_race)
+mhk2.start_race = restomod.func(mhk2.symbols.start_race)
 
 -- The part of the parameters that a race changes. The names of the drivers in the middle are strings with an own
 -- memory, if they are long. Those stay as they are.
@@ -94,17 +94,17 @@ function mhk2.restore_parameters(saved)
     end
 end
 
-mhk2.end_powerup = idlemod.func(mhk2.symbols.end_powerup)
+mhk2.end_powerup = restomod.func(mhk2.symbols.end_powerup)
 
 -- Plays a sound of the game, such as "MENU_click".
-local sounds, find_sound = idlemod.func(mhk2.symbols.sounds), idlemod.func(mhk2.symbols.find_sound)
+local sounds, find_sound = restomod.func(mhk2.symbols.sounds), restomod.func(mhk2.symbols.find_sound)
 function mhk2.play(name)
     local sound = find_sound(sounds(), name, 1)
     if sound ~= nil then ffi.cast("void (__thiscall *)(void *)", sound[0][0x28 / 4])(sound) end
 end
 
 -- The value of an action such as "menu select", 0 if it is not used.
-local input, read_input = idlemod.func(mhk2.symbols.input), idlemod.func(mhk2.symbols.read_input)
+local input, read_input = restomod.func(mhk2.symbols.input), restomod.func(mhk2.symbols.read_input)
 function mhk2.read_input(action) return read_input(input(), action) end
 
 -- Turns UTF-8 into a text of the game, which knows Windows-1252 and has tags like <br> and <scale 0.5>.
@@ -129,10 +129,10 @@ end
 -- on_powerup(function(car, item) return other_item end): a kart uses its item
 -- on_powerup_used(function(car, item) end): the same after all changes, just before the effect starts
 -- mhk2.used_item is the item while the game starts its effect, and nil at any other time.
-local powerup, powerup_used = idlemod.event(), idlemod.event()
+local powerup, powerup_used = restomod.event(), restomod.event()
 mhk2.on_powerup, mhk2.on_powerup_used = powerup.add, powerup_used.add
-local activate_powerup, silent = idlemod.func(mhk2.symbols.activate_powerup), false
-idlemod.hook(mhk2.symbols.activate_powerup, function(original, car, item)
+local activate_powerup, silent = restomod.func(mhk2.symbols.activate_powerup), false
+restomod.hook(mhk2.symbols.activate_powerup, function(original, car, item)
     if not silent then
         car = ffi.cast("mhk2_car *", car)
         item = powerup.fire(car, item)

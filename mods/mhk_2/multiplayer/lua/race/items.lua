@@ -2,13 +2,13 @@
 -- player who gets hit decides about the hit.
 local ffi = require "ffi"
 local our = require "mod.session"
-local mhk2 = idlemod.game
+local mhk2 = restomod.game
 local symbols = mhk2.symbols
 
 local HITS = {"fake powerup", "homing missile powerup", "glibber ball powerup", "x-field powerup", "black hole powerup"}
 local SET_BACK = mhk2.animations.set_back
 
-local send_message = idlemod.func(symbols.car_message)
+local send_message = restomod.func(symbols.car_message)
 
 local items = {}
 
@@ -33,7 +33,7 @@ mhk2.on_powerup_used(function(car, item)
 end)
 
 -- A kart of the others takes a box, but what is in it does not matter here.
-idlemod.hook(symbols.take_box, function(original, manager, message, number)
+restomod.hook(symbols.take_box, function(original, manager, message, number)
     if our.session and number > 0 then return 0 end
     return original(manager, message, number)
 end)
@@ -46,7 +46,7 @@ local function is_protected(car)
 end
 
 local showing = false -- while a hit of another player goes to the kart
-idlemod.hook(symbols.car_message, function(original, this, message, text)
+restomod.hook(symbols.car_message, function(original, this, message, text)
     local session = our.session
     if not session or showing then return original(this, message, text) end
     local car = ffi.cast("mhk2_car *", this - 0x2C)

@@ -1,12 +1,12 @@
 -- Soap is three bubbles that leave the kart one after the other.
 
 local ffi = require "ffi"
-local mhk3 = idlemod.game
+local mhk3 = restomod.game
 local fields = require "mod.fields"
 local away, distance, is_moving = fields.away, fields.distance, fields.is_moving
 local swap, swap_vectors = fields.swap, fields.swap_vectors
 local symbols = mhk3.symbols
-local move_object, scale_object = idlemod.func(symbols.move_object), idlemod.func(symbols.scale_object)
+local move_object, scale_object = restomod.func(symbols.move_object), restomod.func(symbols.scale_object)
 
 local STEP = fields.STEP
 local BUBBLE = "D:\\Moorhuhnkart/3dobjects_extras/bubble.lwo"

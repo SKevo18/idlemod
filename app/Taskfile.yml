@@ -3,8 +3,8 @@ version: "3"
 vars:
   GOOS: "{{.GOOS | default OS}}"
   ARCH: "{{.ARCH | default ARCH}}"
-  OUTPUT: 'bin/idlemod{{if eq .GOOS "windows"}}.exe{{end}}'
-  BUNDLE: bin/Idlemod.app
+  OUTPUT: 'bin/restomod{{if eq .GOOS "windows"}}.exe{{end}}'
+  BUNDLE: bin/Restomod.app
   LDFLAGS: '-w -s{{if eq .GOOS "windows"}} -H windowsgui{{end}}'
 
 tasks:

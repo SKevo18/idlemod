@@ -9,7 +9,7 @@ local items = require "mod.race.items"
 local puppets = require "mod.race.puppets"
 require "mod.race.grid"
 require "mod.race.track"
-local game = idlemod.game
+local game = restomod.game
 local call = game.functions
 
 local STARTS_TRACK = 4          -- mhk_menu.orders

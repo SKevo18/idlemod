@@ -3,10 +3,10 @@
 local mp = require "online.multiplayer"
 local builder = require "games.mhk_4.ui.builder"
 local pages = require "games.mhk_4.ui.pages"
-local mhk4 = idlemod.game
+local mhk4 = restomod.game
 local gui, symbols = mhk4.gui, mhk4.symbols
 
-local show_main_page = idlemod.func(symbols.show_main_page)
+local show_main_page = restomod.func(symbols.show_main_page)
 
 local owner = pages.new {
     prefix = "Online_", back = mp.back,
@@ -16,7 +16,7 @@ local owner = pages.new {
 }
 
 -- The button of the LAN mode is in the middle of the page, so the ones below it make room.
-idlemod.hook(symbols.create_main_page, function(original, menu)
+restomod.hook(symbols.create_main_page, function(original, menu)
     original(menu)
     local button = builder.new("MainMenu/Online").button(menu.main_page, {0, 0.597, 0.3, 0.672}, mp.open)
     gui.set(button, "HorizontalAlignment", "Centre")

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Game } from "../bindings/github.com/SKevo18/idlemod/internal/library";
+  import type { Game } from "../bindings/github.com/SKevo18/restomod/internal/library";
   import Icon from "./Icon.svelte";
 
   let { games, selected, scanning, onselect, onmenu, onadd, onscan, onsettings }: {

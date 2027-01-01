@@ -9,7 +9,7 @@ require "mod.race.puppets"
 local items = require "mod.race.items"
 local start = require "mod.race.start"
 require "mod.race.flow"
-local mhk2 = idlemod.game
+local mhk2 = restomod.game
 
 local adapter = {
     id = "mhk_2",
@@ -24,7 +24,7 @@ local adapter = {
 }
 
 -- The game stands still while another window has the focus. With other players it has to go on.
-local run_in_background = idlemod.patches{
+local run_in_background = restomod.patches{
     {0x4728F2, "C6 05 94 4F 5C 00 00", "C6 05 94 4F 5C 00 01"},
     {0x47296A, "C6 05 DE B0 87 00 00", "C6 05 DE B0 87 00 01"},
 }

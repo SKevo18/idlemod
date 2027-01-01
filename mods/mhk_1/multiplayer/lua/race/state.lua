@@ -4,7 +4,7 @@ local ffi = require "ffi"
 local session = require "mod.session"
 local values = require "lib.values"
 local karts = require "mod.race.kart"
-local game = idlemod.game
+local game = restomod.game
 local call = game.functions
 local clamp, place_of = values.clamp, karts.place_of
 

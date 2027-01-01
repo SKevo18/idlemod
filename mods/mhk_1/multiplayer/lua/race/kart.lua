@@ -1,7 +1,7 @@
 -- What the game knows about a kart or another object on the track.
 
 local ffi = require "ffi"
-local game = idlemod.game
+local game = restomod.game
 
 local item_numbers = {}
 for i, item in ipairs(game.items) do item_numbers[item] = i end

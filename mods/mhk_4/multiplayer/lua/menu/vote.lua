@@ -3,7 +3,7 @@
 local builder = require "games.mhk_4.ui.builder"
 local parts = require "games.mhk_4.ui.parts"
 local add_players = require "mod.menu.players"
-local gui = idlemod.game.gui
+local gui = restomod.game.gui
 
 local TRACK_IMAGES, NOTHING = builder.TRACK_IMAGES, builder.NOTHING
 local YELLOW, WHITE, colours = builder.YELLOW, builder.WHITE, builder.colours

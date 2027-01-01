@@ -13,7 +13,7 @@ local session = require "mod.session"
 require "mod.race.loop"
 
 -- A window that is minimized stops the game. In a room this would also stop the connection.
-local stay_awake = idlemod.patches {{0x4C3071, "C6 05 1C 6D 56 00 00", "0F 1F 80 00 00 00 00"}}
+local stay_awake = restomod.patches {{0x4C3071, "C6 05 1C 6D 56 00 00", "0F 1F 80 00 00 00 00"}}
 
 local adapter = {
     id = "mhk_3",

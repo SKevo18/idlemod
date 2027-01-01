@@ -1,7 +1,7 @@
 -- The first page, with the name, the driver and the ways into a room.
 
 local parts = require "games.mhk_4.ui.parts"
-local gui = idlemod.game.gui
+local gui = restomod.game.gui
 
 return function(page, build)
     local root, owner = page.root, page.owner

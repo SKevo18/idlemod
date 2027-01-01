@@ -8,4 +8,4 @@ The game makes the clock of a race without setting it to zero. If the memory hel
 
 It also fixes two related problems: a pause before the start delayed the karts too, and the game skipped the keyboard whenever the mouse sent too much at once. In addition, the race starts with Enter, and with a key that is already down.
 
-This is a script, so it only works from the Idlemod app.
+This is a script, so it only works from the Restomod app.

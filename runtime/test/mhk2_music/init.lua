@@ -7,11 +7,11 @@ void *__stdcall GetCurrentProcess(void);
 int __stdcall TerminateProcess(void *, unsigned);
 unsigned long __stdcall GetTickCount(void);
 ]]
-local change_music = idlemod.func {0x420780, "void (__cdecl *)(void)", "A1 7C 85 5E 00 85 C0 74 0D"}
+local change_music = restomod.func {0x420780, "void (__cdecl *)(void)", "A1 7C 85 5E 00 85 C0 74 0D"}
 local music = ffi.cast("uint8_t **", 0x5E857C)
 
 local changes, during_refill, frames = 0, 0, 0
-idlemod.on_frame(function()
+restomod.on_frame(function()
     frames = frames + 1
     if frames < 100 or music[0] == nil then return end
 
@@ -21,10 +21,10 @@ idlemod.on_frame(function()
     if refilling[0] ~= 0 then during_refill = during_refill + 1 end
 
     changes = changes + 1
-    if changes % 10 == 1 then idlemod.log("change %d, %d of them during a refill", changes, during_refill) end
+    if changes % 10 == 1 then restomod.log("change %d, %d of them during a refill", changes, during_refill) end
     change_music()
     if changes == 100 then
-        idlemod.log("done, %d changes, %d of them during a refill", changes, during_refill)
+        restomod.log("done, %d changes, %d of them during a refill", changes, during_refill)
         ffi.C.TerminateProcess(ffi.C.GetCurrentProcess(), 0)
     end
 end)

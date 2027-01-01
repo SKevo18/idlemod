@@ -98,10 +98,10 @@ end
 local handlers = {}
 local on_event = ffi.cast("cegui_callback", function(number, event)
     local ok, message = pcall(handlers[tonumber(number)], event)
-    if not ok then idlemod.log("error in a handler of a window: %s", message) end
+    if not ok then restomod.log("error in a handler of a window: %s", message) end
     return 1
 end)
-local new = idlemod.func(symbols.new)
+local new = restomod.func(symbols.new)
 local connection = ffi.new("void *[2]") -- the object and its counter
 local delete_connection = import("??1?$RefCounted@VBoundSlot@CEGUI@@@CEGUI@@QAE@XZ", "void (__thiscall *)(void **)")
 

@@ -2,14 +2,14 @@
 """Runs a game with the runtime where nobody sees or hears it, and runs Lua code inside.
 
     harness.py start NAME path/to/game.exe [mod folder]...   start a game under a name
-    harness.py lua NAME 'print(idlemod.game.name)'           run code, see remote/init.lua for what it can do
+    harness.py lua NAME 'print(restomod.game.name)'           run code, see remote/init.lua for what it can do
     harness.py shot NAME picture.png                         save what the game shows
     harness.py log NAME                                      print the log of the runtime
     harness.py stop NAME
 
-IDLEMOD_TEST_WINE is a Wine program, and IDLEMOD_TEST_PREFIX a prefix that tests may change. Several games can run at
+RESTOMOD_TEST_WINE is a Wine program, and RESTOMOD_TEST_PREFIX a prefix that tests may change. Several games can run at
 once, each on a desktop of its own. Each one gets its own copy of the runtime, so a new build does not disturb it.
-IDLEMOD_* variables reach the scripts in the game.
+RESTOMOD_* variables reach the scripts in the game.
 """
 
 import os
@@ -31,8 +31,8 @@ def windows(path):
 
 
 def environment(name):
-    wine, prefix = os.environ["IDLEMOD_TEST_WINE"], os.environ["IDLEMOD_TEST_PREFIX"]
-    return wine, os.environ | {"WINEPREFIX": prefix, "WINEDEBUG": "-all", "IDLEMOD_REMOTE": name}
+    wine, prefix = os.environ["RESTOMOD_TEST_WINE"], os.environ["RESTOMOD_TEST_PREFIX"]
+    return wine, os.environ | {"WINEPREFIX": prefix, "WINEDEBUG": "-all", "RESTOMOD_REMOTE": name}
 
 
 def start(name, exe, *mods):
@@ -41,12 +41,12 @@ def start(name, exe, *mods):
     folder.mkdir(parents=True)
     shutil.copytree(RUNTIME, folder / "runtime")
     wine, env = environment(name)
-    command = [wine, "explorer", f"/desktop={name},1024x768", windows(folder / "runtime/idlemod-launch.exe"),
+    command = [wine, "explorer", f"/desktop={name},1024x768", windows(folder / "runtime/restomod-launch.exe"),
                "--log", windows(folder / "log.txt"), windows(exe)]
     command += [windows(mod) for mod in mods] + [windows(ROOT / "runtime/test/remote")]
     with open(folder / "wine.txt", "wb") as output:
         subprocess.Popen(command, env=env, stdin=subprocess.DEVNULL, stdout=output, stderr=output, start_new_session=True)
-    print(lua(name, "return idlemod.game.name", 90))
+    print(lua(name, "return restomod.game.name", 90))
 
 
 def lua(name, code, seconds=60):

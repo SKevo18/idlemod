@@ -93,14 +93,14 @@ jobs:
         working-directory: app/bin
         run: |
           case "$RUNNER_OS" in
-            macOS) ditto -c -k --keepParent Idlemod.app "../../idlemod-${{ matrix.name }}.zip" ;;
-            Windows) 7z a "../../idlemod-${{ matrix.name }}.zip" idlemod.exe ;;
-            Linux) tar -czf "../../idlemod-${{ matrix.name }}.tar.gz" idlemod ;;
+            macOS) ditto -c -k --keepParent Restomod.app "../../restomod-${{ matrix.name }}.zip" ;;
+            Windows) 7z a "../../restomod-${{ matrix.name }}.zip" restomod.exe ;;
+            Linux) tar -czf "../../restomod-${{ matrix.name }}.tar.gz" restomod ;;
           esac
       - uses: actions/upload-artifact@v7
         with:
-          name: idlemod-${{ matrix.name }}
-          path: idlemod-${{ matrix.name }}.*
+          name: restomod-${{ matrix.name }}
+          path: restomod-${{ matrix.name }}.*
           if-no-files-found: error
 
   cli:
@@ -115,16 +115,16 @@ jobs:
         run: |
           for target in windows/amd64 windows/arm64 linux/amd64 linux/arm64 darwin/amd64 darwin/arm64; do
             os=${target%/*} arch=${target#*/}
-            name=idlemod-cli
+            name=restomod-cli
             [ "$os" = windows ] && name=$name.exe
-            CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags="-s -w" -o "$name" ./cmd/idlemod
-            tar -czf "idlemod-cli-$os-$arch.tar.gz" "$name" LICENSE README.md
+            CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags="-s -w" -o "$name" ./cmd/restomod
+            tar -czf "restomod-cli-$os-$arch.tar.gz" "$name" LICENSE README.md
             rm "$name"
           done
       - uses: actions/upload-artifact@v7
         with:
-          name: idlemod-cli
-          path: idlemod-cli-*.tar.gz
+          name: restomod-cli
+          path: restomod-cli-*.tar.gz
           if-no-files-found: error
 
   release:
@@ -137,8 +137,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          pattern: idlemod-*
+          pattern: restomod-*
           merge-multiple: true
-      - run: gh release upload "${{ github.event.release.tag_name }}" idlemod-* --repo "${{ github.repository }}"
+      - run: gh release upload "${{ github.event.release.tag_name }}" restomod-* --repo "${{ github.repository }}"
         env:
           GH_TOKEN: ${{ github.token }}

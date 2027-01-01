@@ -105,7 +105,7 @@ function pages.new(options)
     return owner
 end
 
-idlemod.hook(symbols.update_menu, function(original, menu)
+restomod.hook(symbols.update_menu, function(original, menu)
     if shown and menu.input.escape ~= 0 then
         menu.input.escape = 0
         if menu.fade_in == nil and menu.fade_out == nil then shown.owner.back() end
@@ -114,7 +114,7 @@ idlemod.hook(symbols.update_menu, function(original, menu)
 end)
 
 -- The menu also takes its pictures with it.
-idlemod.hook(symbols.delete_menu, function(original, menu)
+restomod.hook(symbols.delete_menu, function(original, menu)
     for _, owner in ipairs(all_owners) do
         for _, page in pairs(owner.own_pages) do gui.destroy(page.root) end
         owner.own_pages, owner.view = {}, nil

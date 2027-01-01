@@ -13,7 +13,7 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/SKevo18/idlemod/internal/multiplayer"
+	"github.com/SKevo18/restomod/internal/multiplayer"
 )
 
 func main() {

@@ -6,7 +6,7 @@ local mhk3 = require "games.mhk_3"
 local driving = require "games.mhk_3.races.driving"
 local symbols, vector_of = mhk3.symbols, mhk3.vector_of
 
-local add_normal = idlemod.func(symbols.add_normal)
+local add_normal = restomod.func(symbols.add_normal)
 
 local STEP = driving.STEP
 local NETWORK = 3                   -- in settings.controls
@@ -86,7 +86,7 @@ local function prepare(puppet, kart)
     kart.wall_depth, kart.push_depth, kart.wind, kart.belt = 0, 0, nil, nil
 end
 
-idlemod.hook(symbols.move_kart, function(original, kart, time, seconds)
+restomod.hook(symbols.move_kart, function(original, kart, time, seconds)
     local race = puppets.race
     local puppet = race and race.game and race.puppets[kart.number]
     if puppet then prepare(puppet, kart) end
@@ -95,7 +95,7 @@ end)
 
 -- Drivers of the same kind share one light, which no race of the game has. The last kart decides, so the one of the
 -- player gets its light again at the end. A kart out of sight is at a dark place, and it takes the light of the player.
-idlemod.hook(symbols.light_karts, function(original, game)
+restomod.hook(symbols.light_karts, function(original, game)
     local race = puppets.race
     if not race or race.game ~= game then return original(game) end
     local player, places = game.karts[0].position, {}

@@ -11,9 +11,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/SKevo18/idlemod/internal/archive"
-	"github.com/SKevo18/idlemod/internal/game"
-	"github.com/SKevo18/idlemod/internal/mod"
+	"github.com/SKevo18/restomod/internal/archive"
+	"github.com/SKevo18/restomod/internal/game"
+	"github.com/SKevo18/restomod/internal/mod"
 )
 
 func writeFile(t *testing.T, path, content string) {
@@ -195,7 +195,7 @@ func TestExtractRemovesOldScripts(t *testing.T) {
 	if _, err := os.Stat(old); !errors.Is(err, os.ErrNotExist) {
 		t.Errorf("a script of an older version is still there: %v", err)
 	}
-	for _, path := range []string{launcher, saved, filepath.Join(dir, "lua/idlemod/init.lua"), filepath.Join(dir, "lua/games/mhk_2/init.lua")} {
+	for _, path := range []string{launcher, saved, filepath.Join(dir, "lua/restomod/init.lua"), filepath.Join(dir, "lua/games/mhk_2/init.lua")} {
 		if _, err := os.Stat(path); err != nil {
 			t.Error(err)
 		}
@@ -208,7 +208,7 @@ func TestProblems(t *testing.T) {
 		t.Errorf("problems without a log: %q; want one", got)
 	}
 	writeFile(t, filepath.Join(plan.Dir, logName), strings.Join([]string{
-		"12:00:00.000 idlemod runtime, C:\\error\\game.exe",
+		"12:00:00.000 restomod runtime, C:\\error\\game.exe",
 		"12:00:00.001 error: mod a not loaded: no reason",
 		"12:00:00.002 mod loaded: b",
 	}, "\r\n"))
@@ -292,13 +292,13 @@ func TestChosenWine(t *testing.T) {
 }
 
 // This test runs a Windows program with the runtime. It needs i686-w64-mingw32-gcc and, unless it runs on Windows, a
-// Wine prefix or a CrossOver bottle in IDLEMOD_TEST_PREFIX. IDLEMOD_TEST_WINE can name the Wine program for it.
+// Wine prefix or a CrossOver bottle in RESTOMOD_TEST_PREFIX. RESTOMOD_TEST_WINE can name the Wine program for it.
 func TestRuntimeServesArchive(t *testing.T) {
 	parent := os.TempDir()
 	if runtime.GOOS != "windows" {
-		prefix := os.Getenv("IDLEMOD_TEST_PREFIX")
+		prefix := os.Getenv("RESTOMOD_TEST_PREFIX")
 		if prefix == "" {
-			t.Skip("IDLEMOD_TEST_PREFIX is not set")
+			t.Skip("RESTOMOD_TEST_PREFIX is not set")
 		}
 		parent = filepath.Join(prefix, "drive_c")
 	}
@@ -306,7 +306,7 @@ func TestRuntimeServesArchive(t *testing.T) {
 	if err != nil {
 		t.Skip("no compiler for 32-bit Windows programs")
 	}
-	temp, err := os.MkdirTemp(parent, "idlemod-test-")
+	temp, err := os.MkdirTemp(parent, "restomod-test-")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -334,7 +334,7 @@ func TestRuntimeServesArchive(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cmd, err := plan.Command(launcher, Wine{Program: os.Getenv("IDLEMOD_TEST_WINE")})
+	cmd, err := plan.Command(launcher, Wine{Program: os.Getenv("RESTOMOD_TEST_WINE")})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -8,7 +8,7 @@ return function(title, symbols)
 
     -- The level that is running, or nil in the menus and while the game loads.
     function game.level()
-        local state = idlemod.follow("schatz_game *", symbols.program, 4)
+        local state = restomod.follow("schatz_game *", symbols.program, 4)
         if state and state[0] ~= nil and state[0].class_address == symbols.game_class and state[0].loaded ~= 0 then
             return state[0]
         end
@@ -22,16 +22,16 @@ return function(title, symbols)
 
     -- The number of the level that the game continues with. It belongs to the player's profile, which the game saves.
     function game.next_level()
-        return idlemod.follow("int32_t", symbols.parameters, symbols.profile, 0x70)
+        return restomod.follow("int32_t", symbols.parameters, symbols.profile, 0x70)
     end
 
-    local add_bullets, heal = idlemod.func(symbols.add_bullets), idlemod.func(symbols.heal)
+    local add_bullets, heal = restomod.func(symbols.add_bullets), restomod.func(symbols.heal)
     local give = {
         bullets = function(player) add_bullets(player, 10) end,
         energy = function(player) heal(player, 4) end,
-        life = idlemod.func(symbols.add_life),
-        shield = idlemod.func(symbols.shield),
-        speedup = idlemod.func(symbols.speedup),
+        life = restomod.func(symbols.add_life),
+        shield = restomod.func(symbols.shield),
+        speedup = restomod.func(symbols.speedup),
     }
     game.gifts = {"bullets", "energy", "life", "shield", "speedup"}
     if symbols.has_keys then

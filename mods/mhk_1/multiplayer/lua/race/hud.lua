@@ -2,7 +2,7 @@
 
 local mp = require "online.multiplayer"
 local elements = require "engines.kart.elements"
-local call = idlemod.game.functions
+local call = restomod.game.functions
 local set_text, element, show = elements.set_text, elements.element, elements.show
 local BLACK, RED = elements.BLACK, elements.RED
 

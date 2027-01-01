@@ -1,4 +1,4 @@
-local mhk3, menu = idlemod.game, idlemod.menu
+local mhk3, menu = restomod.game, restomod.menu
 local scale = require("lib.scale")()
 
 local ITEMS = {"turbo", "shield", "homing_rocket", "mine", "magnet", "shrinker", "froster", "weight", "soap"}
@@ -41,7 +41,7 @@ local function scale_kart(kart, factor)
 end
 
 local last_item
-idlemod.on_frame(function()
+restomod.on_frame(function()
     zones.remember_road()
     local kart = mhk3.player()
     if not kart then

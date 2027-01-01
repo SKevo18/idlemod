@@ -25,7 +25,7 @@ typedef struct {
     char problem[128]; // empty if the server answered
 } Request;
 
-static const char *const class_name = "idlemod.request";
+static const char *const class_name = "restomod.request";
 
 static void release(Request *r) {
     if (InterlockedDecrement(&r->users)) return;
@@ -75,7 +75,7 @@ static void perform(Request *r) {
     }
     BOOL is_secure = parts.nScheme == INTERNET_SCHEME_HTTPS;
     HINTERNET connection = NULL, request = NULL;
-    HINTERNET session = WinHttpOpen(L"idlemod", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME,
+    HINTERNET session = WinHttpOpen(L"restomod", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME,
                                     WINHTTP_NO_PROXY_BYPASS, 0);
     if (session) {
         // Older versions of Windows do not know TLS 1.3 and refuse the whole option.

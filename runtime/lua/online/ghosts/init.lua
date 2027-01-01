@@ -47,7 +47,7 @@ local unsent       -- the last run that nobody has submitted yet, {run, recordin
 local current      -- the ghost of the time trial that runs now
 local is_loading = false
 
-local function save() idlemod.save("ghosts", saved) end
+local function save() restomod.save("ghosts", saved) end
 
 local function text_of(problem) return texts.errors[problem] or texts.errors.server end
 
@@ -93,7 +93,7 @@ local function start(run, ghost)
     message, current = nil, ghost
     local ok, problem = xpcall(function() adapter.start(run, ghost) end, debug.traceback)
     if not ok then
-        idlemod.log("error in start of the ghosts mod: %s", problem)
+        restomod.log("error in start of the ghosts mod: %s", problem)
         message, current = texts.broken, nil
     end
 end
@@ -112,7 +112,7 @@ function race(of, entry)
         local samples, rest = adapter.format.decode(bytes, {track = of.track, class = of.class, laps = of.laps,
                                                             driver = entry.driver, time = entry.milliseconds})
         if not samples then
-            idlemod.log("the recording of run %d does not work: %s", entry.id, rest)
+            restomod.log("the recording of run %d does not work: %s", entry.id, rest)
             message = texts.broken
             return
         end
@@ -147,7 +147,7 @@ function ghosts.submit()
     -- The server does not look into recordings, and one that does not work would stay on the leaderboard.
     local samples, reason = adapter.format.decode(sent.recording, run)
     if not samples then
-        idlemod.log("the last run cannot be submitted: %s", reason)
+        restomod.log("the last run cannot be submitted: %s", reason)
         unsent, message = nil, texts.broken
         return
     end
@@ -167,10 +167,10 @@ end
 
 function ghosts.finished(run, samples)
     local ok, recording = xpcall(function() return adapter.format.encode(run, samples) end, debug.traceback)
-    if not ok then return idlemod.log("error in the recording of a time trial: %s", recording) end
+    if not ok then return restomod.log("error in the recording of a time trial: %s", recording) end
     unsent = {run = run, recording = recording}
     message = nil
-    idlemod.log("time trial finished: track %d, class %d, %d laps, %.2f s, %d bytes", run.track, run.class, run.laps,
+    restomod.log("time trial finished: track %d, class %d, %d laps, %.2f s, %d bytes", run.track, run.class, run.laps,
                 run.time / 1000, #recording)
 end
 
@@ -249,11 +249,11 @@ end
 function ghosts.run(game_adapter)
     adapter = game_adapter
     texts = all_texts[adapter.language]
-    saved = idlemod.load("ghosts")
+    saved = restomod.load("ghosts")
     saved.drivers = type(saved.drivers) == "table" and saved.drivers or {}
     saved.choices = type(saved.choices) == "table" and saved.choices or {}
     if type(saved.name) ~= "string" then
-        local online = idlemod.load("multiplayer").name
+        local online = restomod.load("multiplayer").name
         saved.name = type(online) == "string" and online or ""
     end
     if not adapter.drivers[saved.drivers[adapter.id]] then saved.drivers[adapter.id] = 1 end
@@ -263,14 +263,14 @@ function ghosts.run(game_adapter)
     if adapter.laps[position_of(chosen.laps, adapter.laps)] ~= chosen.laps then chosen.laps = adapter.default_laps end
 
     server.choose(saved.server)
-    idlemod.menu.text("ghost_server", "Server for ghosts, as https://example.com", server.address(), function(value)
+    restomod.menu.text("ghost_server", "Server for ghosts, as https://example.com", server.address(), function(value)
         if not value:find("^https?://[^/]+") then error("the server has to look like https://example.com", 0) end
         saved.server = value
         server.choose(value)
         save()
         if is_open then refresh() end
     end)
-    idlemod.on_frame(on_frame)
+    restomod.on_frame(on_frame)
 end
 
 return ghosts

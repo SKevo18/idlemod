@@ -34,7 +34,7 @@ else
 fi
 if [ ! -f "$DEPS/luajit/src/libluajit.a" ]; then
     make -C "$DEPS/luajit/src" -j1 libluajit.a \
-        TARGET_CFLAGS=-Dfopen=idlemod_fopen HOST_SYS="$(uname -s)" HOST_CC="$HOST_CC" CROSS="$CROSS" CC=gcc TARGET_SYS=Windows BUILDMODE=static \
+        TARGET_CFLAGS=-Dfopen=restomod_fopen HOST_SYS="$(uname -s)" HOST_CC="$HOST_CC" CROSS="$CROSS" CC=gcc TARGET_SYS=Windows BUILDMODE=static \
         MINILUA_T="host/minilua$EXE" MINILUA_X="$RUN host/minilua$EXE" \
         BUILDVM_T="host/buildvm$EXE" BUILDVM_X="$RUN host/buildvm$EXE"
 fi
@@ -42,12 +42,12 @@ fi
 # Direct3D 8 and 9 set the older floating point unit to a low precision, so the runtime uses SSE2 like LuaJIT. SSE2 needs
 # an aligned stack, which old games do not have when they call a hook.
 FLAGS="-std=gnu11 -O2 -msse2 -mfpmath=sse -mstackrealign -Wall -Wextra -static -s"
-"${CROSS}gcc" $FLAGS -municode -o "$OUT/idlemod-launch.exe" launch.c
-"${CROSS}gcc" $FLAGS -shared -o "$OUT/idlemod-runtime.dll" \
+"${CROSS}gcc" $FLAGS -municode -o "$OUT/restomod-launch.exe" launch.c
+"${CROSS}gcc" $FLAGS -shared -o "$OUT/restomod-runtime.dll" \
     -I"$DEPS/luajit/src" -I"$DEPS/minhook/include" \
     src/*.c "$DEPS"/minhook/src/*.c "$DEPS"/minhook/src/hde/hde32.c "$DEPS/luajit/src/libluajit.a" -ladvapi32 -lgdi32 -luser32 -lws2_32 -lwinhttp
 
-"${CROSS}gcc" $FLAGS -municode -DIDLEMOD_CHECK -Wl,--image-base,0x20000000 -o "$DEPS/check.exe" \
+"${CROSS}gcc" $FLAGS -municode -DRESTOMOD_CHECK -Wl,--image-base,0x20000000 -o "$DEPS/check.exe" \
     -Isrc -I"$DEPS/luajit/src" -I"$DEPS/minhook/include" \
     test/check.c src/*.c "$DEPS"/minhook/src/*.c "$DEPS"/minhook/src/hde/hde32.c "$DEPS/luajit/src/libluajit.a" \
     -ladvapi32 -lgdi32 -luser32 -lws2_32 -lwinhttp

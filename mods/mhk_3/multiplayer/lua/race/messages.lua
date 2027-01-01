@@ -1,7 +1,7 @@
 -- The uses of items and the hits. Every computer only looks for hits on its own kart and tells the others, which show
 -- them. The items of the others are used here once more with the function of the game.
 
-local mhk3 = idlemod.game
+local mhk3 = restomod.game
 local items, set_item, use_item = mhk3.items, mhk3.set_item, mhk3.use_item
 local driving = require "games.mhk_3.races.driving"
 local races = require "games.mhk_3.races"
@@ -66,7 +66,7 @@ function messages.send(kart, before, rockets)
     end
 end
 
-idlemod.hook(mhk3.symbols.use_item, function(original, kart, time, seconds)
+restomod.hook(mhk3.symbols.use_item, function(original, kart, time, seconds)
     local item = kart.item
     original(kart, time, seconds)
     local now = session.current

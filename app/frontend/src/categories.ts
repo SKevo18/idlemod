@@ -7,7 +7,7 @@ import language from "lucide-static/icons/languages.svg?raw";
 import online from "lucide-static/icons/globe.svg?raw";
 import other from "lucide-static/icons/puzzle.svg?raw";
 import sound from "lucide-static/icons/volume-2.svg?raw";
-import type { Mod } from "../bindings/github.com/SKevo18/idlemod/internal/library";
+import type { Mod } from "../bindings/github.com/SKevo18/restomod/internal/library";
 
 // The categories that mods/README.md names, in the order of the app, with the symbol for mods without a picture. The
 // author of a mod can also use another category.

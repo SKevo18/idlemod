@@ -12,7 +12,7 @@ import (
 	"strings"
 	"text/template"
 
-	"github.com/SKevo18/idlemod/internal/archive"
+	"github.com/SKevo18/restomod/internal/archive"
 )
 
 // A Game gives access to the original files.

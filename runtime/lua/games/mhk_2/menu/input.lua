@@ -1,11 +1,11 @@
 -- What the player does on a page of a mod, with the keyboard and the mouse.
 local menu = require "games.mhk_2.menu"
-local mhk2 = idlemod.game
+local mhk2 = restomod.game
 
 local KEY = {back = 0x08, tab = 0x09, enter = 0x0D, escape = 0x1B, up = 0x26, down = 0x28}
 local ENTER_TIME = 0.3                -- seconds. The Enter that starts or ends a text input does nothing else.
 
-local navigate = idlemod.func(mhk2.symbols.navigate)
+local navigate = restomod.func(mhk2.symbols.navigate)
 
 local input = {}
 
@@ -15,17 +15,17 @@ local quiet_until = 0
 function input.edit(self, id)
     if self.editing == id then return end
     self.editing, self.is_old = id, true
-    quiet_until = idlemod.time() + ENTER_TIME
-    if not id then return idlemod.focus(nil) end
-    idlemod.focus(function(event, value)
+    quiet_until = restomod.time() + ENTER_TIME
+    if not id then return restomod.focus(nil) end
+    restomod.focus(function(event, value)
         local row = self.view and self:find_row(self.editing)
-        if not row then return idlemod.focus(nil) end
+        if not row then return restomod.focus(nil) end
         local is_code = row.id == self.code_row
         if event == "char" then
             if not is_code and not value:find("%c") then row.type(value) end
         elseif value == KEY.back then
             row.erase()
-        elseif value == KEY.enter and idlemod.time() < quiet_until then
+        elseif value == KEY.enter and restomod.time() < quiet_until then
             return
         elseif value == KEY.enter or value == KEY.escape or value == KEY.tab or value == KEY.up or
                value == KEY.down then
@@ -68,7 +68,7 @@ function input.update(self, current, seconds)
     navigate(current, seconds)
     if self.move then self:move(current, before) end
     choose_area(self, current)
-    if idlemod.time() < quiet_until then return end
+    if restomod.time() < quiet_until then return end
     local row = self.rows[current.selected]
     if menu.is_pressed("menu select") then
         if self.editing then self:edit(nil) end

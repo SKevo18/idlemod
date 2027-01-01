@@ -1,11 +1,11 @@
-local mh2 = idlemod.game
+local mh2 = restomod.game
 local program = mh2.program
-local menu = idlemod.menu
+local menu = restomod.menu
 
-menu.toggle("infinite_ammo", "You never have to reload", idlemod.patches{
+menu.toggle("infinite_ammo", "You never have to reload", restomod.patches{
     {0x40F476, "42 89 96 10 66 00 00", "90 89 96 10 66 00 00"},  -- goes to the next shell
 })
-menu.toggle("freeze_time", "The clock stands still", idlemod.patches{
+menu.toggle("freeze_time", "The clock stands still", restomod.patches{
     {0x40F1C5, "D8 A6 2C 01 00 00", "66 0F 1F 44 00 00"},  -- subtracts the frame time
 })
 menu.action("add_time", "Get 10 more seconds", function()
@@ -19,7 +19,7 @@ menu.action("score", "Get 100 points", function()
     score = score + 100
 end)
 local multiplier = menu.number("multiplier", "Every hit gives this many times the points", {min = 1, max = 10})
-idlemod.on_frame(function()
+restomod.on_frame(function()
     -- The code that adds points is in many places, so this looks for a higher score instead.
     if mh2.in_round() and program.score > score then
         program.score = program.score + (program.score - score) * (multiplier.value - 1)

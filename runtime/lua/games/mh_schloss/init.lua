@@ -7,7 +7,7 @@ local ffi = require "ffi"
 local values = require "lib.values"
 
 -- Windows can put this exe anywhere, so all addresses count from its start.
-local base = idlemod.base
+local base = restomod.base
 
 local dvs = {name = "Moorhuhn: Das verbotene Schloss"}
 
@@ -94,7 +94,7 @@ function dvs.scripts(kind)
 end
 
 -- on_script(function(script, kind) ... end): a script of one of the kinds has started
-local started = idlemod.event()
+local started = restomod.event()
 dvs.on_script = started.add
 
 local kind_of = {}
@@ -106,7 +106,7 @@ local function key_of(code)
     return count > 0 and ffi.string(names[0].text, names[0].length) or nil
 end
 
-idlemod.hook(dvs.symbols.init_actor, function(original, code, errors, name, members, actor)
+restomod.hook(dvs.symbols.init_actor, function(original, code, errors, name, members, actor)
     original(code, errors, name, members, actor)
     code = ffi.cast("dvs_code *", code)
     local key = members ~= nil and key_of(code)
@@ -117,7 +117,7 @@ idlemod.hook(dvs.symbols.init_actor, function(original, code, errors, name, memb
     started.fire(script, kind_of[key])
 end)
 
-idlemod.hook(dvs.symbols.finish_actor, function(original, code, errors, name, members, actor)
+restomod.hook(dvs.symbols.finish_actor, function(original, code, errors, name, members, actor)
     for _, scripts in pairs(running) do scripts[values.address(members)] = nil end
     original(code, errors, name, members, actor)
 end)
@@ -126,7 +126,7 @@ end)
 -- number. The address of the 0.5 moves with the exe.
 local time_factor = ffi.new("double[1]", 0.5)
 local old = values.to_code(ffi.cast("uint32_t *", base + 0x35C7)[0])
-idlemod.patch(base + 0x35C5, "DC 0D" .. old, "DC 0D" .. values.to_code(time_factor))
+restomod.patch(base + 0x35C5, "DC 0D" .. old, "DC 0D" .. values.to_code(time_factor))
 
 -- 1 is the normal speed of the whole game.
 function dvs.set_speed(speed) time_factor[0] = 0.5 * speed end

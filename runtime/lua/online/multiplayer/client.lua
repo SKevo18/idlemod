@@ -36,7 +36,7 @@ end
 
 function client:connect(host, port)
     self.port = port
-    self.tcp = idlemod.connect("tcp", host, port)
+    self.tcp = restomod.connect("tcp", host, port)
 end
 
 function client:fail(problem)
@@ -51,11 +51,11 @@ function client:say(message)
     if self.status ~= "closed" then self:send_frame(json.encode(message)) end
 end
 
-function client:has_udp() return self.udp_seen and idlemod.time() - self.udp_seen < UDP_TIMEOUT end
+function client:has_udp() return self.udp_seen and restomod.time() - self.udp_seen < UDP_TIMEOUT end
 
 -- Milliseconds of the server's clock, or nil if it is not known yet.
 function client:now()
-    if self.offset then return idlemod.time() * 1000 + self.offset end
+    if self.offset then return restomod.time() * 1000 + self.offset end
 end
 
 -- The time that a packet needs to the server and back, in milliseconds.
@@ -69,7 +69,7 @@ end
 
 local function on_pong(self, packet)
     if #packet ~= 17 then return end
-    local received = idlemod.time() * 1000
+    local received = restomod.time() * 1000
     local sent, server_time = unpack_double(packet, 2), unpack_double(packet, 10)
     if not sent or not server_time then return end
     -- The fastest packet of the last ones says the most about the clock.
@@ -102,7 +102,7 @@ local function on_frame(self, payload)
         self.token = message.token:gsub("%x%x", function(hex) return string.char(tonumber(hex, 16)) end)
         self.id, self.game = message.id, message.game
         self.status = "open"
-        self.udp = idlemod.connect("udp", self.tcp:address(), self.port)
+        self.udp = restomod.connect("udp", self.tcp:address(), self.port)
     end
     self.on_message(message)
 end
@@ -121,7 +121,7 @@ end
 -- Receives everything that arrived. Has to run in every frame.
 function client:poll()
     if self.status == "closed" then return end
-    local now = idlemod.time()
+    local now = restomod.time()
     -- A game that loads a track does not come here for a long time, and that is not the server's fault.
     if not self.heard or now - self.polled > 1 then self.heard = now end
     self.polled = now

@@ -2,7 +2,7 @@
 
 local ffi = require "ffi"
 local values = require "lib.values"
-local game = idlemod.game
+local game = restomod.game
 local call = game.functions
 
 local elements = {BLACK = 0x000000FF, RED = 0xFF0000FF} -- red, green, blue, alpha
@@ -69,7 +69,7 @@ function elements.place_tag(overlay, name, variable, tag)
     if not text or not tag then return end
     set_text(overlay, variable, tag.text)
     text.scale = values.clamp(60 / tag.distance, 0.25, 0.45)
-    local width, height = idlemod.screen()
+    local width, height = restomod.screen()
     local x, y = math.floor(tag.x * 800 / width), math.floor(tag.y * 600 / height - 60 * text.scale)
     text.left, text.right, text.top, text.bottom = x - 150, x + 150, y, y + 40
 end

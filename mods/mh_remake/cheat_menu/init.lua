@@ -1,10 +1,10 @@
-local remake = idlemod.game
-local menu = idlemod.menu
+local remake = restomod.game
+local menu = restomod.menu
 
-menu.toggle("infinite_ammo", "You never have to reload", idlemod.patches{
+menu.toggle("infinite_ammo", "You never have to reload", restomod.patches{
     {0x40E49B, "48 A3 60 43 57 00", "90 A3 60 43 57 00"},  -- one shell less
 })
-menu.toggle("freeze_time", "The clock stands still", idlemod.patches{
+menu.toggle("freeze_time", "The clock stands still", restomod.patches{
     {0x40FBC6, "01 05 F0 44 57 00", "66 0F 1F 44 00 00"},  -- sets the time that is left
 })
 menu.action("add_time", "Get 10 more seconds", function()

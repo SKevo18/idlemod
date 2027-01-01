@@ -15,7 +15,7 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
-	"github.com/SKevo18/idlemod/internal/mod"
+	"github.com/SKevo18/restomod/internal/mod"
 )
 
 // A repository is where the official mods come from.
@@ -25,8 +25,8 @@ type repository struct {
 }
 
 var github = repository{
-	api: "https://api.github.com/repos/SKevo18/idlemod",
-	raw: "https://raw.githubusercontent.com/SKevo18/idlemod",
+	api: "https://api.github.com/repos/SKevo18/restomod",
+	raw: "https://raw.githubusercontent.com/SKevo18/restomod",
 }
 
 // maxRequests is how many files are downloaded at the same time.

@@ -6,7 +6,7 @@ local values = require "lib.values"
 local mhk3 = require "games.mhk_3"
 local symbols = mhk3.symbols
 
-local new = idlemod.func(symbols.new)
+local new = restomod.func(symbols.new)
 
 ffi.cdef [[
 void *__stdcall GetModuleHandleA(const char *);

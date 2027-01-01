@@ -65,23 +65,23 @@ end
 -- slow_chickens(true) lets the chickens fly at a quarter of their speed. They fly in circles or straight. The step on a
 -- circle is divided by 2^8. The straight one is multiplied by a number that other code uses too, so it gets its own.
 winter.quarter = ffi.new("double[1]", ffi.cast("double *", 0x4371C0)[0] / 4)
-winter.slow_chickens = idlemod.patches{
+winter.slow_chickens = restomod.patches{
     {0x4076C3, "C1 F8 08", "C1 F8 0A"},
     {0x40777F, "DC 0D C0 71 43 00",
      "DC 0D " .. values.to_code(winter.quarter)},
 }
 
 -- on_points(function(target, points) return other_points end): a hit gives points
-local points = idlemod.event()
+local points = restomod.event()
 winter.on_points = points.add
-idlemod.hook(winter.symbols.give_points, function(original, target, value)
+restomod.hook(winter.symbols.give_points, function(original, target, value)
     return original(target, points.fire(ffi.cast("winter_object *", target), value))
 end)
 
 -- on_miss(function() end): a shot hit nothing but the landscape
-local miss = idlemod.event()
+local miss = restomod.event()
 winter.on_miss = miss.add
-idlemod.hook(winter.symbols.check_shot, function(original)
+restomod.hook(winter.symbols.check_shot, function(original)
     original()
     if clicked[0] ~= 0 and winter.player.shells > 0 and target[0] == nil then miss.fire() end
 end)

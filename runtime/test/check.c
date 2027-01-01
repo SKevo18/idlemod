@@ -34,7 +34,7 @@ static DWORD image_size(const wchar_t *path) {
 // Windows can put a heap or a stack where the exe of the game has to be. So this program starts itself again, until the
 // place is free, and reserves it before anything else can take it.
 static int run_again(DWORD size) {
-    SetEnvironmentVariableW(L"IDLEMOD_CHECK", L"1");
+    SetEnvironmentVariableW(L"RESTOMOD_CHECK", L"1");
     for (int i = 0; size && i < 50; i++) {
         STARTUPINFOW startup = {.cb = sizeof startup};
         PROCESS_INFORMATION child;
@@ -81,7 +81,7 @@ int wmain(int argc, wchar_t **argv) {
     if (argc < 3) return 2;
     SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
     SetUnhandledExceptionFilter(end_quietly);
-    if (!GetEnvironmentVariableW(L"IDLEMOD_CHECK", NULL, 0)) return run_again(image_size(argv[1]));
+    if (!GetEnvironmentVariableW(L"RESTOMOD_CHECK", NULL, 0)) return run_again(image_size(argv[1]));
     VirtualFree(GAME_BASE, 0, MEM_RELEASE);
     if (!sha256_file(argv[1], hash)) return 2;
 

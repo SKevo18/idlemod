@@ -10,7 +10,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/SKevo18/idlemod/internal/archive"
+	"github.com/SKevo18/restomod/internal/archive"
 )
 
 // Data is the open data of a game. It names a file by its path in the archive. In a game with more than one archive,

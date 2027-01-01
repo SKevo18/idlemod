@@ -33,7 +33,7 @@ local function export(name)
     return values.address(address)
 end
 
--- Like idlemod.patches, but for the code of the engine. The addresses are for a DLL at 0x10000000, where Windows does
+-- Like restomod.patches, but for the code of the engine. The addresses are for a DLL at 0x10000000, where Windows does
 -- not always load it. Without the engine the switch does nothing.
 function tiger.engine_patches(list)
     if engine == nil then return function() end end
@@ -41,7 +41,7 @@ function tiger.engine_patches(list)
     for i, patch in ipairs(list) do
         moved[i] = {values.address(engine) + patch[1] - 0x10000000, patch[2], patch[3]}
     end
-    return idlemod.patches(moved)
+    return restomod.patches(moved)
 end
 
 local application = export "?ms_Singleton@?$Singleton@VApplication@Core@Fledge@@@Core@Fledge@@1PAVApplication@23@A"
@@ -64,7 +64,7 @@ tiger.second_jump_end = number "?TimeWindowJump2End@ActorControllerComponent@Cor
 -- The players that exist, one or two.
 function tiger.players()
     local list = {}
-    local slots = engine ~= nil and idlemod.follow("tiger_object *", application, 0x4260, 0x2E0)
+    local slots = engine ~= nil and restomod.follow("tiger_object *", application, 0x4260, 0x2E0)
     for i = 0, slots and 1 or -1 do
         if slots[i] ~= nil then list[#list + 1] = slots[i] end
     end
@@ -93,7 +93,7 @@ tiger.clocks = {
 }
 
 function tiger.clock(name)
-    local manager = engine ~= nil and idlemod.follow("tiger_clock_manager", application, 0x4248, 0)
+    local manager = engine ~= nil and restomod.follow("tiger_clock_manager", application, 0x4248, 0)
     for i = 0, manager and tonumber(manager.count) - 1 or -1 do
         if manager.clocks[i].name == tiger.clocks[name] then return manager.clocks[i] end
     end

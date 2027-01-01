@@ -3,23 +3,23 @@
 local ffi = require "ffi"
 local values = require "lib.values"
 local our = require "mod.session"
-local mhk2 = idlemod.game
+local mhk2 = restomod.game
 local symbols, phases = mhk2.symbols, mhk2.phases
 
 local COUNTDOWN = 3.999        -- where the game starts to count
 local FINISHED = 3             -- car.state
 
 -- The menu page that opens when the window loses the focus.
-idlemod.hook(symbols.race_event, function(original, ...)
+restomod.hook(symbols.race_event, function(original, ...)
     if not our.session then original(...) end
 end)
 
-idlemod.hook(symbols.estimate_times, function(original, manager)
+restomod.hook(symbols.estimate_times, function(original, manager)
     if not our.session then original(manager) end
 end)
 
 -- The computer drives the own kart after the finish, and then the game reads the second kart, also if there is none.
-idlemod.hook(symbols.lead, function(original, manager, car)
+restomod.hook(symbols.lead, function(original, manager, car)
     local session = our.session
     if session and #session.race.slots == 1 then return 0 end
     return original(manager, car)
@@ -27,19 +27,19 @@ end)
 
 -- "Repeat the race" is not on the first page for a pause.
 local PAUSE, PAUSE_WITH_REPEAT = 10, 11
-idlemod.hook(symbols.set_page, function(original, menu, page)
+restomod.hook(symbols.set_page, function(original, menu, page)
     original(menu, our.session and page == PAUSE_WITH_REPEAT and PAUSE or page)
 end)
 
 local press_start, no_input = false, false
-idlemod.hook(symbols.read_input, function(original, input, action)
+restomod.hook(symbols.read_input, function(original, input, action)
     if no_input then return 0 end
     if press_start and ffi.string(action) == "menu select" then return 1 end
     return original(input, action)
 end)
 
 local LAP_TEXT = 100 -- "Lap %d/3"
-idlemod.hook(symbols.get_text, function(original, texts, result, number, line)
+restomod.hook(symbols.get_text, function(original, texts, result, number, line)
     original(texts, result, number, line)
     local session = our.session
     if session and number == LAP_TEXT then
@@ -82,7 +82,7 @@ local function after_update(race)
     hud.lap[0] = values.clamp(own.laps - session.first_lap, 0, session.laps - 1)
 end
 
-idlemod.hook(symbols.update_race, function(original, race, seconds)
+restomod.hook(symbols.update_race, function(original, race, seconds)
     local session = our.session
     if not session or not session.own then return original(race, seconds) end
     before_update(race)

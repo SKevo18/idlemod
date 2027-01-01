@@ -4,13 +4,13 @@ local session = require "mod.session"
 local lobby = require "mod.menu.lobby"
 local hud = require "mod.race.hud"
 local state = require "mod.race.state"
-local game = idlemod.game
+local game = restomod.game
 local call = game.functions
 
 local QUIT = "menu:" .. lobby.SCREEN
 local COUNTDOWN = 4
 
-idlemod.hook(game.symbols.functions.update_track, function(original, track)
+restomod.hook(game.symbols.functions.update_track, function(original, track)
     if not session.race then return original(track) end
     local application = game.application()
     if session.leaving and track.state ~= 7 then
@@ -35,7 +35,7 @@ idlemod.hook(game.symbols.functions.update_track, function(original, track)
     hud.draw(track)
 end)
 
-idlemod.hook(game.symbols.functions.set_track_state, function(original, track, new_state)
+restomod.hook(game.symbols.functions.set_track_state, function(original, track, new_state)
     if session.race and new_state == 8 then
         -- The game would show the finish for 3 seconds and then its results. The track stays in the race instead.
         local application = game.application()
@@ -45,19 +45,19 @@ idlemod.hook(game.symbols.functions.set_track_state, function(original, track, n
     original(track, new_state)
 end)
 
-idlemod.hook(game.symbols.functions.pause, function(original, application, stop)
+restomod.hook(game.symbols.functions.pause, function(original, application, stop)
     if not session.race then original(application, stop) end
 end)
 
 for _, name in ipairs {"save_classic_results", "save_extra_results"} do
-    idlemod.hook(game.symbols.functions[name], function(original, track)
+    restomod.hook(game.symbols.functions[name], function(original, track)
         if not session.race then original(track) end
     end)
 end
 
 -- The menu of the track asks whether to restart, and "no" goes to the main menu. In a race it asks whether to leave, so
 -- "yes" goes to the screen of the lobby, and "no" closes the question.
-idlemod.hook(game.symbols.functions.command, function(original, track, command)
+restomod.hook(game.symbols.functions.command, function(original, track, command)
     local text = session.race and game.text(command) or ""
     if text == "menu:start:main" then command = game.to_name("closepopup")
     elseif text:find("^menu:") then command = game.to_name(QUIT) end

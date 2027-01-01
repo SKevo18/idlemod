@@ -38,14 +38,14 @@ typedef struct { uint8_t _0[0xCC]; void **items; } mha2_inventory; // an item th
 #pragma pack(pop)
 ]]
 
-function mha2.clock() return idlemod.follow("mha2_clock", 0x5277E0, 0) end
-function mha2.room() return idlemod.follow("void", 0x527850, 0xC0, 0) end
-function mha2.inventory() return idlemod.follow("mha2_inventory", 0x527850, 0xF4, 0) end
+function mha2.clock() return restomod.follow("mha2_clock", 0x5277E0, 0) end
+function mha2.room() return restomod.follow("void", 0x527850, 0xC0, 0) end
+function mha2.inventory() return restomod.follow("mha2_inventory", 0x527850, 0xF4, 0) end
 -- F12, which opens the cheats of the developers. The game only has this key with mha2.enable_cheat_key.
-function mha2.cheat_key() return idlemod.follow("mha2_key", 0x527854, 0x610, 0) end
+function mha2.cheat_key() return restomod.follow("mha2_key", 0x527854, 0x610, 0) end
 
 local item_count = ffi.cast("int32_t *", 0x527998)
-local take_item, drop_item = idlemod.func(mha2.symbols.take_item), idlemod.func(mha2.symbols.drop_item)
+local take_item, drop_item = restomod.func(mha2.symbols.take_item), restomod.func(mha2.symbols.drop_item)
 
 local function change_item(change, item)
     local inventory = mha2.inventory()
@@ -60,6 +60,6 @@ function mha2.drop(item) return change_item(drop_item, item) end
 
 -- Does a part of what the hidden setting _x_0 in mha2.cfg does, which adds F12 to the keys of the game. Only has an
 -- effect while the scripts load, because the game sets up its keys when it starts.
-function mha2.enable_cheat_key() idlemod.patch(0x445E9C, "74 45", "90 90") end
+function mha2.enable_cheat_key() restomod.patch(0x445E9C, "74 45", "90 90") end
 
 return mha2

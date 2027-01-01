@@ -54,7 +54,7 @@ local secret_gun = ffi.cast("int32_t *", 0x5BB018) -- not 0 while it shoots by i
 
 function invasion.in_round() return screen[0] == 1 and level[0] ~= 3 end
 
-invasion.add_points = idlemod.func(invasion.symbols.add_points)
+invasion.add_points = restomod.func(invasion.symbols.add_points)
 
 -- The flying chicken on the screen that is closest to the crosshair, or nil.
 function invasion.nearest_chicken()
@@ -74,24 +74,24 @@ end
 -- other code uses too, so it gets its own.
 invasion.quarter = ffi.new("double[1]", ffi.cast("double *", 0x461C90)[0] / 4)
 local address = values.to_code(invasion.quarter)
-invasion.slow_chickens = idlemod.patches{
+invasion.slow_chickens = restomod.patches{
     {0x4218BF, "DC 0D 90 1C 46 00", "DC 0D " .. address},
     {0x4218DE, "DC 0D 90 1C 46 00", "DC 0D " .. address},
 }
 
 -- on_points(function(target, points) return other_points end): a hit gives points
-local points = idlemod.event()
+local points = restomod.event()
 local gave_points = false
 invasion.on_points = points.add
-idlemod.hook(invasion.symbols.give_points, function(original, target, value, x, y)
+restomod.hook(invasion.symbols.give_points, function(original, target, value, x, y)
     gave_points = true
     original(target, points.fire(ffi.cast("invasion_object *", target), value), x, y)
 end)
 
 -- on_miss(function() end): a shot hit nothing but the landscape
-local miss = idlemod.event()
+local miss = restomod.event()
 invasion.on_miss = miss.add
-idlemod.hook(invasion.symbols.check_shot, function(original)
+restomod.hook(invasion.symbols.check_shot, function(original)
     gave_points = false
     original()
     if clicked[0] == 0 or invasion.player.shells < 1 or secret_gun[0] ~= 0 then return end

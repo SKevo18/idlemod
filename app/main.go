@@ -8,7 +8,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/SKevo18/idlemod/internal/library"
+	"github.com/SKevo18/restomod/internal/library"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
@@ -35,13 +35,13 @@ func main() {
 	files.Handle("/", application.AssetFileServerFS(assets))
 	files.HandleFunc("GET /mod-icons/{game}/{mod}", service.modIcon)
 	app := application.New(application.Options{
-		Name:        "Idlemod",
-		Description: "Mod loader for the Moorhuhn games",
+		Name:        "Restomod",
+		Description: "Mod loader for older games",
 		Services:    []application.Service{application.NewService(service)},
 		Assets:      application.AssetOptions{Handler: files},
 		Mac:         application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: true},
 		SingleInstance: &application.SingleInstanceOptions{
-			UniqueID: "ac.svit.idlemod",
+			UniqueID: "ac.svit.restomod",
 			OnSecondInstanceLaunch: func(application.SecondInstanceData) {
 				service.window.Restore()
 				service.window.Focus()
@@ -52,13 +52,13 @@ func main() {
 	service.library, service.err = openLibrary(func() { app.Event.Emit(changedEvent) })
 
 	menu := app.ContextMenu.New()
-	menu.Add("Remove from Idlemod").OnClick(func(ctx *application.Context) {
+	menu.Add("Remove from Restomod").OnClick(func(ctx *application.Context) {
 		app.Event.Emit(removeEvent, ctx.ContextMenuData())
 	})
 	app.ContextMenu.Add(gameMenu, menu)
 
 	service.window = app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title:     "Idlemod",
+		Title:     "Restomod",
 		Width:     960,
 		Height:    680,
 		MinWidth:  680,
@@ -71,15 +71,15 @@ func main() {
 	}
 }
 
-// openLibrary opens the library in IDLEMOD_DIR or in the settings folder of the user.
+// openLibrary opens the library in RESTOMOD_DIR or in the settings folder of the user.
 func openLibrary(changed func()) (*library.Library, error) {
-	dir := os.Getenv("IDLEMOD_DIR")
+	dir := os.Getenv("RESTOMOD_DIR")
 	if dir == "" {
 		config, err := os.UserConfigDir()
 		if err != nil {
 			return nil, err
 		}
-		dir = filepath.Join(config, "idlemod")
+		dir = filepath.Join(config, "restomod")
 	}
 	return library.Open(dir, changed)
 }

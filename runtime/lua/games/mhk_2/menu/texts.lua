@@ -1,13 +1,13 @@
 -- Texts for the menu of Moorhuhn Kart 2, with the tags of the game, and their size.
 local ffi = require "ffi"
 local menu = require "games.mhk_2.menu"
-local symbols = idlemod.game.symbols
+local symbols = restomod.game.symbols
 
 local TITLE = "<font 30px_redoutline>%s</font>"
 
-local get_drawer, set_font = idlemod.func(symbols.text_drawer), idlemod.func(symbols.set_font)
-local save_style, restore_style = idlemod.func(symbols.save_style), idlemod.func(symbols.restore_style)
-local measure_text = idlemod.func(symbols.measure_text)
+local get_drawer, set_font = restomod.func(symbols.text_drawer), restomod.func(symbols.set_font)
+local save_style, restore_style = restomod.func(symbols.save_style), restomod.func(symbols.restore_style)
+local measure_text = restomod.func(symbols.measure_text)
 
 local texts = {}
 

@@ -17,9 +17,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/SKevo18/idlemod/internal/archive"
-	"github.com/SKevo18/idlemod/internal/game"
-	"github.com/SKevo18/idlemod/internal/mod"
+	"github.com/SKevo18/restomod/internal/archive"
+	"github.com/SKevo18/restomod/internal/game"
+	"github.com/SKevo18/restomod/internal/mod"
 )
 
 func write(t *testing.T, path, content string) {
@@ -420,7 +420,7 @@ func TestRemoveGame(t *testing.T) {
 	first := onlyGame(t, l)
 	own, official := filepath.Join(data, ownMods, "mhk_2"), filepath.Join(data, officialMods, "mhk_2")
 	write(t, filepath.Join(own, "mine", "README.md"), "# Mine")
-	write(t, filepath.Join(data, plansDir, planName(first.Dir), "idlemod.log"), "")
+	write(t, filepath.Join(data, plansDir, planName(first.Dir), "restomod.log"), "")
 	second := filepath.Join(t.TempDir(), "Kart 2")
 	installKart2(t, second)
 	if err := l.AddFolder(second); err != nil {

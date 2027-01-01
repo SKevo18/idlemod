@@ -1,10 +1,10 @@
-local mh3 = idlemod.game
-local menu = idlemod.menu
+local mh3 = restomod.game
+local menu = restomod.menu
 
-menu.toggle("infinite_ammo", "You never have to reload", idlemod.patches{
+menu.toggle("infinite_ammo", "You never have to reload", restomod.patches{
     {0x40E846, "A3 60 CC 4A 00", "0F 1F 44 00 00"},  -- takes away a shell
 })
-menu.toggle("freeze_time", "The clock stands still", idlemod.patches{
+menu.toggle("freeze_time", "The clock stands still", restomod.patches{
     {0x40FFA8, "A3 68 CD 4A 00", "0F 1F 44 00 00"},  -- sets the time that is left
 })
 menu.action("add_time", "Get 10 more seconds", function()
@@ -32,7 +32,7 @@ end)
 local auto_gun = menu.toggle("auto_gun", "A second crosshair shoots for you", function(on)
     if not on then mh3.auto_gun[0] = 0 end
 end)
-idlemod.on_frame(function()
+restomod.on_frame(function()
     if not mh3.in_round() then return end
     if slow_chickens.on then mh3.slow_time[0] = 65536 end
     if auto_gun.on then mh3.auto_gun[0] = 1 end

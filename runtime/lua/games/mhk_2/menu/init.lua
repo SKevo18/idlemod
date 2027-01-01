@@ -5,14 +5,14 @@
 --   pages.lua      pages of a mod
 --   input.lua      what the player does on such a page
 local ffi = require "ffi"
-local mhk2 = idlemod.game
+local mhk2 = restomod.game
 
 local menu = {
     LEFT = 0, MIDDLE = 2, -- where a text is
     LABEL = 0, BUTTON = 1, LINE = 2, CHOICE = 3, -- kinds of items
 }
 
-menu.set_page = idlemod.func(mhk2.symbols.set_page)
+menu.set_page = restomod.func(mhk2.symbols.set_page)
 function menu.current() return ffi.cast("mhk2_menu *", mhk2.menu()) end
 function menu.is_pressed(action) return mhk2.read_input(action) ~= 0 end
 

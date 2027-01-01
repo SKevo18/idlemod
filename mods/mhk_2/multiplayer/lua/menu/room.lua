@@ -1,7 +1,7 @@
 -- The page of a room, with its players, the last results and the settings.
 local menu = require "games.mhk_2.menu"
 local texts = require "games.mhk_2.menu.texts"
-local mhk2 = idlemod.game
+local mhk2 = restomod.game
 local text, heading = mhk2.to_text, texts.heading
 
 -- The players on the left and the last results on the right.

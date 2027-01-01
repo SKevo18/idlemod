@@ -1,7 +1,7 @@
 -- The online race of the moment. The other files read and change these fields.
 
 local values = require "lib.values"
-local game = idlemod.game
+local game = restomod.game
 
 local session = {
     race = nil,             -- what start() got, or nil without an online race

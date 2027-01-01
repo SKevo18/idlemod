@@ -6,7 +6,7 @@ local values = require "lib.values"
 local our = require "mod.session"
 local items = require "mod.race.items"
 local states = require "mod.race.states"
-local mhk2 = idlemod.game
+local mhk2 = restomod.game
 local symbols, animations = mhk2.symbols, mhk2.animations
 
 local NONE = mhk2.items.none
@@ -15,8 +15,8 @@ local SPECIAL = {
     [10] = true, [11] = true, [animations.fell] = true, [animations.set_back] = true, [animations.spun] = true,
 }
 
-local move_body = idlemod.func(symbols.move_body)
-local update_frame = idlemod.func(symbols.update_frame)
+local move_body = restomod.func(symbols.move_body)
+local update_frame = restomod.func(symbols.update_frame)
 
 local function animate(car, animation)
     local model = ffi.cast("uint8_t *", car.model)
@@ -64,7 +64,7 @@ local function hide(puppet)
     car.position[0], car.position[1], car.position[2] = x, y, z
 end
 
-idlemod.hook(symbols.update_physics, function(original, physics, seconds)
+restomod.hook(symbols.update_physics, function(original, physics, seconds)
     original(physics, seconds)
     local session = our.session
     if not session then return end
@@ -83,7 +83,7 @@ idlemod.hook(symbols.update_physics, function(original, physics, seconds)
     end
 end)
 
-idlemod.hook(symbols.update_computer, function(original, controller, seconds)
+restomod.hook(symbols.update_computer, function(original, controller, seconds)
     local puppet = our.puppet_of(controller.car)
     if not puppet then return original(controller, seconds) end
     controller.throttle, controller.brake, controller.steering, controller.use_item = 0, 0, 0, false
@@ -104,7 +104,7 @@ local function follow_active_item(car, extra)
     if item ~= NONE then car.active_item_time = math.max(extra.active_time / 10, 0.2) end
 end
 
-idlemod.hook(symbols.update_car, function(original, car, seconds)
+restomod.hook(symbols.update_car, function(original, car, seconds)
     local session, puppet = our.session, our.puppet_of(car)
     if not puppet then return original(car, seconds) end
     if puppet.hidden then return end
@@ -127,7 +127,7 @@ idlemod.hook(symbols.update_car, function(original, car, seconds)
     if state then car.progress = state.progress end
 end)
 
-idlemod.hook(symbols.draw_car, function(original, car)
+restomod.hook(symbols.draw_car, function(original, car)
     local puppet = our.puppet_of(car)
     if not (puppet and puppet.hidden) then original(car) end
 end)

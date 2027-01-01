@@ -1,4 +1,4 @@
-local mhk4, menu = idlemod.game, idlemod.menu
+local mhk4, menu = restomod.game, restomod.menu
 local scale = require("lib.scale")()
 
 -- The other special items need the animations of their own driver and crash the game with another one.
@@ -23,10 +23,10 @@ local rivals = menu.number("rivals", "Speed of the other karts", {min = 0.25, ma
 -- A track ends at invisible upright faces that put a kart back onto the road, also at water and cliffs.
 local reset_zones = menu.mode("reset_zones", "Zones that set you back: normal, not there, or a wall",
                               {"off", "ignore", "solid"})
-local touch_wall = idlemod.func(mhk4.symbols.touch_wall)
+local touch_wall = restomod.func(mhk4.symbols.touch_wall)
 
 -- This runs only while a kart touches a zone, and a normal zone moves the kart away at once.
-idlemod.hook(mhk4.symbols.touch_reset_zone, function(original, settings, joint, contact)
+restomod.hook(mhk4.symbols.touch_reset_zone, function(original, settings, joint, contact)
     local is_zone_first = contact.a.object.surface == mhk4.surfaces.reset_zone
     local kart = (is_zone_first and contact.b or contact.a).object.kart
     local state = kart == mhk4.player() and reset_zones.state or "off"
@@ -40,7 +40,7 @@ end)
 
 -- Each kind of upgrade has a place that compares the price with the money and one that takes the price away. The
 -- second one is followed by a jump for amounts below zero, which has to be taken now.
-menu.toggle("free_shop", "Everything in the shop is free", idlemod.patches{
+menu.toggle("free_shop", "Everything in the shop is free", restomod.patches{
     {0x4809A9, "7D 0A", "EB 0A"}, {0x47FFA5, "29 86 9C 00 00 00 79 0A", "66 0F 1F 44 00 00 EB 0A"},
     {0x4809E9, "7D 0A", "EB 0A"}, {0x480063, "29 96 9C 00 00 00 79 0A", "66 0F 1F 44 00 00 EB 0A"},
     {0x480A2A, "7D 0A", "EB 0A"}, {0x48018C, "29 96 9C 00 00 00 79 0A", "66 0F 1F 44 00 00 EB 0A"},
@@ -70,7 +70,7 @@ end)
 
 local last_item
 local was_below = false
-idlemod.on_frame(function()
+restomod.on_frame(function()
     local kart = mhk4.player()
     if not kart then
         last_item, was_below = nil, false

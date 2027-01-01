@@ -3,7 +3,7 @@
 local ffi = require "ffi"
 local session = require "mod.session"
 local karts = require "mod.race.kart"
-local game = idlemod.game
+local game = restomod.game
 local call = game.functions
 local is_own, puppet_of = session.is_own, session.puppet_of
 local count, held_item, has_effect, place_of = karts.count, karts.held_item, karts.has_effect, karts.place_of
@@ -26,7 +26,7 @@ local picking_up = false
 local items = {}
 
 -- Items go to the others when the kart uses them.
-idlemod.hook(game.symbols.functions.use_item, function(original, kart, text)
+restomod.hook(game.symbols.functions.use_item, function(original, kart, text)
     if not session.race or not is_own(kart) then return original(kart, text) end
     local item, number = held_item(kart), count(kart.picked)
     original(kart, text)
@@ -43,7 +43,7 @@ function items.hold(puppet, kart, item, now)
 end
 
 -- Shots create their effect directly, and traps with pick_up. A trap has no effect on a kart with a shield.
-idlemod.hook(game.symbols.functions.create_powerup, function(original, name, kart)
+restomod.hook(game.symbols.functions.create_powerup, function(original, name, kart)
     local powerup = original(name, kart)
     local effect = session.race and effect_numbers[game.text(name)]
     if effect then
@@ -57,7 +57,7 @@ idlemod.hook(game.symbols.functions.create_powerup, function(original, name, kar
     return powerup
 end)
 
-idlemod.hook(game.symbols.pick_up, function(original, kart, name)
+restomod.hook(game.symbols.pick_up, function(original, kart, name)
     if not session.race then return original(kart, name) end
     kart = ffi.cast("mhk_kart *", kart)
     local text = game.text(name)
@@ -85,7 +85,7 @@ local function use_landing(throw)
     throw.direction_x, throw.direction_y = dx / distance, dy / distance
 end
 
-idlemod.hook(game.symbols.functions.start_throw, function(original, throw)
+restomod.hook(game.symbols.functions.start_throw, function(original, throw)
     local result = original(throw)
     if session.race and is_own(throw.kart) then
         session.race:send("throw", {x = throw.landing.x, y = throw.landing.y})
@@ -94,7 +94,7 @@ idlemod.hook(game.symbols.functions.start_throw, function(original, throw)
     return result
 end)
 
-idlemod.hook(game.symbols.functions.end_throw, function(original, throw)
+restomod.hook(game.symbols.functions.end_throw, function(original, throw)
     use_landing(throw)
     original(throw)
 end)

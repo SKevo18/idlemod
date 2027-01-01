@@ -1,11 +1,11 @@
 -- The items of a kart that stay in the world, such as its mine.
 
-local mhk3 = idlemod.game
+local mhk3 = restomod.game
 local driving = require "games.mhk_3.races.driving"
 local session = require "mod.session"
 local vector_of = mhk3.vector_of
 
-local move_object = idlemod.func(mhk3.symbols.move_object)
+local move_object = restomod.func(mhk3.symbols.move_object)
 
 local STEP = driving.STEP
 local AWAY = -100                   -- the height of everything that is not in the world
