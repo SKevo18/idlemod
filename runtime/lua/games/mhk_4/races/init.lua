@@ -1,5 +1,5 @@
--- Races of Moorhuhn Kart Thunder that a mod starts, with karts that somebody else drives or has driven. The game has a LAN
--- mode with karts that have no motor and no driver, and this uses them. Online races and ghosts share it.
+-- Races of Moorhuhn Kart Thunder that a mod starts, with karts that somebody else drives or has driven. The game has a
+-- LAN mode with karts that have no motor and no driver, and this uses them. Online races and ghosts share it.
 --
 -- A race is a table with these fields:
 --
@@ -17,8 +17,8 @@
 -- races.start adds player, the number of the player's kart from 0 on, and picture, a count.
 
 local ffi = require "ffi"
-local geometry = require "lib.geometry"
 local mhk4 = require "games.mhk_4"
+local karts = require "games.mhk_4.races.karts"
 local symbols = mhk4.symbols
 
 local set_string = idlemod.func(symbols.set_string)
@@ -27,8 +27,6 @@ local remove_kart = idlemod.func(symbols.remove_kart)
 -- The names in the config.xml of the game
 local TRACKS = {"berlin", "sydney", "macao", "stpetersburg", "mexico", "peking", "miami", "vegas", "dubai"}
 local KARTS = {"moorhuhn", "alien", "pumpkin", "ape", "hank", "kroet", "frog"}
-
-local SOLID = 16
 
 local races = {
     -- What the player reads, in the order of internal/multiplayer/games/mhk_4.json
@@ -47,7 +45,9 @@ local function assign(string, text) set_string(string, text, #text) end
 
 -- The settings of the last race decide which page the menu opens and which values its pages show.
 local function save(settings)
-    local saved = {numbers = ffi.new("mhk4_settings", settings), track = text_of(settings.track), karts = {}, names = {}}
+    local saved = {
+        numbers = ffi.new("mhk4_settings", settings), track = text_of(settings.track), karts = {}, names = {},
+    }
     for i = 0, 6 do saved.karts[i], saved.names[i] = text_of(settings.karts[i]), text_of(settings.names[i]) end
     return saved
 end
@@ -87,7 +87,8 @@ function races.start(race)
     ffi.fill(settings.upgrades, ffi.sizeof(settings.upgrades))
     for i = 0, 6 do
         local kart = race.karts[i + 1]
-        settings.drivers[i] = not kart and mhk4.drivers.none or kart.is_player and mhk4.drivers.player or mhk4.drivers.remote
+        settings.drivers[i] = not kart and mhk4.drivers.none or kart.is_player and mhk4.drivers.player
+                              or mhk4.drivers.remote
         if kart then
             settings.places[i] = i
             assign(settings.karts[i], KARTS[kart.driver])
@@ -98,45 +99,6 @@ function races.start(race)
     settings.player = race.player
     program.state = mhk4.states.delete_menu
     current = race
-end
-
-local matrix = ffi.new("float[16]")
-local get_matrix = ffi.typeof("float *(__thiscall *)(mhk4_node *, float *, double, int)")
-
--- Fills the place, the rotation and the speed of an mp_state from a kart.
-function races.read(kart, state)
-    local m = ffi.cast(get_matrix, kart.chassis.methods[4])(kart.chassis, matrix, 0, 1)
-    state.x, state.y, state.z = m[12], m[13], m[14]
-    state.qx, state.qy, state.qz, state.qw = geometry.to_quaternion(m[0], m[1], m[2], m[4], m[5], m[6], m[8], m[9], m[10])
-    state.vx, state.vy, state.vz = kart.velocity[0], kart.velocity[1], kart.velocity[2]
-end
-
--- Moves a kart of the LAN mode. The game turns the wheels and the driver for left and right itself.
-function races.move(kart, state, is_left, is_right)
-    kart.x, kart.y, kart.z = state.x, state.y, state.z
-    local ax, ay, az, _, _, _, cx, cy, cz = geometry.to_matrix(state.qx, state.qy, state.qz, state.qw)
-    kart.side[0], kart.side[1], kart.side[2] = -ax, -ay, -az
-    kart.forward[0], kart.forward[1], kart.forward[2] = cx, cy, cz
-    kart.velocity[0], kart.velocity[1], kart.velocity[2] = state.vx, state.vy, state.vz
-    kart.item = mhk4.items.none
-    kart.controls.left, kart.controls.right = is_left and 1 or 0, is_right and 1 or 0
-end
-
--- Where the name of a kart is in the picture: x, y, distance, or nil if it is behind the camera.
-function races.nametag(kart)
-    local view, projection = idlemod.transforms()
-    if view then return geometry.project(view, projection, kart.x, kart.y + 1.6, kart.z) end
-end
-
-local function make_ghostly(kart)
-    local function let_through(object)
-        if object.geom ~= nil then object.geom.flags = bit.band(object.geom.flags, bit.bnot(SOLID)) end
-    end
-    for i = 0, kart.model.children_end - kart.model.children - 1 do
-        local child = kart.model.children[i]
-        if child.kind == 5 then let_through(child) end
-    end
-    let_through(kart.shell)
 end
 
 -- create_kart takes the first figure of a driver in the scene, because no two karts of the game have the same driver.
@@ -180,7 +142,7 @@ idlemod.hook(symbols.update_remote_kart, function(original, kart, time, step)
             puppet.is_gone = true
             kart.y = -500
             original(kart, time, step)
-            if current.is_solid then remove_kart(kart, 0) else make_ghostly(kart) end
+            if current.is_solid then remove_kart(kart, 0) else karts.make_ghostly(kart) end
             mhk4.gui.show(game_race.hud.map_points[kart.number], false)
             return
         end
@@ -193,7 +155,7 @@ idlemod.hook(symbols.update_remote_kart, function(original, kart, time, step)
         kart.reset = 0
     end
     original(kart, time, step)
-    if puppet and not current.is_solid then make_ghostly(kart) end
+    if puppet and not current.is_solid then karts.make_ghostly(kart) end
 end)
 
 -- The game sorts the karts by lap and place, and those that drive on after the finish must not swap their ranks.
