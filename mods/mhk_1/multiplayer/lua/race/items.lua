@@ -17,6 +17,7 @@ local effect_numbers = {}
 for i, effect in ipairs(EFFECTS) do effect_numbers[effect] = i end
 
 local TRAP_RADIUS = 90          -- a trap that hit somebody is not further away
+local FARTHEST = 20000          -- no track has a place with a larger number
 local REPEATED_HIT = 3          -- seconds in which news of a hit means the one that this game already shows
 
 local granting = false          -- this script gives something to a puppet, and not the simulation
@@ -71,6 +72,36 @@ idlemod.hook(game.symbols.pick_up, function(original, kart, name)
     return powerup
 end)
 
+-- A water bomb lands in the middle of a piece of the road, and a small difference at the start can mean another piece.
+-- So the game of the thrower decides. Its news can come before the flight begins here or during it.
+local function use_landing(throw)
+    local puppet = session.race and puppet_of(throw.kart)
+    local landing = puppet and puppet.landing
+    if not landing then return end
+    puppet.landing = nil
+    local dx, dy = landing.x - throw.start.x, landing.y - throw.start.y
+    local distance = math.max(math.sqrt(dx * dx + dy * dy), 1)
+    throw.landing.x, throw.landing.y = landing.x, landing.y
+    throw.direction_x, throw.direction_y = dx / distance, dy / distance
+end
+
+idlemod.hook(game.symbols.functions.start_throw, function(original, throw)
+    local result = original(throw)
+    if session.race and is_own(throw.kart) then
+        session.race:send("throw", {x = throw.landing.x, y = throw.landing.y})
+    end
+    use_landing(throw)
+    return result
+end)
+
+idlemod.hook(game.symbols.functions.end_throw, function(original, throw)
+    use_landing(throw)
+    original(throw)
+end)
+
+-- A number of an event that can be a part of a place. NaN is in no range.
+local function is_coordinate(value) return type(value) == "number" and value >= -FARTHEST and value <= FARTHEST end
+
 -- A number of an event that can be a position in a list.
 local function entry(list, position) return type(position) == "number" and list[position] or nil end
 
@@ -106,6 +137,8 @@ function items.receive(_, slot, kind, event)
         if held_item(kart) ~= event.item then game.give(kart, item) end
         call.use_item(kart, "")
         granting = false
+    elseif kind == "throw" then
+        if is_coordinate(event.x) and is_coordinate(event.y) then puppet.landing = {x = event.x, y = event.y} end
     elseif kind == "hit" then
         local name = entry(EFFECTS, event.effect)
         if not name or has_effect(kart, name) then return end

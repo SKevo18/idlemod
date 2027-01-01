@@ -92,5 +92,8 @@ return {
         -- name, kart. Makes an item or the effect of one.
         create_powerup = {0x42ECF0, "mhk_powerup *(__cdecl *)(const mhk_name *, mhk_kart *)",
                           "64 A1 00 00 00 00 8B 4C 24 08 6A FF"},
+        -- throw. Chooses where the water bomb lands, and puts the trap there at the end of the flight.
+        start_throw = {0x4395D0, "char (__thiscall *)(mhk_throw *)", "83 EC 5C 53 55 56 57 8B F1"},
+        end_throw = {0x439A30, "void (__thiscall *)(mhk_throw *)", "56 57 8B F1 E8 37 89 FF FF 8B 46 04"},
     },
 }

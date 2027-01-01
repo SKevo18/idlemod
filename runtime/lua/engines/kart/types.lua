@@ -70,6 +70,14 @@ typedef struct {
     int32_t state;
     mhk_name item_animation;       /* of an item, instead of the normal one */
 } mhk_kart;
+/* A powerup that flies to a place and becomes a trap there. */
+typedef struct {
+    uint32_t class_address;
+    mhk_kart *kart;
+    uint8_t _8[0x170 - 8];
+    mhk_position start, landing;
+    float direction_x, direction_y;
+} mhk_throw;
 typedef struct {
     uint8_t _0[0x84];
     mhk_chunk **chunks, **chunks_end;
