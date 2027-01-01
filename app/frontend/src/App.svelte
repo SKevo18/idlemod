@@ -151,11 +151,11 @@
       <div class="empty">
         <h1>No games found</h1>
         <p>
-          Idlemod looked in {current.needsWine ? "CrossOver bottles and Wine prefixes" : "the usual folders and in Steam"}.<br />
-          For games in any other place, choose their folder.
+          Idlemod looked for supported games in the usual places.<br />
+          You can also add them manually.
         </p>
         <button class="button" onclick={() => run("", Backend.AddFolder)}>
-          <Icon name="folderPlus" />Choose folder
+          <Icon name="folderPlus" />Add folder
         </button>
       </div>
     {/if}
