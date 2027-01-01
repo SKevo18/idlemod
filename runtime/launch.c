@@ -37,12 +37,13 @@ int wmain(int argc, wchar_t **argv) {
     static wchar_t game[PATH_CHARS], folder[PATH_CHARS], dll[PATH_CHARS], mods[PATH_CHARS], full[PATH_CHARS];
     for (; argc > 2 && argv[1][0] == L'-'; argc -= 2, argv += 2) {
         const wchar_t *variable = !wcscmp(argv[1], L"--files") ? L"RESTOMOD_FILES"
-                                  : !wcscmp(argv[1], L"--log") ? L"RESTOMOD_LOG" : NULL;
+                                  : !wcscmp(argv[1], L"--log") ? L"RESTOMOD_LOG"
+                                  : !wcscmp(argv[1], L"--settings") ? L"RESTOMOD_SETTINGS" : NULL;
         if (!variable) break;
         if (!set_path(variable, argv[2])) return fail("bad path");
     }
     if (argc < 2 || argv[1][0] == L'-') {
-        fputs("usage: restomod-launch [--files <manifest>] [--log <file>] <game.exe> [mod folder]...\n", stderr);
+        fputs("usage: restomod-launch [--files <manifest>] [--log <file>] [--settings <file>] <game.exe> [mod folder]...\n", stderr);
         return 2;
     }
 

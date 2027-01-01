@@ -14,9 +14,10 @@
 --   menu(view)    shows a screen with the game's own menus, once for each picture while the phase is "menu". The view is nil
 --                 while the screen is closed.
 --
--- The adapter calls ghosts.finished(run, samples) when the player is through the finish of a time trial, also of one that
--- the menus of the game started. This run also has time and lap_times, in milliseconds. It can be submitted until the next
--- one is finished.
+-- The adapter calls ghosts.started() when a time trial starts, also one that the menus of the game or a restart began, and
+-- ghosts.finished(run, samples) when the player is through the finish. This run also has time and lap_times, in
+-- milliseconds. It goes to the server by itself, unless the player has turned that off. Then they can submit it until the
+-- next one is finished. ghosts.news() is a text about that for the HUD of the track, or nil.
 --
 -- The game has a button that calls ghosts.open(), and its Escape and its button for going back call ghosts.back(). A view
 -- has these fields:
@@ -25,7 +26,7 @@
 --   key           a text that changes with everything else in the view, except for the list
 --   title, message (can be nil), back (label of the button for going back)
 --   rows          a list of {id, label, value, track, class, driver} with functions like in online/multiplayer. The IDs are name,
---                 driver, track, class, laps, show, submit and alone. Some of them can be missing.
+--                 driver, track, class, laps, show, upload, submit and alone. Some of them can be missing.
 --   list          the leaderboard. list.total is the number of its entries, or nil until the server has answered.
 --                 list.get(i) returns {rank, name, code, time, driver, is_ghost} or nil if this entry is not there yet, which
 --                 also makes it load. So a game only asks for the entries that it shows. list.press(i) starts a race against
@@ -33,6 +34,7 @@
 
 local all_texts = require "online.ghosts.texts"
 local leaderboard = require "online.ghosts.leaderboard"
+local make_runs = require "online.ghosts.runs"
 local parts = require "online.rows"
 local server = require "online.ghosts.server"
 local text = require "lib.text"
@@ -41,9 +43,8 @@ local MAX_NAME = leaderboard.MAX_NAME
 
 local ghosts = {}
 
-local adapter, saved, texts
+local adapter, saved, texts, runs
 local is_open, message, list = false, nil, nil
-local unsent       -- the last run that nobody has submitted yet, {run, recording}
 local current      -- the ghost of the time trial that runs now
 local is_loading = false
 
@@ -125,53 +126,42 @@ end
 function ghosts.current() return current end
 
 -- Whether the last run is still there to submit.
-function ghosts.has_run() return unsent ~= nil end
+function ghosts.has_run() return runs.unsent() ~= nil end
 
 -- What the last answer of the server was, as a text for the player, or nil.
 function ghosts.message() return message end
 
--- The name that the player typed for the high scores of the game. It counts until they choose one for the ghosts.
-function ghosts.suggest_name(name)
-    if saved.name ~= "" then return end
-    saved.name = text.clean(name, MAX_NAME)
+-- The same for the HUD of the track. It is only there for some seconds after the finish and after the answer.
+function ghosts.news() return runs.news() end
+
+local function set_name(name)
+    saved.name, saved.has_default_name = text.clean(name, MAX_NAME), nil
     save()
 end
 
-function ghosts.submit()
-    if not unsent or is_loading then return end
-    if saved.name == "" then
-        message = texts.needs_name
-        return
-    end
-    local sent, run = unsent, unsent.run
-    -- The server does not look into recordings, and one that does not work would stay on the leaderboard.
-    local samples, reason = adapter.format.decode(sent.recording, run)
-    if not samples then
-        restomod.log("the last run cannot be submitted: %s", reason)
-        unsent, message = nil, texts.broken
-        return
-    end
-    is_loading, message = true, texts.loading
-    local values = {game = adapter.id, track = run.track, class = run.class, laps = run.laps, driver = run.driver,
-                    time = run.time, name = saved.name}
-    server.post("/api/runs", values, sent.recording, function(answer, problem)
-        is_loading = false
-        message = answer and texts.sent:format(tonumber(answer.rank) or 0) or text_of(problem)
-        if not answer then return end
-        if unsent == sent then unsent = nil end
-        local chosen = choice()
-        chosen.track, chosen.class, chosen.laps = run.track, run.class, run.laps
-        refresh()
-    end)
+-- The name that the player typed for the high scores of the game. It counts until they choose one for the ghosts.
+function ghosts.suggest_name(name)
+    if saved.name ~= "" and not saved.has_default_name or text.clean(name, MAX_NAME) == "" then return end
+    set_name(name)
+    runs.send_waiting()
 end
+
+function ghosts.submit() runs.submit() end
+function ghosts.started() runs.started() end
 
 function ghosts.finished(run, samples)
     local ok, recording = xpcall(function() return adapter.format.encode(run, samples) end, debug.traceback)
     if not ok then return restomod.log("error in the recording of a time trial: %s", recording) end
-    unsent = {run = run, recording = recording}
-    message = nil
     restomod.log("time trial finished: track %d, class %d, %d laps, %.2f s, %d bytes", run.track, run.class, run.laps,
                 run.time / 1000, #recording)
+    runs.finished(run, recording)
+end
+
+-- The next leaderboard that the player opens is the one with their new run.
+local function on_sent(run)
+    local chosen = choice()
+    chosen.track, chosen.class, chosen.laps = run.track, run.class, run.laps
+    if is_open then refresh() end
 end
 
 -- Opens the screen, for a leaderboard if the game knows which one the player looked at.
@@ -194,10 +184,7 @@ end
 local function view()
     local chosen, driver = choice(), saved.drivers[adapter.id]
     local rows = {
-        parts.input("name", texts.name, MAX_NAME, function() return saved.name end, function(value)
-            saved.name = text.clean(value, MAX_NAME)
-            save()
-        end),
+        parts.input("name", texts.name, MAX_NAME, function() return saved.name end, set_name),
         parts.choice("driver", texts.driver, #adapter.drivers, driver, adapter.drivers[driver], function(n)
             saved.drivers[adapter.id] = n
             save()
@@ -218,8 +205,13 @@ local function view()
     end
     rows[#rows + 1] = parts.choice("show", texts.show, 2, chosen.all and 2 or 1, chosen.all and texts.all or texts.best,
                                    function(n) choose("all", n == 2) end)
-    if unsent then
-        local run = unsent.run
+    rows[#rows + 1] = parts.choice("upload", texts.upload, 2, saved.auto and 1 or 2,
+                                   saved.auto and texts.automatic or texts.by_hand, function(n)
+        saved.auto = n == 1
+        save()
+    end)
+    local run = runs.unsent()
+    if run then
         rows[#rows + 1] = {id = "submit", label = texts.submit, press = ghosts.submit,
                            value = ("%s %s"):format(adapter.tracks[run.track], text.clock(run.time / 1000))}
     end
@@ -234,11 +226,13 @@ end
 local was_menu = false
 
 local function on_frame()
+    runs.watch()
     local is_menu = adapter.phase() == "menu"
     if is_menu then
         if not was_menu then
             current = nil
             if is_open then refresh() end
+            runs.send_waiting()
         end
         adapter.menu(is_open and view() or nil)
     end
@@ -256,6 +250,9 @@ function ghosts.run(game_adapter)
         local online = restomod.load("multiplayer").name
         saved.name = type(online) == "string" and online or ""
     end
+    if saved.auto == nil then saved.auto = true end
+    runs = make_runs({adapter = adapter, saved = saved, save = save, texts = texts, text_of = text_of, sent = on_sent,
+                      say = function(said) message = said end})
     if not adapter.drivers[saved.drivers[adapter.id]] then saved.drivers[adapter.id] = 1 end
     local chosen = choice()
     if not adapter.tracks[chosen.track] then chosen.track = 1 end

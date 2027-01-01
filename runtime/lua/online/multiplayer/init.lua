@@ -42,6 +42,8 @@ local client_class = require "online.multiplayer.client"
 local race_class = require "online.multiplayer.race"
 local make_screens = require "online.multiplayer.screens"
 local all_texts = require "online.multiplayer.texts"
+local default_name = require "online.default_name"
+local unfair = require "online.unfair"
 require "online.motion" -- for the type mp_state
 local ffi = require "ffi"
 
@@ -189,7 +191,11 @@ local function ask(message)
     client:connect(host, tonumber(port))
 end
 
-function mp.quick_play() ask {t = "quick"} end
+-- The public lobbies are only for players with the rules of the game.
+function mp.quick_play()
+    session.error = unfair(restomod.menu.has_effect(restomod.time()), texts)
+    if not session.error then ask {t = "quick"} end
+end
 function mp.create_room() ask {t = "create"} end
 function mp.join_room(code) ask {t = "join", code = code} end
 function mp.vote(track) client:say {t = "vote", track = track} end
@@ -317,7 +323,7 @@ function mp.run(game_adapter)
     saved = restomod.load("multiplayer")
     saved.drivers = type(saved.drivers) == "table" and saved.drivers or {}
     if type(saved.name) ~= "string" or saved.name == "" then
-        saved.name = ("Chicken %d"):format(math.floor(restomod.time() * 1000) % 9000 + 1000)
+        saved.name = default_name()
     end
     restomod.menu.text("server", "Server for online races, as host:port", mp.server(), function(value)
         if not value:find("^.+:%d+$") then error("the server has to look like example.com:24570", 0) end

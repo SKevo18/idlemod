@@ -2,6 +2,7 @@
 
 local ffi = require "ffi"
 local core = require "restomod.core"
+local settings = require "restomod.settings"
 local undo = require "restomod.undo"
 
 -- Several mods can use the same module. It keeps its hooks even if the mod that needed it first fails later.
@@ -16,10 +17,10 @@ function require(name)
 end
 
 -- Runs init.lua of a mod. The files of the mod have a require that also loads its other ones, and "mod.menu.home" is
--- lua\menu\home.lua. Two mods can have files with the same name.
+-- lua\menu\home.lua. Two mods can have files with the same name. The table settings has the values of the mod.
 local function run_mod(folder)
     local path = folder .. "\\lua\\?.lua;" .. folder .. "\\lua\\?\\init.lua"
-    local loaded, environment = {}, {}
+    local loaded, environment = {}, {settings = settings.of(folder)}
     local function run(file, ...) return setfenv(assert(loadfile(file)), environment)(...) end
     function environment.require(name)
         local own = name:match("^mod%.(.+)")

@@ -12,6 +12,7 @@ local menu = {KEY = 0xC0} -- the virtual key code of the key that opens it
 local entries, output = {}, {}
 local open, input, chosen, dirty = false, "", 1, true
 local seen_width, seen_rows
+local last_use = 0 -- when something was used that has no state, such as an action
 
 local KEY = {back = 0x08, tab = 0x09, enter = 0x0D, escape = 0x1B, page_up = 0x21, page_down = 0x22,
              left = 0x25, up = 0x26, right = 0x27, down = 0x28}
@@ -64,6 +65,7 @@ function menu.toggle(name, description, handler)
         menu.print("%s is %s", name, entry.on and "on" or "off")
     end
     function entry.change(by) entry.set(by > 0) end
+    function entry.is_changed() return entry.on end
     function entry.show() return entry.on and "on" or "off", entry.on and COLOR.on end
     return add(entry)
 end
@@ -84,6 +86,7 @@ function menu.number(name, description, range, handler)
         menu.print("%s is %g", name, entry.value)
     end
     function entry.change(by) entry.set(entry.value + by * (range.step or 1)) end
+    function entry.is_changed() return entry.value ~= first end
     function entry.show() return ("< %g >"):format(entry.value), entry.value ~= first and COLOR.on end
     return add(entry)
 end
@@ -116,6 +119,7 @@ function menu.mode(name, description, states, handler)
         menu.print("%s is %s", name, entry.state)
     end
     function entry.change(by) entry.set((position - 1 + by) % #states + 1) end
+    function entry.is_changed() return position > 1 end
     function entry.show() return ("< %s >"):format(entry.state), position > 1 and COLOR.on end
     return add(entry)
 end
@@ -129,6 +133,7 @@ function menu.choice(name, description, names, handler)
             if not found then return end
             entry.position = found
         end
+        last_use = core.time()
         if run(entry, names[entry.position], entry.position) then menu.print("%s %s", name, names[entry.position]) end
     end
     function entry.change(by) entry.position = (entry.position - 1 + by) % #names + 1 end
@@ -155,10 +160,22 @@ end
 -- Something that happens once.
 function menu.action(name, description, handler)
     local entry = {name = name, description = description, handler = handler}
-    function entry.command() if run(entry) then menu.print(name) end end
+    function entry.command()
+        last_use = core.time()
+        if run(entry) then menu.print(name) end
+    end
     function entry.change() end
     function entry.show() return "" end
     return add(entry)
+end
+
+-- Whether a switch, a number or a mode is not in its normal state now, or something else was used since a time.
+function menu.has_effect(since)
+    if last_use >= since then return true end
+    for _, entry in ipairs(entries) do
+        if entry.is_changed and entry.is_changed() then return true end
+    end
+    return false
 end
 
 function menu.find(name)
@@ -190,6 +207,7 @@ function menu.run(line)
     elseif name == "clear" then
         output = {}
     elseif name == "lua" then
+        last_use = core.time()
         local code, message = loadstring("return " .. argument)
         if not code then code, message = loadstring(argument) end
         local results = code and {pcall(code)} or {false, message}

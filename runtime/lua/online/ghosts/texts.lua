@@ -3,7 +3,9 @@ return {
     en = {
         title = "Ghosts", name = "Name", driver = "Driver", track = "Track", class = "Class", laps = "Laps",
         show = "Show", best = "Best of each player", all = "All runs", alone = "Drive without a ghost", back = "Back",
-        submit = "Submit run", loading = "Loading...", empty = "Nobody has a time here yet",
+        upload = "Submit runs", automatic = "Automatically", by_hand = "By hand",
+        submit = "Submit run", loading = "Loading...", empty = "Nobody has a time here yet", sending = "Submitting...",
+        cheat = "Runs with cheats do not count", values = "Runs with %s do not count",
         sent = "Submitted, place %d", needs_name = "Please type a name first",
         online = "Leave the multiplayer lobby first", broken = "This recording does not work",
         errors = {lost = "No connection to the server", game = "The server does not have this game",
@@ -15,7 +17,10 @@ return {
     de = {
         title = "Geister", name = "Name", driver = "Fahrer", track = "Strecke", class = "Klasse", laps = "Runden",
         show = "Zeige", best = "Beste je Spieler", all = "Alle Fahrten", alone = "Ohne Geist fahren", back = "Zurück",
+        upload = "Einsenden", automatic = "Automatisch", by_hand = "Von Hand",
         submit = "Fahrt einsenden", loading = "Lade...", empty = "Hier hat noch niemand eine Zeit",
+        sending = "Wird eingesendet...", cheat = "Mit Cheats zählt die Fahrt nicht",
+        values = "Mit %s zählt die Fahrt nicht",
         sent = "Eingesendet, Platz %d", needs_name = "Bitte zuerst einen Namen eingeben",
         online = "Bitte zuerst die Lobby verlassen", broken = "Diese Aufnahme funktioniert nicht",
         errors = {lost = "Keine Verbindung zum Server", game = "Der Server kennt dieses Spiel nicht",

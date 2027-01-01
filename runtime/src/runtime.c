@@ -204,12 +204,14 @@ void start_lua(const wchar_t *mods, const char *hash, const void *base) {
         {"rectangle", l_rectangle}, {"text", l_text},           {"text_width", l_text_width},
         {"capture", l_capture},     {"watch", l_watch},         {"time", l_time},       {"connect", l_connect},
         {"transforms", l_transforms}, {"request", l_request},     {NULL, NULL}};
-    static char lua_dir[MAX_PATH * 3], lua_mods[32768 * 3];
-    static wchar_t data_dir[MAX_PATH];
+    static char lua_dir[MAX_PATH * 3], lua_mods[32768 * 3], lua_settings[MAX_PATH * 3];
+    static wchar_t data_dir[MAX_PATH], settings[MAX_PATH];
     _snwprintf_s(data_dir, MAX_PATH, _TRUNCATE, L"%lsdata", runtime_dir);
     CreateDirectoryW(data_dir, NULL);
     to_utf8(runtime_dir, lua_dir, sizeof lua_dir);
     to_utf8(mods, lua_mods, sizeof lua_mods);
+    if (!GetEnvironmentVariableW(L"RESTOMOD_SETTINGS", settings, MAX_PATH)) *settings = 0;
+    to_utf8(settings, lua_settings, sizeof lua_settings);
 
     lua_State *L = luaL_newstate();
     if (!L) {
@@ -235,6 +237,8 @@ void start_lua(const wchar_t *mods, const char *hash, const void *base) {
         lua_setfield(L, -2, "data_dir");
         lua_pushstring(L, lua_mods);
         lua_setfield(L, -2, "mods");
+        lua_pushstring(L, lua_settings);
+        lua_setfield(L, -2, "settings");
         failed = lua_pcall(L, 1, 0, 1);
     }
     if (failed) log_line("error: %s", lua_tostring(L, -1));

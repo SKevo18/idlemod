@@ -1,6 +1,6 @@
 -- The script API, which mods use as the global table restomod. runtime.c runs this file once, before the first instruction
 -- of the game, with a table of C functions (log, hook, unhook, write, time, and the ones of overlay.h and net.h) and facts
--- (base, sha256, lua_dir, data_dir, mods).
+-- (base, sha256, lua_dir, data_dir, mods, settings).
 
 local core = ...
 
