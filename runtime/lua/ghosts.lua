@@ -198,6 +198,13 @@ function ghosts.has_run() return unsent ~= nil end
 -- What the last answer of the server was, as a text for the player, or nil.
 function ghosts.message() return message end
 
+-- The name that the player typed for the high scores of the game. It counts until they choose one for the ghosts.
+function ghosts.suggest_name(name)
+    if saved.name ~= "" then return end
+    saved.name = parts.clean(name, MAX_NAME)
+    save()
+end
+
 function ghosts.submit()
     if not unsent or is_loading then return end
     if saved.name == "" then
