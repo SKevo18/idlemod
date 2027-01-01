@@ -148,6 +148,7 @@ type line struct {
 // A modList has the titles of the mods for a row of a table. The ones that are not from the app come first.
 type modList struct {
 	IsKnown bool
+	IsOther bool // the game was another version
 	Titles  []modTitle
 	More    int // mods that are not in the list
 }
@@ -160,11 +161,13 @@ type modTitle struct {
 const (
 	unofficial = "unofficial"
 	edited     = "edited"
+	otherGame  = "other game version"
 )
 
 var hints = map[string]string{
 	unofficial: "This mod is not from the list of the app",
 	edited:     "The files of this mod are not the ones that the app downloaded",
+	otherGame:  "The mods are made for another version of the game",
 }
 
 func note(m setup.Mod) string {
@@ -181,7 +184,7 @@ func titles(used *setup.Setup) modList {
 	if used == nil {
 		return modList{}
 	}
-	list := modList{IsKnown: true}
+	list := modList{IsKnown: true, IsOther: used.Exe != ""}
 	for _, m := range used.Mods {
 		// Nobody can submit a run without this mod.
 		if m.ID != "time_trials" || !m.IsOfficial() {
@@ -313,9 +316,11 @@ func (s *Server) showRun(w http.ResponseWriter, r *http.Request) {
 	}
 	data := struct {
 		line
+		Exe  string
 		Used []row
 	}{line: s.lineOf(p)}
 	if used != nil {
+		data.Exe = used.Exe
 		for _, m := range used.Mods {
 			data.Used = append(data.Used, row{m, note(m)})
 		}

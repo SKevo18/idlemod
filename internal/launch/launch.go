@@ -88,18 +88,25 @@ func removeOldScripts(files fs.FS, dir string) error {
 	})
 }
 
-// SupportsScripts reports whether the runtime knows an exe. Scripts use fixed addresses, so they only work with the
-// exact versions that the runtime lists.
-func SupportsScripts(exe string) (bool, error) {
+// OtherExe returns the SHA-256 of the exe if it is not the version of the game that the mods are made for. It is empty
+// for that version, and for a game without a known version.
+func OtherExe(install game.Install) (string, error) {
 	index, err := runtimeFiles.ReadFile("runtime/lua/games/index.lua")
 	if err != nil {
-		return false, ErrNoRuntime
+		return "", ErrNoRuntime
 	}
-	content, err := os.ReadFile(exe)
+	if !bytes.Contains(index, fmt.Appendf(nil, "%q", install.ID)) {
+		return "", nil
+	}
+	content, err := os.ReadFile(install.ExePath())
 	if err != nil {
-		return false, err
+		return "", err
 	}
-	return bytes.Contains(index, fmt.Appendf(nil, "%x", sha256.Sum256(content))), nil
+	hash := fmt.Sprintf("%x", sha256.Sum256(content))
+	if bytes.Contains(index, fmt.Appendf(nil, "[%q] = %q", hash, install.ID)) {
+		return "", nil
+	}
+	return hash, nil
 }
 
 // A Plan is what a game starts with.
@@ -111,8 +118,8 @@ type Plan struct {
 	Conflicts []mod.Conflict
 }
 
-// Prepare merges the mods and writes the files for the launch into a folder.
-func Prepare(install game.Install, mods []mod.Mod, dir string) (*Plan, error) {
+// Prepare merges the mods and writes the files for the launch into a folder. otherExe comes from OtherExe.
+func Prepare(install game.Install, otherExe string, mods []mod.Mod, dir string) (*Plan, error) {
 	if err := os.RemoveAll(dir); err != nil {
 		return nil, err
 	}
@@ -125,7 +132,7 @@ func Prepare(install game.Install, mods []mod.Mod, dir string) (*Plan, error) {
 			plan.Scripts = append(plan.Scripts, m.Dir)
 		}
 	}
-	if err := plan.writeSettings(mods); err != nil {
+	if err := plan.writeSettings(otherExe, mods); err != nil {
 		return nil, err
 	}
 
@@ -150,9 +157,9 @@ func Prepare(install game.Install, mods []mod.Mod, dir string) (*Plan, error) {
 	return plan, writeParts(parts, plan.Manifest, filepath.Join(dir, dataName))
 }
 
-// writeSettings writes what the scripts need to know about the mods. The setup is a text, because scripts only pass it
-// on.
-func (p *Plan) writeSettings(mods []mod.Mod) error {
+// writeSettings writes what the scripts need to know about the game and the mods. The setup is a text, because scripts
+// only pass it on.
+func (p *Plan) writeSettings(otherExe string, mods []mod.Mod) error {
 	values, unfair := map[string]map[string]any{}, []string{}
 	var used []setup.Mod
 	for _, m := range mods {
@@ -166,11 +173,13 @@ func (p *Plan) writeSettings(mods []mod.Mod) error {
 			unfair = append(unfair, m.Title)
 		}
 	}
-	usedJSON, err := json.Marshal(setup.New(used))
+	usedJSON, err := json.Marshal(setup.New(otherExe, used))
 	if err != nil {
 		return err
 	}
-	data, err := json.Marshal(map[string]any{"values": values, "unfair": unfair, "setup": string(usedJSON)})
+	data, err := json.Marshal(map[string]any{
+		"game": p.Install.ID, "values": values, "unfair": unfair, "setup": string(usedJSON),
+	})
 	if err != nil {
 		return err
 	}

@@ -57,7 +57,7 @@ type Library struct {
 type entry struct {
 	game.Install
 	icon     string
-	scripts  bool // scripts work with this exe
+	otherExe string // from launch.OtherExe
 	running  bool
 	problems []string // of the last run
 }
@@ -184,8 +184,8 @@ func (l *Library) addInstalls(installs []game.Install) {
 	for _, i := range installs {
 		// Both are only decoration for the list, so a game without them is still useful.
 		icon, _ := game.Icon(i.ExePath())
-		scripts, _ := launch.SupportsScripts(i.ExePath())
-		entries = append(entries, &entry{Install: i, icon: icon, scripts: scripts})
+		otherExe, _ := launch.OtherExe(i)
+		entries = append(entries, &entry{Install: i, icon: icon, otherExe: otherExe})
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -372,11 +372,6 @@ func (l *Library) Play(dir string) error {
 	if err != nil {
 		return err
 	}
-	if !e.scripts {
-		if i := slices.IndexFunc(mods, func(m mod.Mod) bool { return m.Script }); i >= 0 {
-			return fmt.Errorf("%s is a script, which this version of the game does not support", mods[i].Title)
-		}
-	}
 	if err := l.identify(e.ID, mods); err != nil {
 		return err
 	}
@@ -384,7 +379,11 @@ func (l *Library) Play(dir string) error {
 	if err != nil {
 		return err
 	}
-	plan, err := launch.Prepare(e.Install, mods, filepath.Join(l.dir, plansDir, planName(dir)))
+	// The exe can be another one since the app looked for games.
+	if e.otherExe, err = launch.OtherExe(e.Install); err != nil {
+		return err
+	}
+	plan, err := launch.Prepare(e.Install, e.otherExe, mods, filepath.Join(l.dir, plansDir, planName(dir)))
 	if err != nil {
 		return err
 	}

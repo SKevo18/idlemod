@@ -10,6 +10,7 @@
   import { messageOf } from "./errors";
   import Icon from "./Icon.svelte";
   import ModRow from "./ModRow.svelte";
+  import Readme from "./Readme.svelte";
   import { isChanged, type Values } from "./values";
 
   let {
@@ -99,6 +100,22 @@
     }
   }
 
+  let reading = $state(""); // the mod whose README loads
+  let readme: { title: string; html: string } | undefined = $state();
+
+  // If the user asks for another README in the meantime, only that one opens.
+  async function read(mod: Mod) {
+    reading = mod.id;
+    try {
+      const html = await Backend.Readme(game.id, mod.id);
+      if (reading === mod.id) readme = { title: mod.title, html };
+    } catch (e) {
+      if (reading === mod.id) onerror(e);
+    } finally {
+      if (reading === mod.id) reading = "";
+    }
+  }
+
   const isChanging = (mod: Mod) => changing.has(`${game.id}/${mod.id}`);
 
   function toggle(mod: Mod) {
@@ -159,11 +176,12 @@
 
   const titleOf = (id: string) => active.find((m) => m.id === id)?.title ?? id;
 
-  function replaced(mod: Mod) {
+  function notesOf(mod: Mod) {
     const lines = conflicts
       .filter((c) => c.mod === mod.id)
       .map((c) => `Replaces a change of ${titleOf(c.over)} in ${c.file}`);
-    return [...new Set(lines)];
+    const version = game.otherVersion ? ["Made for another version of the game. It may not work."] : [];
+    return [...version, ...new Set(lines)];
   }
 </script>
 
@@ -254,11 +272,13 @@
                   gameID={game.id}
                   active
                   dragged={dragged === mod.id}
-                  notes={replaced(mod)}
+                  notes={notesOf(mod)}
                   open={opened.has(mod.id)}
                   onopen={() => opened.delete(mod.id) || opened.add(mod.id)}
                   onvalues={(values) => onvalues(mod, values)}
+                  reading={reading === mod.id}
                   changing={isChanging(mod)}
+                  onreadme={() => read(mod)}
                   locked={game.running}
                   ondownload={() => ondownload(mod.id)}
                   ontoggle={() => toggle(mod)}
@@ -283,7 +303,9 @@
                 <ModRow
                   {mod}
                   gameID={game.id}
+                  reading={reading === mod.id}
                   changing={isChanging(mod)}
+                  onreadme={() => read(mod)}
                   locked={game.running}
                   ontoggle={() => toggle(mod)}
                   ondownload={() => ondownload(mod.id)}
@@ -301,6 +323,10 @@
     {/if}
   </div>
 </div>
+
+{#if readme}
+  <Readme {...readme} onclose={() => (readme = undefined)} {onerror} />
+{/if}
 
 <style>
   .page {
@@ -437,6 +463,7 @@
   ul {
     position: relative;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--gap);
     padding: 0;
     list-style: none;

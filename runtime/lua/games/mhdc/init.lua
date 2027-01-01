@@ -1,6 +1,7 @@
 -- Moorhuhn Director's Cut.
 
 local ffi = require "ffi"
+local bytes = require "restomod.bytes"
 
 local mhdc = {name = "Moorhuhn Director's Cut"}
 
@@ -43,6 +44,9 @@ typedef struct {
 #pragma pack(pop)
 ]]
 
+-- Nothing here hooks or calls a function, so this is the only check for another version of the game. It is an instruction
+-- that reads the address below.
+bytes.check(0x401643, "A1 80 7C 51 00", "game")
 local current = ffi.cast("mhdc_game **", 0x517C80)
 
 function mhdc.game()

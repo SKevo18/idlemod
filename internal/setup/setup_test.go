@@ -8,12 +8,12 @@ import (
 
 func TestParse(t *testing.T) {
 	long := strings.Repeat("ä", 100)
-	got, err := Parse([]byte(`{"mods": [{"id": "a", "title": "A\u0000\u202e\nB", "version": "12ab", "values": {"speed": "` + long + `"}},
+	got, err := Parse([]byte(`{"exe": "1\u202e2` + long + `", "mods": [{"id": "a", "title": "A\u0000\u202e\nB", "version": "12ab", "values": {"speed": "` + long + `"}},
 		{"id": "b", "edited": true, "other": [1]}]}`))
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := &Setup{[]Mod{
+	want := &Setup{"12" + strings.Repeat("ä", exeLetters-2), []Mod{
 		{ID: "a", Title: "A B", Version: "12ab", Values: map[string]string{"speed": strings.Repeat("ä", maxLetters)}},
 		{ID: "b", Edited: true},
 	}}

@@ -33,7 +33,7 @@ var github = repository{
 const maxRequests = 8
 
 // catalogFormat changes when the app reads more from the repository than before. A list in an older format is no use.
-const catalogFormat = 2
+const catalogFormat = 3
 
 // A catalog lists the official mods of one commit.
 type catalog struct {
@@ -86,7 +86,7 @@ func (r repository) catalog(ctx context.Context, old catalog) (catalog, error) {
 			m.Mod = known.Mod
 			continue
 		}
-		if !slices.Contains(m.Files, mod.ReadmeFile) {
+		if !m.Mod.Readme {
 			continue
 		}
 		group.Go(func() error {
@@ -130,6 +130,8 @@ func parseTree(data []byte) ([]officialMod, error) {
 			m.Files = append(m.Files, parts[2])
 			m.Size += entry.Size
 			switch parts[2] {
+			case mod.ReadmeFile:
+				m.Mod.Readme = true
 			case mod.ScriptFile:
 				m.Mod.Script = true
 			case mod.IconFile:

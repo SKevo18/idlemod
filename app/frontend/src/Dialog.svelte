@@ -1,9 +1,10 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import Icon from "./Icon.svelte";
+  import Modal from "./Modal.svelte";
   import { messageOf } from "./errors";
 
-  let { title, action, onsubmit, onclose, children }: {
+  let { title, action, onsubmit, onclose, children: fields }: {
     title: string;
     action: string; // the label of the button that submits
     onsubmit: () => Promise<void>; // the dialog closes after it, or shows its error
@@ -11,11 +12,8 @@
     children: Snippet<[attempt: (action: () => Promise<void>) => Promise<void>]>; // attempt shows an error in the dialog
   } = $props();
 
-  let dialog: HTMLDialogElement;
   let error = $state("");
   let busy = $state(false);
-
-  $effect(() => dialog.showModal());
 
   async function attempt(action: () => Promise<void>) {
     busy = true;
@@ -29,43 +27,30 @@
     }
   }
 
-  function submit(event: SubmitEvent) {
+  function submit(event: SubmitEvent, close: () => void) {
     event.preventDefault();
     void attempt(async () => {
       await onsubmit();
-      dialog.close();
+      close();
     });
   }
 </script>
 
-<dialog bind:this={dialog} {onclose} aria-labelledby="dialog-title">
-  <form onsubmit={submit}>
-    <h2 id="dialog-title">{title}</h2>
-    {@render children(attempt)}
-    {#if error}<p class="error" role="alert"><Icon name="warning" />{error}</p>{/if}
-    <div class="actions">
-      <button type="button" class="button secondary" onclick={() => dialog.close()}>Cancel</button>
-      <button class="button" disabled={busy}>{action}</button>
-    </div>
-  </form>
-</dialog>
+<Modal {title} {onclose}>
+  {#snippet children(close)}
+    <form onsubmit={(event) => submit(event, close)}>
+      <h2>{title}</h2>
+      {@render fields(attempt)}
+      {#if error}<p class="error" role="alert"><Icon name="warning" />{error}</p>{/if}
+      <div class="actions">
+        <button type="button" class="button secondary" onclick={close}>Cancel</button>
+        <button class="button" disabled={busy}>{action}</button>
+      </div>
+    </form>
+  {/snippet}
+</Modal>
 
 <style>
-  dialog {
-    width: min(520px, calc(100vw - 48px));
-    margin: auto;
-    padding: 24px;
-    border: 0;
-    border-radius: 14px;
-    color: var(--ink);
-    background: var(--ground);
-    box-shadow: 0 12px 48px rgb(0 0 0 / 0.4);
-  }
-
-  dialog::backdrop {
-    background: rgb(0 0 0 / 0.4);
-  }
-
   form {
     display: grid;
     gap: 20px;

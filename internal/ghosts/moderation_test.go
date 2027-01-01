@@ -99,7 +99,7 @@ func (b *browser) has(path string, texts ...string) {
 func TestMods(t *testing.T) {
 	folder := t.TempDir()
 	s := newSite(t, folder, 1<<20)
-	used := `{"mods":[{"id":"time_trials","title":"Time Trials","version":"1111111aaa"},` +
+	used := `{"exe":"4444444ddd","mods":[{"id":"time_trials","title":"Time Trials","version":"1111111aaa"},` +
 		`{"id":"opponents","title":"Opponents","version":"2222222bbb","values":{"ahead_speed":"0.5"}},` +
 		`{"id":"camera","title":"Camera","version":"3333333ccc","edited":true},{"id":"fast","title":"<b>Fast</b>"}]}`
 	path := fmt.Sprintf("/api/runs?%s&driver=1&name=A&time=60000&setup=%d", testBoard, len(used))
@@ -115,9 +115,9 @@ func TestMods(t *testing.T) {
 	}
 	for _, site := range []*site{s, newSite(t, folder, 1<<20)} { // also after a restart
 		b := site.browser()
-		b.has("/test", "Camera (edited)", "&lt;b&gt;Fast&lt;/b&gt; (unofficial)", "Opponents", "!Time Trials,", "unknown")
-		b.has("/runs/1", "ahead_speed: <b>0.5</b>", "<tt>2222222</tt>", "Time Trials <font", "!<b>Fast", "!Flag this run")
-		b.has("/runs/2", "did not say which mods")
+		b.has("/test", "other game version</font>, <font", "Camera (edited)", "&lt;b&gt;Fast&lt;/b&gt; (unofficial)", "Opponents", "!Time Trials,", "unknown")
+		b.has("/runs/1", "ahead_speed: <b>0.5</b>", "<tt>2222222</tt>", "Time Trials <font", "unknown <tt>4444444</tt>", "!<b>Fast", "!Flag this run")
+		b.has("/runs/2", "did not say which mods", "!Game version")
 		b.has("/runs/3", "There is no such run.")
 	}
 }

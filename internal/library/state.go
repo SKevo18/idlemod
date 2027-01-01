@@ -10,15 +10,16 @@ import (
 
 // A Game is a game as the app shows it.
 type Game struct {
-	Dir      string   `json:"dir"` // also identifies the game
-	ID       string   `json:"id"`
-	Name     string   `json:"name"`
-	Place    string   `json:"place"` // a short form of the folder
-	Icon     string   `json:"icon"`  // a data URL, or empty
-	Running  bool     `json:"running"`
-	Problems []string `json:"problems"`
-	Active   []Mod    `json:"active"`   // in their order
-	Inactive []Mod    `json:"inactive"` // also the official mods that are not downloaded, sorted by title
+	Dir          string   `json:"dir"` // also identifies the game
+	ID           string   `json:"id"`
+	Name         string   `json:"name"`
+	Place        string   `json:"place"` // a short form of the folder
+	Icon         string   `json:"icon"`  // a data URL, or empty
+	Running      bool     `json:"running"`
+	Problems     []string `json:"problems"`
+	OtherVersion bool     `json:"otherVersion"` // the mods are made for another version of the game
+	Active       []Mod    `json:"active"`       // in their order
+	Inactive     []Mod    `json:"inactive"`     // also the official mods that are not downloaded, sorted by title
 }
 
 // A Mod is a mod as the app shows it.
@@ -30,7 +31,7 @@ type Mod struct {
 	Category    string `json:"category"` // or empty
 	Icon        string `json:"icon"`     // another text for each version of its picture, or empty without one
 	Script      bool   `json:"script"`
-	Usable      bool   `json:"usable"` // false for a script that this version of the game does not support
+	Readme      bool   `json:"readme"` // there is a README to show
 	Downloaded  bool   `json:"downloaded"`
 	Official    bool   `json:"official"` // the app can download it
 	Outdated    bool   `json:"outdated"` // there is another version to download
@@ -58,15 +59,16 @@ func (l *Library) Games() ([]Game, error) {
 			return nil, err
 		}
 		g := Game{
-			Dir:      e.Dir,
-			ID:       e.ID,
-			Name:     e.Name,
-			Place:    place(e.Dir),
-			Icon:     e.icon,
-			Running:  e.running,
-			Problems: append([]string{}, e.problems...),
-			Active:   []Mod{},
-			Inactive: []Mod{},
+			Dir:          e.Dir,
+			ID:           e.ID,
+			Name:         e.Name,
+			Place:        place(e.Dir),
+			Icon:         e.icon,
+			Running:      e.running,
+			Problems:     append([]string{}, e.problems...),
+			OtherVersion: e.otherExe != "",
+			Active:       []Mod{},
+			Inactive:     []Mod{},
 		}
 		for _, m := range active {
 			g.Active = append(g.Active, l.view(e, m))
@@ -99,7 +101,7 @@ func (l *Library) view(e *entry, m mod.Mod) Mod {
 		Category:    m.Category,
 		Icon:        m.Icon,
 		Script:      m.Script,
-		Usable:      e.scripts || !m.Script,
+		Readme:      m.Readme,
 		Downloaded:  m.Dir != "",
 		Official:    m.Dir == "" || filepath.Dir(m.Dir) == l.officialDir(e.ID),
 		Problem:     m.Problem,

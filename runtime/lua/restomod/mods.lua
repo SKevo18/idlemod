@@ -41,11 +41,19 @@ local function load_undoable(name, load, ...)
     return ok
 end
 
--- Addresses only hold for one exact exe, so an unknown one runs without any scripts.
-local id = require("games.index")[core.sha256]
+-- Addresses only hold for one exact exe. With another version of the game, the app says which game it is, and the
+-- scripts are tried. Hooks and patches compare the bytes of the game first, so what does not fit ends with an error.
+local index = require "games.index"
+local id = index[core.sha256]
 if not id then
-    restomod.log("error: no scripts for this exe (sha256 %s)", core.sha256)
-    return
+    for _, known in pairs(index) do
+        if known == settings.game then id = known end
+    end
+    if not id then
+        restomod.log("error: no scripts for this exe (sha256 %s)", core.sha256)
+        return
+    end
+    restomod.log("unknown version of %s (sha256 %s), its scripts may not work", id, core.sha256)
 end
 -- Only an exe with the flag DYNAMIC_BASE can be somewhere else, and the module of such a game uses restomod.base.
 local header = core.base + ffi.cast("int32_t *", core.base + 0x3C)[0]

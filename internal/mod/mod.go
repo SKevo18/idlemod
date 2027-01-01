@@ -36,6 +36,7 @@ type Mod struct {
 	Description string
 	Author      string
 	Category    string
+	Readme      bool   // it has a README.md
 	Script      bool   // it has a script
 	Icon        string // another text for each version of its picture, or empty without one
 	Config      Config
@@ -67,6 +68,7 @@ func Load(dir string) (Mod, error) {
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return m, err
 	}
+	m.Readme = err == nil
 	m.Describe(string(readme))
 	if m.Script, err = exists(filepath.Join(dir, ScriptFile)); err != nil {
 		return m, err
@@ -143,6 +145,21 @@ func (m *Mod) Describe(readme string) {
 		}
 	}
 	m.Description = strings.Join(quote, " ")
+}
+
+// Body returns the README.md of a mod without what Describe reads into the title, the author and the category.
+func Body(readme string) string {
+	var body strings.Builder
+	titled := false
+	for line := range strings.Lines(readme) {
+		trimmed := strings.TrimSpace(line)
+		isTitle := !titled && strings.HasPrefix(trimmed, "# ")
+		titled = titled || isTitle
+		if !isTitle && !authorLine.MatchString(trimmed) && !categoryLine.MatchString(trimmed) {
+			body.WriteString(line)
+		}
+	}
+	return body.String()
 }
 
 func exists(path string) (bool, error) {

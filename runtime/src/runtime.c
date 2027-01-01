@@ -181,6 +181,17 @@ static int l_write(lua_State *L) {
     return 1;
 }
 
+// core.readable(address, size) -> whether the memory can be read. Reading anything else would end the game.
+static int l_readable(lua_State *L) {
+    uintptr_t at = (uintptr_t)luaL_checknumber(L, 1), end = at + (uintptr_t)luaL_checknumber(L, 2);
+    MEMORY_BASIC_INFORMATION region;
+    while (at < end && VirtualQuery((void *)at, &region, sizeof region) && region.State == MEM_COMMIT &&
+           !(region.Protect & (PAGE_NOACCESS | PAGE_GUARD)))
+        at = (uintptr_t)region.BaseAddress + region.RegionSize;
+    lua_pushboolean(L, at >= end);
+    return 1;
+}
+
 // core.time() -> seconds since some moment, with a resolution far below a millisecond
 static int l_time(lua_State *L) {
     LARGE_INTEGER ticks, per_second;
@@ -203,7 +214,7 @@ void start_lua(const wchar_t *mods, const char *hash, const void *base) {
         {"overlay", l_overlay},     {"panel", l_panel},         {"screen", l_screen},   {"screenshot", l_screenshot},
         {"rectangle", l_rectangle}, {"text", l_text},           {"text_width", l_text_width},
         {"capture", l_capture},     {"watch", l_watch},         {"time", l_time},       {"connect", l_connect},
-        {"transforms", l_transforms}, {"request", l_request},     {NULL, NULL}};
+        {"transforms", l_transforms}, {"request", l_request},     {"readable", l_readable}, {NULL, NULL}};
     static char lua_dir[MAX_PATH * 3], lua_mods[32768 * 3], lua_settings[MAX_PATH * 3];
     static wchar_t data_dir[MAX_PATH], settings[MAX_PATH];
     _snwprintf_s(data_dir, MAX_PATH, _TRUNCATE, L"%lsdata", runtime_dir);

@@ -6,7 +6,7 @@ The app lists the mods in this folder and downloads the ones that a user chooses
 
 | File | Purpose |
 | --- | --- |
-| `README.md` | The title, the description in a quote, and the author and the category in lines that start with `**Made by:**` and `**Category:**` |
+| `README.md` | The title, the description in a quote, and the author and the category in lines that start with `**Made by:**` and `**Category:**`. The app shows all of it as rich text, but without raw HTML and pictures. |
 | `icon.png` | A square picture, best with 128x128 pixels. Without one, the app shows a symbol for the category. |
 | `source/` | Whole files that replace files of the game or add new ones, with the same paths as in the archive |
 | `mod.gopatch` | Changes to single lines of text files |
@@ -78,7 +78,9 @@ If the app cannot read the `config.json` of a mod, the reason is in the row of t
 
 ## Scripts
 
-Scripts are in Lua and work with the exact version of a game for which the app knows the addresses, see [runtime/lua/games/index.lua](../runtime/lua/games/index.lua). Mods that only change files work with every version.
+Scripts are in Lua and use the addresses of one exact version of a game, see [runtime/lua/games/index.lua](../runtime/lua/games/index.lua). Mods that only change files work with more versions, but a line that they change can be different there.
+
+With another version, the app shows a warning at each active mod, and the user can still start the game. The scripts are tried then. `restomod.hook`, `restomod.patch` and `restomod.func` compare the first bytes, so a script that does not fit ends with an error. A script that only reads or writes memory through a pointer has no such check and can crash the game.
 
 ```lua
 local mhk2 = restomod.game
@@ -164,3 +166,49 @@ Every game has a mod with the ID `cheat_menu` that shows how this works.
 ### Ghosts
 
 `require("online.ghosts").run(adapter)` adds the leaderboards to the time trials of a game. The adapter starts a time trial, passes on what the game has recorded and shows the leaderboard in the menus of the game. The head of [runtime/lua/online/ghosts/init.lua](../runtime/lua/online/ghosts/init.lua) describes it, and each mod with the ID `time_trials` is an example. Recordings come from strangers, so the adapter declares its samples with limits, and [runtime/lua/online/ghosts/recording.lua](../runtime/lua/online/ghosts/recording.lua) refuses a recording that breaks them. The server uses the same lists as the online races, and [internal/ghosts/trials.json](../internal/ghosts/trials.json) has the games whose time trials have other laps.
+
+## Look into a game
+
+The command-line tool `restomod-cli` is on the [releases](https://github.com/moorhuhn-os/restomod/releases/latest) page. It unpacks the archive of a game:
+
+```bash
+restomod-cli unpack mhk_2 "Moorhuhn Kart 2/data/mhk2-00.dat" unpacked
+```
+
+Das verbotene Schloss, Tiger and Chicken and TINcan Escape have more than one archive. For them, give the tool the folder of the game instead.
+
+It also has the commands `pack` for a new archive from a folder, `packmod` for a complete archive with mods, and `overlay` for a small archive that Moorhuhn Kart 2 and Thunder load on top of their own. When mods change the same thing, the last one counts.
+
+## Games
+
+The folder of a mod is in the folder with the ID of its game.
+
+| Game | ID |
+| --- | --- |
+| Moorhuhn Kart | `mhk` |
+| Moorhuhn Kart Extra | `mhk_1` |
+| Moorhuhn Kart 2 | `mhk_2` |
+| Moorhuhn Kart 3 | `mhk_3` |
+| Moorhuhn Kart Thunder | `mhk_4` |
+| TINcan Race | `tincan` |
+| Moorhuhnjagd | `mh_1` |
+| Moorhuhn 2 | `mh_2` |
+| Moorhuhn Winter | `mh_winter` |
+| Moorhuhn 3 | `mh_3` |
+| Moorhuhn X | `mh_x` |
+| Moorhuhn Wanted | `mh_wanted` |
+| Moorhuhn Remake | `mh_remake` |
+| Moorhuhn Invasion | `mh_invasion` |
+| Moorhuhn Piraten | `mh_piraten` |
+| Moorhuhn Director's Cut | `mhdc` |
+| Moorhuhn: Schatz des Pharao | `mha` |
+| Moorhuhn: Fluch des Goldes | `mha_2` |
+| Schatzjäger | `schatzjaeger` |
+| Schatzjäger 2 | `schatzjaeger_2` |
+| Schatzjäger 3 | `schatzjaeger_3` |
+| Moorhuhn Atlantis | `mh_atlantis` |
+| Moorhuhn: Das verbotene Schloss | `mh_schloss` |
+| Moorhuhn: Tiger and Chicken | `tiger_and_chicken` |
+| TINcan Escape | `tincan_escape` |
+
+TINcan Race has no mods yet. Dino and Aliens (`dino_aliens`) only works with `restomod-cli unpack` and `pack`.

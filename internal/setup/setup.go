@@ -16,11 +16,13 @@ const MaxSize = 64 << 10
 const (
 	maxMods    = 100
 	maxLetters = 60 // of each text
+	exeLetters = 64 // of a SHA-256
 )
 
 // A Setup has the active mods in their order. It comes from the computer of the player, so all of it can be wrong.
 type Setup struct {
-	Mods []Mod `json:"mods"`
+	Exe  string `json:"exe,omitempty"` // SHA-256 of the exe, or empty for the version that the mods are made for
+	Mods []Mod  `json:"mods"`
 }
 
 // A Mod is an active mod.
@@ -33,9 +35,9 @@ type Mod struct {
 }
 
 // New returns a setup. It cuts long lists and texts and leaves out letters that cannot be shown.
-func New(mods []Mod) *Setup {
+func New(exe string, mods []Mod) *Setup {
 	mods = mods[:min(len(mods), maxMods)]
-	s := &Setup{Mods: make([]Mod, len(mods))}
+	s := &Setup{Exe: cleantext.Line(exe, exeLetters), Mods: make([]Mod, len(mods))}
 	for i, m := range mods {
 		clean := Mod{ID: line(m.ID), Title: line(m.Title), Version: line(m.Version), Edited: m.Edited}
 		if len(m.Values) > 0 {
@@ -57,7 +59,7 @@ func Parse(data []byte) (*Setup, error) {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return nil, err
 	}
-	s := New(raw.Mods)
+	s := New(raw.Exe, raw.Mods)
 	if slices.ContainsFunc(s.Mods, func(m Mod) bool { return m.ID == "" }) {
 		return nil, errors.New("a mod has no ID")
 	}

@@ -1,3 +1,4 @@
+import book from "lucide-static/icons/book-open.svg?raw";
 import chevronDown from "lucide-static/icons/chevron-down.svg?raw";
 import download from "lucide-static/icons/download.svg?raw";
 import folderOpen from "lucide-static/icons/folder-open.svg?raw";
@@ -16,6 +17,6 @@ import warning from "lucide-static/icons/triangle-alert.svg?raw";
 import close from "lucide-static/icons/x.svg?raw";
 
 export const icons = {
-  chevronDown, close, download, folderOpen, folderPlus, grip, info, loader, play, refresh, remove, script, search,
-  settings, sliders, warning,
+  book, chevronDown, close, download, folderOpen, folderPlus, grip, info, loader, play, refresh, remove, script,
+  search, settings, sliders, warning,
 };

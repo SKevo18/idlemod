@@ -101,14 +101,8 @@ func (l *Library) DownloadMod(ctx context.Context, gameID, id string) (err error
 
 // Icon returns the picture of a mod. If the mod is not downloaded, it comes from the repository and stays in a folder.
 func (l *Library) Icon(ctx context.Context, gameID, id string) ([]byte, error) {
-	if !isName(gameID) || !isName(id) {
-		return nil, ErrNoMod
-	}
-	for _, mods := range []string{filepath.Join(l.dir, ownMods, gameID), l.officialDir(gameID)} {
-		icon, err := os.ReadFile(filepath.Join(mods, id, mod.IconFile))
-		if !errors.Is(err, fs.ErrNotExist) {
-			return icon, err
-		}
+	if icon, err := l.modFile(gameID, id, mod.IconFile); icon != nil || err != nil {
+		return icon, err
 	}
 	l.mu.Lock()
 	commit, m := l.catalog.Commit, l.catalog.find(gameID, id)
@@ -127,6 +121,20 @@ func (l *Library) Icon(ctx context.Context, gameID, id string) ([]byte, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	return icon, l.writeFile(name, icon)
+}
+
+// modFile reads a file of a mod on this computer, or returns nil. The user's own mod comes first.
+func (l *Library) modFile(gameID, id, name string) ([]byte, error) {
+	if !isName(gameID) || !isName(id) {
+		return nil, ErrNoMod
+	}
+	for _, mods := range []string{filepath.Join(l.dir, ownMods, gameID), l.officialDir(gameID)} {
+		data, err := os.ReadFile(filepath.Join(mods, id, name))
+		if !errors.Is(err, fs.ErrNotExist) {
+			return data, err
+		}
+	}
+	return nil, nil
 }
 
 // isName reports whether a text can be the name of a folder and not a path.

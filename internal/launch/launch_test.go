@@ -2,6 +2,7 @@ package launch
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"os"
@@ -115,7 +116,7 @@ func TestPrepare(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	plan, err := Prepare(install, testMods(t), filepath.Join(t.TempDir(), "plan"))
+	plan, err := Prepare(install, "", testMods(t), filepath.Join(t.TempDir(), "plan"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -148,7 +149,7 @@ func TestPrepare(t *testing.T) {
 func TestPrepareWithoutFiles(t *testing.T) {
 	install := installKart2(t, t.TempDir())
 	script := loadMod(t, "script", map[string]string{"init.lua": ""})
-	plan, err := Prepare(install, []mod.Mod{script}, filepath.Join(t.TempDir(), "plan"))
+	plan, err := Prepare(install, "", []mod.Mod{script}, filepath.Join(t.TempDir(), "plan"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -167,16 +168,16 @@ func TestPrepareSettings(t *testing.T) {
 		values map[string]any
 		want   string
 	}{
-		{map[string]any{"speed": 2500000.0}, `{"setup":"{\"mods\":[` +
+		{map[string]any{"speed": 2500000.0}, `{"game":"mhk_2","setup":"{\"exe\":\"ab12\",\"mods\":[` +
 			`{\"id\":\"changed\",\"title\":\"Changed\",\"values\":{\"speed\":\"2500000\"}},` +
 			`{\"id\":\"same\",\"title\":\"Fr \\\"alle\\\"\",\"version\":\"12ab\",\"edited\":true}]}",` +
 			`"unfair":["Changed"],"values":{"changed":{"speed":2500000}}}`},
-		{map[string]any{}, `{"setup":"{\"mods\":[{\"id\":\"changed\",\"title\":\"Changed\"},` +
+		{map[string]any{}, `{"game":"mhk_2","setup":"{\"exe\":\"ab12\",\"mods\":[{\"id\":\"changed\",\"title\":\"Changed\"},` +
 			`{\"id\":\"same\",\"title\":\"Fr \\\"alle\\\"\",\"version\":\"12ab\",\"edited\":true}]}",` +
 			`"unfair":[],"values":{}}`},
 	} {
 		changed.Values = test.values
-		plan, err := Prepare(install, []mod.Mod{changed, same}, filepath.Join(t.TempDir(), "plan"))
+		plan, err := Prepare(install, "ab12", []mod.Mod{changed, same}, filepath.Join(t.TempDir(), "plan"))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -194,6 +195,23 @@ func TestPrepareSettings(t *testing.T) {
 	}
 }
 
+func TestOtherExe(t *testing.T) {
+	install := installKart2(t, t.TempDir())
+	hash, err := OtherExe(install)
+	if errors.Is(err, ErrNoRuntime) {
+		t.Skip(err)
+	}
+	if want := fmt.Sprintf("%x", sha256.Sum256(nil)); err != nil || hash != want {
+		t.Errorf("OtherExe = %q, %v; want %q", hash, err, want)
+	}
+	if install.Game, err = game.ByID("tincan"); err != nil {
+		t.Fatal(err)
+	}
+	if hash, err := OtherExe(install); err != nil || hash != "" {
+		t.Errorf("OtherExe of a game without a known version = %q, %v; want nothing", hash, err)
+	}
+}
+
 func TestPrepareSeveralFiles(t *testing.T) {
 	g, err := game.ByID("tincan_escape")
 	if err != nil {
@@ -203,7 +221,7 @@ func TestPrepareSeveralFiles(t *testing.T) {
 	writeFile(t, filepath.Join(install.Dir, "media/sfx/a.ogg"), "old")
 	writeFile(t, filepath.Join(install.Dir, "media/sfx/b.ogg"), "same")
 	look := loadMod(t, "look", map[string]string{"source/media/sfx/a.ogg": "new sound"})
-	plan, err := Prepare(install, []mod.Mod{look}, filepath.Join(t.TempDir(), "plan"))
+	plan, err := Prepare(install, "", []mod.Mod{look}, filepath.Join(t.TempDir(), "plan"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -212,7 +230,7 @@ func TestPrepareSeveralFiles(t *testing.T) {
 		t.Errorf("manifest %q, %v; want %q", manifest, err, want)
 	}
 	unknown := loadMod(t, "unknown", map[string]string{"source/media/sfx/c.ogg": "x"})
-	if _, err := Prepare(install, []mod.Mod{unknown}, filepath.Join(t.TempDir(), "plan")); err == nil {
+	if _, err := Prepare(install, "", []mod.Mod{unknown}, filepath.Join(t.TempDir(), "plan")); err == nil {
 		t.Error("a new file outside of an archive is accepted")
 	}
 }
@@ -367,7 +385,7 @@ func TestRuntimeServesArchive(t *testing.T) {
 	}
 
 	script := loadMod(t, "script", map[string]string{"init.lua": ""})
-	plan, err := Prepare(install, append(testMods(t), script), filepath.Join(temp, "план"))
+	plan, err := Prepare(install, "", append(testMods(t), script), filepath.Join(temp, "план"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -381,9 +399,9 @@ func TestRuntimeServesArchive(t *testing.T) {
 	if err != nil || !bytes.Contains(out, []byte("ok")) {
 		t.Fatalf("%v\noutput: %s\nlog: %s", err, out, log)
 	}
-	// Lua starts, and refuses to run a script in this program, which it does not know.
-	if problems := plan.Problems(); len(problems) != 1 || !strings.HasPrefix(problems[0], "no scripts for this exe") {
-		t.Errorf("problems: %q; want only the unknown exe", problems)
+	// Lua tries the scripts of Moorhuhn Kart 2, and this program has none of its functions.
+	if problems := plan.Problems(); len(problems) != 1 || !strings.HasPrefix(problems[0], "game mhk_2 not loaded") {
+		t.Errorf("problems: %q; want only the game that does not fit", problems)
 	}
 	if !bytes.Contains(log, []byte(filepath.Base(install.Dir)+`\data\mhk2-00.dat, `)) {
 		t.Errorf("the log does not name the archive:\n%s", log)

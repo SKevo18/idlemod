@@ -1,5 +1,6 @@
 -- What the user chose in the app. The app writes it into a file for each start, which has these fields:
 --
+--   game          the ID of the game
 --   values        the changed values of each mod by its ID
 --   unfair        the titles of the active mods whose changed values are unfair in public races
 --   setup         a text that describes all active mods for the server of the leaderboards (internal/setup)
@@ -18,6 +19,7 @@ local function read(path)
 end
 
 local chosen = read(core.settings)
+settings.game = chosen.game
 settings.unfair = type(chosen.unfair) == "table" and chosen.unfair or {}
 settings.setup = type(chosen.setup) == "string" and chosen.setup or ""
 

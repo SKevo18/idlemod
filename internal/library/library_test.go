@@ -112,8 +112,8 @@ func TestMods(t *testing.T) {
 	if g.Inactive[2].Title != "Own" {
 		t.Errorf("the title is %q; the user's own mod must count", g.Inactive[2].Title)
 	}
-	if g.Inactive[3].Usable || !g.Inactive[2].Usable {
-		t.Error("a script must not be usable with an unknown exe, other mods must be")
+	if !g.OtherVersion {
+		t.Error("the exe of the test counts as the known version")
 	}
 
 	if err := l.SetMods(dir, []string{"faster", "gone", "fast"}); err != nil {
@@ -378,8 +378,8 @@ func TestDownloadMod(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []Mod{
-		{ID: "lua", Title: "A script", Script: true, Official: true, Size: 10},
-		{ID: "fast", Title: "Fast", Description: "Quick", Category: "Items", Usable: true, Official: true, Size: 61},
+		{ID: "lua", Title: "A script", Readme: true, Script: true, Official: true, Size: 10},
+		{ID: "fast", Title: "Fast", Description: "Quick", Category: "Items", Readme: true, Official: true, Size: 61},
 	}
 	for i := range want {
 		want[i].Settings, want[i].Presets, want[i].Values = []mod.Setting{}, []mod.Preset{}, map[string]any{}
@@ -556,6 +556,59 @@ func TestRemoveGame(t *testing.T) {
 	}
 	if g := onlyGame(t, again); g.Dir != first.Dir || len(g.Active) != 0 || ids(g.Inactive)[0] != "a" || g.Inactive[0].Downloaded {
 		t.Errorf("after adding the folder again: %+v; want the game like a new one", g)
+	}
+}
+
+func TestReadme(t *testing.T) {
+	l, g, data := withGitHub(t, map[string]string{
+		"mhk_2/fast/README.md": "# Fast\n\n> Quick\n\n**Made by:** Me\n\n**Category:** Items\n\n## More\n\n# Again",
+		"mhk_2/plain/a.txt":    "",
+	})
+	if err := l.RefreshMods(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	readme := func(want string) {
+		t.Helper()
+		if got, err := l.Readme(t.Context(), "mhk_2", "fast"); err != nil || got != want {
+			t.Errorf("Readme() = %q, %v; want %q", got, err, want)
+		}
+	}
+	readme("<blockquote>\n<p>Quick</p>\n</blockquote>\n<h2>More</h2>\n<h1>Again</h1>\n")
+	if err := l.DownloadMod(t.Context(), "mhk_2", "fast"); err != nil {
+		t.Fatal(err)
+	}
+	g.broken = "mhk_2/fast/README.md"
+	readme("<blockquote>\n<p>Quick</p>\n</blockquote>\n<h2>More</h2>\n<h1>Again</h1>\n")
+	write(t, filepath.Join(data, ownMods, "mhk_2", "fast", "README.md"), "# Own\nText")
+	readme("<p>Text</p>\n")
+	for _, id := range []string{"plain", "gone", "..", "../mhk_2/fast"} {
+		if got, err := l.Readme(t.Context(), "mhk_2", id); !errors.Is(err, ErrNoMod) {
+			t.Errorf("Readme(%q) = %q, %v; want ErrNoMod", id, got, err)
+		}
+	}
+}
+
+// A README can come from a stranger, and a script in the window could call all functions of the app.
+func TestRenderReadme(t *testing.T) {
+	const base = website + "mhk_2/a/"
+	for markdown, want := range map[string]string{
+		"<script>alert(1)</script>":           "<!-- raw HTML omitted -->\n",
+		"a <img src=x onerror=alert(1)> b":    "<p>a <!-- raw HTML omitted --> b</p>\n",
+		"[a](javascript:alert(1))":            "<p>a</p>\n",
+		"[a](JaVaScript&#58;alert(1))":        "<p>a</p>\n",
+		"[a](data:text/html,x)":               "<p>a</p>\n",
+		"[*a*][1]\n\n[1]: file:///etc/passwd": "<p><em>a</em></p>\n",
+		"<javascript:alert(1)>":               "<p>javascript:alert(1)</p>\n",
+		"<a@b.cd>":                            "<p>a@b.cd</p>\n",
+		"![a](https://b.cd/x.png)":            "<p>a</p>\n",
+		"[![a](x.png)](javascript:b) `<b>`":   "<p>a <code>&lt;b&gt;</code></p>\n",
+		"[a](init.lua \"x\")":                 `<p><a href="` + base + `init.lua" title="` + base + `init.lua">a</a></p>` + "\n",
+		"[a](https://b.cd/?x=\"onclick=\"y)":  `<p><a href="https://b.cd/?x=%22onclick=%22y" title="https://b.cd/?x=%22onclick=%22y">a</a></p>` + "\n",
+		"https://b.cd":                        `<p><a href="https://b.cd">https://b.cd</a></p>` + "\n",
+	} {
+		if got, err := renderReadme(markdown, base); err != nil || got != want {
+			t.Errorf("%s\ngives %q, %v\nwant  %q", markdown, got, err, want)
+		}
 	}
 }
 

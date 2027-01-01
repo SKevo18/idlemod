@@ -7,8 +7,8 @@
   import { isChanged, type Values } from "./values";
 
   let {
-    mod, gameID, active = false, dragged = false, notes = [], open = false, changing, locked, ontoggle, ondownload,
-    onremove, ondrag, onmove, onopen, onvalues,
+    mod, gameID, active = false, dragged = false, notes = [], open = false, reading, changing, locked, ontoggle,
+    onreadme, ondownload, onremove, ondrag, onmove, onopen, onvalues,
   }: {
     mod: Mod;
     gameID: string;
@@ -16,9 +16,11 @@
     dragged?: boolean;
     notes?: string[];
     open?: boolean; // the settings show
+    reading: boolean; // the README loads
     changing: boolean; // a download or removal runs
     locked: boolean; // the game uses its mods
     ontoggle: () => void;
+    onreadme: () => void;
     ondownload: () => void;
     onremove?: () => void;
     ondrag?: (event: PointerEvent) => void;
@@ -58,47 +60,69 @@
       </p>
       {#if mod.description}<p class="description">{mod.description}</p>{/if}
       {#if mod.problem}<p class="note">{mod.problem}</p>{/if}
-      {#if !mod.usable}<p class="note">Scripts do not work with this version of the game.</p>{/if}
       {#each notes as note}<p class="note">{note}</p>{/each}
     </div>
-    {#if size && (!mod.downloaded || mod.outdated)}<span class="size">{size}</span>{/if}
-    {#if changing}
-      <span class="icon-button" role="status" aria-label="Working on {mod.title}"><Icon name="loader" spin /></span>
-    {:else if !mod.downloaded}
-      <button class="icon-button" title="Download" aria-label="Download {mod.title}" onclick={ondownload}>
-        <Icon name="download" />
-      </button>
-    {:else}
-      {#if mod.outdated}
-        <button class="icon-button" disabled={locked} title="Update" aria-label="Update {mod.title}" onclick={ondownload}>
+    <div class="tools">
+      {#if size && (!mod.downloaded || mod.outdated)}<span class="size">{size}</span>{/if}
+      {#if reading}
+        <span class="icon-button" role="status" aria-label="Loading the readme of {mod.title}">
+          <Icon name="loader" spin />
+        </span>
+      {:else if mod.readme}
+        <button class="icon-button" title="Readme" aria-label="Readme of {mod.title}" onclick={onreadme}>
+          <Icon name="book" />
+        </button>
+      {/if}
+      {#if changing}
+        <span class="icon-button" role="status" aria-label="Working on {mod.title}"><Icon name="loader" spin /></span>
+      {:else if !mod.downloaded}
+        <button class="icon-button" title="Download" aria-label="Download {mod.title}" onclick={ondownload}>
           <Icon name="download" />
         </button>
+      {:else}
+        {#if mod.outdated}
+          <button
+            class="icon-button"
+            disabled={locked}
+            title="Update"
+            aria-label="Update {mod.title}"
+            onclick={ondownload}
+          >
+            <Icon name="download" />
+          </button>
+        {/if}
+        {#if mod.official && onremove}
+          <button
+            class="icon-button"
+            disabled={locked}
+            title="Remove the download"
+            aria-label="Remove {mod.title}"
+            onclick={onremove}
+          >
+            <Icon name="remove" />
+          </button>
+        {/if}
       {/if}
-      {#if mod.official && onremove}
-        <button class="icon-button" disabled={locked} title="Remove the download" aria-label="Remove {mod.title}" onclick={onremove}>
-          <Icon name="remove" />
+      {#if hasSettings}
+        <button
+          class={["icon-button", "settings", { changed: isChanged(mod) }]}
+          title="Settings"
+          aria-label="Settings of {mod.title}{isChanged(mod) ? ', changed' : ''}"
+          aria-expanded={open}
+          onclick={onopen}
+        >
+          <Icon name="sliders" />
         </button>
       {/if}
-    {/if}
-    {#if hasSettings}
-      <button
-        class={["icon-button", "settings", { changed: isChanged(mod) }]}
-        title="Settings"
-        aria-label="Settings of {mod.title}{isChanged(mod) ? ', changed' : ''}"
-        aria-expanded={open}
-        onclick={onopen}
-      >
-        <Icon name="sliders" />
-      </button>
-    {/if}
-    {#if mod.downloaded}
-      <Switch
-        on={active}
-        label={mod.title}
-        disabled={changing || (!active && (!mod.usable || mod.problem !== ""))}
-        {ontoggle}
-      />
-    {/if}
+      {#if mod.downloaded}
+        <Switch
+          on={active}
+          label={mod.title}
+          disabled={changing || (!active && mod.problem !== "")}
+          {ontoggle}
+        />
+      {/if}
+    </div>
   </div>
   {#if hasSettings && open && onvalues}
     <ModSettings {mod} {gameID} locked={locked || changing} {onvalues} />
@@ -113,8 +137,9 @@
 
   .head {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 12px;
+    gap: 4px 12px;
     min-height: 68px;
     padding: 10px 16px 10px 10px;
   }
@@ -138,9 +163,22 @@
     cursor: grabbing;
   }
 
+  /* In a narrow window, the buttons move below a text that would get less room than this. */
   .text {
-    flex: 1;
+    flex: 1 1 150px;
     min-width: 0;
+    overflow-wrap: break-word;
+  }
+
+  .tools {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+  }
+
+  .tools > :global([role="switch"]) {
+    margin-left: 8px;
   }
 
   .title {
@@ -165,7 +203,7 @@
   }
 
   .size {
-    flex: none;
+    margin-right: 4px;
     color: var(--muted);
   }
 
@@ -206,6 +244,5 @@
 
   .note {
     color: var(--warning);
-    overflow-wrap: anywhere;
   }
 </style>

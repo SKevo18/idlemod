@@ -114,6 +114,11 @@ func (a *App) modIcon(w http.ResponseWriter, r *http.Request) {
 	w.Write(icon)
 }
 
+// Readme returns the README of a mod as HTML.
+func (a *App) Readme(ctx context.Context, gameID, id string) (string, error) {
+	return a.library.Readme(ctx, gameID, id)
+}
+
 // SetMods sets the active mods of a game in their order.
 func (a *App) SetMods(dir string, ids []string) error { return a.library.SetMods(dir, ids) }
 

@@ -7,7 +7,8 @@
 <tr><td><b>Class:</b></td><td>{{.Class}}</td></tr>
 <tr><td><b>Laps:</b></td><td>{{.Laps}}</td></tr>
 <tr><td><b>Date:</b></td><td>{{.Date}}</td></tr>
-{{with .Flag}}<tr valign="top"><td><font color="#CC0000"><b>{{if .Hidden}}Hidden{{else}}Flagged{{end}}:</b></font></td><td>{{.Reason}}{{if $.User}} <small>({{.By}}, {{day .Date}})</small>{{end}}</td></tr>
+{{with .Exe}}<tr><td><b>Game version:</b></td><td><font color="#CC0000" title="{{hint "other game version"}}">unknown <tt>{{printf "%.7s" .}}</tt></font></td></tr>
+{{end}}{{with .Flag}}<tr valign="top"><td><font color="#CC0000"><b>{{if .Hidden}}Hidden{{else}}Flagged{{end}}:</b></font></td><td>{{.Reason}}{{if $.User}} <small>({{.By}}, {{day .Date}})</small>{{end}}</td></tr>
 {{end}}</table>
 <h3>Mods</h3>
 {{if .Used}}<table border="1" cellpadding="4" cellspacing="0" bgcolor="#FFFFFF">
