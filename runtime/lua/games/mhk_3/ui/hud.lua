@@ -101,6 +101,13 @@ function hud.put_nametags(put, tags)
     end
 end
 
+-- Puts messages below the top of the display, from a list of texts. A window with results begins below the first one.
+function hud.put_messages(put, messages)
+    for i, message in ipairs(messages) do
+        put("message" .. i, 12, 96 + i * 34, 1000, 32, message, {font = "LargeItalic", align = "HorzCentred"})
+    end
+end
+
 -- The windows belong to the display of the race and go away with it.
 restomod.hook(mhk3.symbols.unload_race, function(original, race)
     for _, forget in ipairs(forget_all) do forget() end

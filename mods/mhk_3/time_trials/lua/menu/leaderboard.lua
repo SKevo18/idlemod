@@ -54,6 +54,14 @@ local function add_list(page)
     gui.arrow(page, 774, 610, "Right", function() turn(1) end)
 end
 
+-- The value of a row with its label and a separator in front
+local function with_label(id, separator)
+    return function()
+        local row = owner.row(id)
+        return row.label .. separator .. row.value
+    end
+end
+
 local layouts = {}
 
 function layouts.ghosts(page)
@@ -67,17 +75,15 @@ function layouts.ghosts(page)
 
     gui.label(page, LEFT, 172, WIDTH, 28, owner.row("name").label)
     owner.add_input(page, "name", LEFT, 200, WIDTH, 16)
-    owner.add_choice(page, "driver", LEFT, 262, WIDTH)
-    owner.add_choice(page, "laps", LEFT, 318, WIDTH, nil, function()
-        local row = owner.row("laps")
-        return ("%s: %s"):format(row.label, row.value)
-    end)
-    owner.add_choice(page, "show", LEFT, 374, WIDTH, {font = "Small"})
-    if owner.row("submit") then
-        gui.button(page, LEFT, 434, WIDTH, 40, owner.row("submit").label, owner.press("submit"))
-        owner.live(page, LEFT, 474, WIDTH, 24, owner.value("submit"), {font = "Small", align = "HorzCentred"})
+    owner.add_choice(page, "driver", LEFT, 250, WIDTH)
+    owner.add_choice(page, "laps", LEFT, 300, WIDTH, nil, with_label("laps", ": "))
+    owner.add_choice(page, "show", LEFT, 350, WIDTH, {font = "Small"})
+    owner.add_choice(page, "upload", LEFT, 400, WIDTH, {font = "Small"}, with_label("upload", ":\n"))
+    if owner.row("submit") then -- its place stays empty without it, so nothing else moves
+        gui.button(page, LEFT, 450, WIDTH, 36, owner.row("submit").label, owner.press("submit"))
+        owner.live(page, LEFT, 485, WIDTH, 22, owner.value("submit"), {font = "Small", align = "HorzCentred"})
     end
-    gui.button(page, LEFT, 504, WIDTH, 40, owner.row("alone").label, owner.press("alone"), "Small")
+    gui.button(page, LEFT, 508, WIDTH, 40, owner.row("alone").label, owner.press("alone"), "Small")
 
     add_list(page)
     owner.live(page, 180, 718, 680, 32, function() return owner.view.message end, {align = "HorzCentred"})

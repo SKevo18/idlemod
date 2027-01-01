@@ -54,6 +54,7 @@ restomod.hook(symbols.count_laps, function(original, game)
     local is_finished = kart.finished ~= 0
     local last = trial.current.samples[#trial.current.samples]
     local passed = last and kart.driven_time - last.time / 1000
+    if not last then ghosts.started() end
     if not last or passed >= SAMPLE_TIME or is_finished and passed > 0.002 then add_sample(kart) end
     if is_finished then finish(game, kart) end
 end)

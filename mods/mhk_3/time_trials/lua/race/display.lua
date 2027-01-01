@@ -1,5 +1,6 @@
--- The ghost on the minimap and its name over the race.
+-- The ghost on the minimap, its name over the race, and what happens to the run of the player.
 
+local ghosts = require "online.ghosts"
 local hud = require "games.mhk_3.ui.hud"
 local trial = require "mod.race.trial"
 local symbols = restomod.game.symbols
@@ -23,15 +24,19 @@ end)
 
 local show_hud = hud.new()
 
+local function put_name(put, ghost)
+    local state, is_out = ghost.puppet.state, ghost.puppet.is_out
+    if not state or is_out then return end
+    local x, y, distance = hud.nametag(state)
+    if x then hud.put_nametags(put, {{slot = 1, text = ghost.name, x = x, y = y, distance = distance}}) end
+end
+
 restomod.hook(symbols.draw_scene, function(original, scene, time, camera)
     original(scene, time, camera)
     local current = trial.current
-    if not current or not current.ghost or current.game.scene ~= scene then return end
-    local ghost = current.ghost
+    if not current or current.game.scene ~= scene then return end
     show_hud(current.game, function(put)
-        local state, is_out = ghost.puppet.state, ghost.puppet.is_out
-        if not state or is_out then return end
-        local x, y, distance = hud.nametag(state)
-        if x then hud.put_nametags(put, {{slot = 1, text = ghost.name, x = x, y = y, distance = distance}}) end
+        if current.ghost then put_name(put, current.ghost) end
+        hud.put_messages(put, {ghosts.news()})
     end)
 end)
