@@ -71,6 +71,7 @@ type player struct {
 
 type slot struct {
 	player *player // nil after leaving
+	id     int     // of the player, also after leaving
 	name   string
 	ready  bool
 	time   float64 // 0 before the finish
@@ -329,7 +330,7 @@ func (l *lobby) load(track int, now time.Time) {
 		Seed: rand.Uint32()}
 	for _, i := range rand.Perm(len(l.players)) {
 		p := l.players[i]
-		l.race.slots = append(l.race.slots, slot{player: p, name: p.name})
+		l.race.slots = append(l.race.slots, slot{player: p, id: p.id, name: p.name})
 		message.Slots = append(message.Slots, slotInfo{p.id, p.name, p.driver})
 	}
 	l.broadcast(message)
@@ -343,10 +344,14 @@ func (l *lobby) finishRace(now time.Time) {
 		}
 		return cmp.Compare(a.time, b.time)
 	})
-	for i, s := range l.race.slots {
+	for _, s := range l.race.slots {
 		l.results = append(l.results, raceResult{s.name, s.time})
-		if i == 0 && s.time != 0 && s.player != nil && len(l.race.slots) > 1 {
-			s.player.wins++
+	}
+	if first := l.race.slots[0]; first.time != 0 && len(l.race.slots) > 1 {
+		for _, p := range l.players {
+			if p.id == first.id { // the winner may have left the race after the finish
+				p.wins++
+			}
 		}
 	}
 	l.broadcast(endMessage{"end", l.race.number})

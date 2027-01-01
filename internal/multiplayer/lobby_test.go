@@ -177,6 +177,36 @@ func TestPrivateRoomBelongsToOwner(t *testing.T) {
 	r.expect(t, phaseVoting)
 }
 
+func TestWinnerDoesNotHaveToWait(t *testing.T) {
+	for _, leavesLobby := range []bool{false, true} {
+		r := newRoom(t, "", 3)
+		r.pass(0)
+		r.pass(DefaultRules.Vote)
+		winner, others := r.players[0], slices.Clone(r.players[1:])
+		for _, p := range r.players {
+			r.ready(p, r.race.number)
+		}
+		r.pass(0)
+		r.pass(time.Minute)
+		r.finish(winner, r.race.number, 50, r.now)
+		r.finish(others[0], r.race.number, 55, r.now)
+		want := 1
+		if leavesLobby {
+			r.remove(winner)
+			want = 0
+		} else {
+			r.quit(winner)
+		}
+		r.pass(0)
+		r.pass(DefaultRules.AfterFirst)
+		r.expect(t, phaseResults)
+		if winner.wins != want || others[0].wins != 0 || others[1].wins != 0 {
+			t.Errorf("leaves lobby %v: wins = %d, %d and %d, want %d, 0 and 0", leavesLobby, winner.wins, others[0].wins,
+				others[1].wins, want)
+		}
+	}
+}
+
 func TestLongRaceWaitsLonger(t *testing.T) {
 	r := newRoom(t, "", 2)
 	r.pass(0)
