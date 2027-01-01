@@ -33,7 +33,8 @@ Do not put a whole text file into `source/`, because then other mods cannot chan
 | `@ - file.txt 12 14 false` | Empties the lines 12 to 14 |
 
 - The numbers count the lines of the original file, whatever other patches do to it.
-- Empty lines and lines that start with `#` are ignored, and a line that starts with `@` is a new header. There is no way around that, except for a space in front.
+- Write nothing below a header with `-`. Unlike in a diff, the lines there would get into the file.
+- Empty lines and lines that start with `#` are ignored, and a line that starts with `@` is a new header. There is no escape for that, so put a space in front. A line with only a space stands for an empty one.
 - Many text files of the games are in Windows-1252 and not in UTF-8. Write a letter such as `ä` as the single byte of that encoding, or the game shows wrong letters.
 - Another version of the same game, such as the English one, can have other line numbers.
 
