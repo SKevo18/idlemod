@@ -40,36 +40,35 @@ type Mod struct {
 	Icon        string // another text for each version of its picture, or empty without one
 	Config      Config
 	Values      map[string]any // the values that the user changed, as Config.Changed returns them
+	Problem     string         // why Merge refuses the mod, or empty
 }
 
 // Unfair tells whether the mod makes races against others unfair with its values.
 func (m Mod) Unfair() bool { return m.Config.Unfair && len(m.Values) > 0 }
 
-// Load reads the description of the mod in a folder.
+// Load reads the description of the mod in a folder. With an error, the mod has what could be read before it.
 func Load(dir string) (Mod, error) {
 	m := Mod{ID: filepath.Base(dir), Dir: dir, Title: filepath.Base(dir)}
 	readme, err := os.ReadFile(filepath.Join(dir, ReadmeFile))
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return Mod{}, err
+		return m, err
 	}
 	m.Describe(string(readme))
 	if m.Script, err = exists(filepath.Join(dir, ScriptFile)); err != nil {
-		return Mod{}, err
-	}
-	if m.Config, err = readConfig(dir); err != nil {
-		return Mod{}, fmt.Errorf("%s: %w", m.Title, err)
+		return m, err
 	}
 	icon, err := os.Stat(filepath.Join(dir, IconFile))
 	if err == nil {
 		m.Icon = fmt.Sprintf("%x-%x", icon.ModTime().UnixNano(), icon.Size())
 	} else if !errors.Is(err, fs.ErrNotExist) {
-		return Mod{}, err
+		return m, err
 	}
-	return m, nil
+	m.Config, err = readConfig(dir)
+	return m, err
 }
 
 // List loads all mods in a folder, sorted by title. Folders with a leading dot are left out. A missing folder has no
-// mods.
+// mods. A mod that cannot be loaded has a Problem, so that the others still work.
 func List(dir string) ([]Mod, error) {
 	folders, err := os.ReadDir(dir)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -87,7 +86,7 @@ func List(dir string) ([]Mod, error) {
 		}
 		m, err := Load(path)
 		if err != nil {
-			return nil, err
+			m.Problem = err.Error()
 		}
 		mods = append(mods, m)
 	}

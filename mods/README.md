@@ -10,7 +10,7 @@ The app lists the mods in this folder and downloads the ones that a user chooses
 | `icon.png` | A square picture, best with 128x128 pixels. Without one, the app shows a symbol for the category. |
 | `source/` | Whole files that replace files of the game or add new ones, with the same paths as in the archive |
 | `mod.gopatch` | Changes to single lines of text files |
-| `config.json` | Values for `mod.gopatch`, which is then a [Go template](https://pkg.go.dev/text/template) |
+| `config.json` | Settings that the user can change in the app, see [Settings](#settings) |
 | `init.lua` | A script that runs inside the game |
 | `lua/` | More files of the script, see [Larger scripts](#larger-scripts) |
 
@@ -34,6 +34,47 @@ A mod needs a `README.md` and something that changes the game. Prefer `mod.gopat
 ```
 
 This replaces line 12. The [gopatch](https://github.com/SKevo18/gopatch) repository describes the format.
+
+## Settings
+
+A mod with a `config.json` has settings in the app:
+
+```json
+{
+  "unfair": true,
+  "settings": [
+    {"id": "missile_speed", "group": "Homing missile", "name": "Speed", "default": 70, "min": 10, "max": 600, "step": 10},
+    {"id": "missile_ready", "group": "Homing missile", "name": "Ready at once", "default": false},
+    {"id": "target", "name": "Target", "default": "near", "options": [{"value": "near", "name": "Nearest kart"}, {"value": "first", "name": "First kart"}]}
+  ],
+  "presets": [{"name": "Crazy", "values": {"missile_speed": 300, "missile_ready": true}}]
+}
+```
+
+The default decides what a setting looks like. A number is a slider and needs `min`, `max` and `step`, `true` or `false` is a switch, and a text is a choice from `options`. An `id` has small letters, digits and `_`. These fields can be left out:
+
+- `group` is the heading over the setting
+- `hint` is a short explanation that shows as a tooltip
+- `unit` shows after a number, such as `ms`
+- `presets` change several settings at once. All others get their default.
+- `unfair` is for mods that make the own kart better in races against others. With changed values, time trials do not count and public lobbies are closed.
+
+The defaults have to be the values of the game, because a mod without changed values changes nothing. `mod.gopatch` is a [Go template](https://pkg.go.dev/text/template) for the values:
+
+```
+@ + data/mk2/settings/karts/karts.txt 10 0 true
+        "homing missile speed" {{.missile_speed}}
+@ + data/mk2/settings/karts/karts.txt 11 0 true
+        "homing missile arm delay" {{if .missile_ready}}0{{else}}2{{end}}
+```
+
+`{{mul .mass 12.5}}` multiplies a setting with a number, for settings that are a factor. Only what differs from the result with the defaults gets into the game.
+
+Scripts have the values in the table `settings`, such as `settings.missile_speed`.
+
+To try values without the app, `restomod-cli packmod --settings <file>` takes a JSON file like `{"values": {"<mod>": {"missile_speed": 300}}}`, where `<mod>` is the name of the folder of the mod.
+
+If the app cannot read the `config.json` of a mod, the reason is in the row of the mod.
 
 ## Scripts
 

@@ -157,6 +157,41 @@ func TestPrepareWithoutFiles(t *testing.T) {
 	}
 }
 
+func TestPrepareSettings(t *testing.T) {
+	install := installKart2(t, filepath.Join(t.TempDir(), "drive_c", "Kart 2"))
+	config := `{"unfair": true, "settings": [{"id": "on", "default": false}]}`
+	changed := loadMod(t, "changed", map[string]string{"README.md": "# Changed", "init.lua": "", "config.json": config})
+	same := loadMod(t, "same", map[string]string{"init.lua": "", "config.json": config})
+	wine := Wine{Program: "wine"}
+	for _, test := range []struct {
+		values map[string]any
+		want   string
+	}{
+		{map[string]any{"on": true}, `{"unfair":["Changed"],"values":{"changed":{"on":true}}}`},
+		{map[string]any{}, ""},
+	} {
+		changed.Values = test.values
+		plan, err := Prepare(install, []mod.Mod{changed, same}, filepath.Join(t.TempDir(), "plan"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		cmd, err := plan.Command("launch.exe", wine)
+		if err != nil {
+			t.Fatal(err)
+		}
+		args := strings.Join(cmd.Args, " ")
+		if flag := strings.Index(args, "--settings"); (flag >= 0) != (test.want != "") || flag > strings.Index(args, "MHK2") {
+			t.Errorf("with the values %v, the command is %q", test.values, args)
+		}
+		if test.want == "" {
+			continue
+		}
+		if got, err := os.ReadFile(plan.Settings); err != nil || string(got) != test.want {
+			t.Errorf("settings %s, %v; want %s", got, err, test.want)
+		}
+	}
+}
+
 func TestPrepareSeveralFiles(t *testing.T) {
 	g, err := game.ByID("tincan_escape")
 	if err != nil {

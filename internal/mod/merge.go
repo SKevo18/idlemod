@@ -47,6 +47,9 @@ func Merge(game Game, mods []Mod) (*Changes, error) {
 		texts:  map[string]*text{},
 	}
 	for _, mod := range mods {
+		if mod.Problem != "" {
+			return nil, fmt.Errorf("%s: %s", mod.Title, mod.Problem)
+		}
 		if err := m.addFiles(mod); err != nil {
 			return nil, fmt.Errorf("%s: %w", mod.Title, err)
 		}

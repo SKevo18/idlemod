@@ -117,6 +117,11 @@ func (a *App) modIcon(w http.ResponseWriter, r *http.Request) {
 // SetMods sets the active mods of a game in their order.
 func (a *App) SetMods(dir string, ids []string) error { return a.library.SetMods(dir, ids) }
 
+// SetValues sets the values of the settings of a mod. What is left out gets the value of the game.
+func (a *App) SetValues(dir, modID string, values map[string]any) error {
+	return a.library.SetValues(dir, modID, values)
+}
+
 // Check returns the changes that later mods replace. It fails if the mods do not fit the game.
 func (a *App) Check(dir string, ids []string) ([]mod.Conflict, error) {
 	return a.library.Check(dir, ids)

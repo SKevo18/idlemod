@@ -318,6 +318,9 @@ func TestRepositoryMods(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, m := range mods {
+			if m.Problem != "" {
+				t.Errorf("%s/%s: %s", game.Name(), m.ID, m.Problem)
+			}
 			if m.Title == m.ID || m.Description == "" || strings.Contains(m.Title, "Moorhuhn Kart") {
 				t.Errorf("%s/%s has the title %q and the description %q", game.Name(), m.ID, m.Title, m.Description)
 			}

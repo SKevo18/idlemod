@@ -2,15 +2,20 @@
   import type { Mod } from "../bindings/github.com/SKevo18/restomod/internal/library";
   import Icon from "./Icon.svelte";
   import ModIcon from "./ModIcon.svelte";
+  import ModSettings from "./ModSettings.svelte";
+  import Switch from "./Switch.svelte";
+  import { isChanged, type Values } from "./values";
 
   let {
-    mod, gameID, active = false, dragged = false, notes = [], changing, locked, ontoggle, ondownload, onremove, ondrag, onmove,
+    mod, gameID, active = false, dragged = false, notes = [], open = false, changing, locked, ontoggle, ondownload,
+    onremove, ondrag, onmove, onopen, onvalues,
   }: {
     mod: Mod;
     gameID: string;
     active?: boolean;
     dragged?: boolean;
     notes?: string[];
+    open?: boolean; // the settings show
     changing: boolean; // a download or removal runs
     locked: boolean; // the game uses its mods
     ontoggle: () => void;
@@ -18,8 +23,11 @@
     onremove?: () => void;
     ondrag?: (event: PointerEvent) => void;
     onmove?: (by: number) => void;
+    onopen?: () => void; // opens or closes the settings
+    onvalues?: (values: Values) => void;
   } = $props();
 
+  const hasSettings = $derived(active && (mod.settings ?? []).length > 0);
   // Most mods are only a few kilobytes, which nobody needs to know.
   const size = $derived(mod.size >= 1e6 ? `${Math.round(mod.size / 1e6)} MB` : "");
 
@@ -33,64 +41,82 @@
 </script>
 
 <div class={["row", { dragged }]}>
-  {#if ondrag}
-    <button class="grip" title="Drag to change the order" aria-label="Move {mod.title} with the arrow keys" onpointerdown={ondrag} onkeydown={key}>
-      <Icon name="grip" />
-    </button>
-  {/if}
-  <ModIcon {gameID} {mod} />
-  <div class="text">
-    <p class="title">
-      {mod.title}
-      {#if mod.author}<span class="author">by {mod.author}</span>{/if}
-      {#if mod.script}
-        <span class="script" title="A script that runs inside the game"><Icon name="script" size={16} /></span>
-      {/if}
-    </p>
-    {#if mod.description}<p class="description">{mod.description}</p>{/if}
-    {#if !mod.usable}<p class="note">Scripts do not work with this version of the game.</p>{/if}
-    {#each notes as note}<p class="note">{note}</p>{/each}
-  </div>
-  {#if size && (!mod.downloaded || mod.outdated)}<span class="size">{size}</span>{/if}
-  {#if changing}
-    <span class="icon-button" role="status" aria-label="Working on {mod.title}"><Icon name="loader" spin /></span>
-  {:else if !mod.downloaded}
-    <button class="icon-button" title="Download" aria-label="Download {mod.title}" onclick={ondownload}>
-      <Icon name="download" />
-    </button>
-  {:else}
-    {#if mod.outdated}
-      <button class="icon-button" disabled={locked} title="Update" aria-label="Update {mod.title}" onclick={ondownload}>
+  <div class="head">
+    {#if ondrag}
+      <button class="grip" title="Drag to change the order" aria-label="Move {mod.title} with the arrow keys" onpointerdown={ondrag} onkeydown={key}>
+        <Icon name="grip" />
+      </button>
+    {/if}
+    <ModIcon {gameID} {mod} />
+    <div class="text">
+      <p class="title">
+        {mod.title}
+        {#if mod.author}<span class="author">by {mod.author}</span>{/if}
+        {#if mod.script}
+          <span class="script" title="A script that runs inside the game"><Icon name="script" size={16} /></span>
+        {/if}
+      </p>
+      {#if mod.description}<p class="description">{mod.description}</p>{/if}
+      {#if mod.problem}<p class="note">{mod.problem}</p>{/if}
+      {#if !mod.usable}<p class="note">Scripts do not work with this version of the game.</p>{/if}
+      {#each notes as note}<p class="note">{note}</p>{/each}
+    </div>
+    {#if size && (!mod.downloaded || mod.outdated)}<span class="size">{size}</span>{/if}
+    {#if changing}
+      <span class="icon-button" role="status" aria-label="Working on {mod.title}"><Icon name="loader" spin /></span>
+    {:else if !mod.downloaded}
+      <button class="icon-button" title="Download" aria-label="Download {mod.title}" onclick={ondownload}>
         <Icon name="download" />
       </button>
+    {:else}
+      {#if mod.outdated}
+        <button class="icon-button" disabled={locked} title="Update" aria-label="Update {mod.title}" onclick={ondownload}>
+          <Icon name="download" />
+        </button>
+      {/if}
+      {#if mod.official && onremove}
+        <button class="icon-button" disabled={locked} title="Remove the download" aria-label="Remove {mod.title}" onclick={onremove}>
+          <Icon name="remove" />
+        </button>
+      {/if}
     {/if}
-    {#if mod.official && onremove}
-      <button class="icon-button" disabled={locked} title="Remove the download" aria-label="Remove {mod.title}" onclick={onremove}>
-        <Icon name="remove" />
+    {#if hasSettings}
+      <button
+        class={["icon-button", "settings", { changed: isChanged(mod) }]}
+        title="Settings"
+        aria-label="Settings of {mod.title}{isChanged(mod) ? ', changed' : ''}"
+        aria-expanded={open}
+        onclick={onopen}
+      >
+        <Icon name="sliders" />
       </button>
     {/if}
-  {/if}
-  {#if mod.downloaded}
-    <button
-      class="switch"
-      role="switch"
-      aria-checked={active}
-      aria-label={mod.title}
-      disabled={changing || (!mod.usable && !active)}
-      onclick={ontoggle}
-    ></button>
+    {#if mod.downloaded}
+      <Switch
+        on={active}
+        label={mod.title}
+        disabled={changing || (!active && (!mod.usable || mod.problem !== ""))}
+        {ontoggle}
+      />
+    {/if}
+  </div>
+  {#if hasSettings && open && onvalues}
+    <ModSettings {mod} {gameID} locked={locked || changing} {onvalues} />
   {/if}
 </div>
 
 <style>
   .row {
+    border-radius: 10px;
+    background: var(--raised);
+  }
+
+  .head {
     display: flex;
     align-items: center;
     gap: 12px;
     min-height: 68px;
     padding: 10px 16px 10px 10px;
-    border-radius: 10px;
-    background: var(--raised);
   }
 
   .dragged {
@@ -159,41 +185,27 @@
     background: var(--ground);
   }
 
-  .note {
-    color: var(--warning);
-    overflow-wrap: anywhere;
-  }
-
-  .switch {
+  .settings {
     position: relative;
-    flex: none;
-    width: 40px;
-    height: 24px;
-    border-radius: 12px;
-    background: var(--off);
-    transition: background 0.15s;
   }
 
-  .switch::after {
+  .settings[aria-expanded="true"] {
+    color: var(--ink);
+    background: var(--ground);
+  }
+
+  .changed::after {
     content: "";
     position: absolute;
-    inset: 3px auto auto 3px;
-    width: 18px;
-    height: 18px;
+    inset: 3px 3px auto auto;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
-    background: #fff;
-    transition: translate 0.15s;
-  }
-
-  .switch[aria-checked="true"] {
     background: var(--on);
   }
 
-  .switch[aria-checked="true"]::after {
-    translate: 16px;
-  }
-
-  .switch:disabled {
-    opacity: 0.4;
+  .note {
+    color: var(--warning);
+    overflow-wrap: anywhere;
   }
 </style>

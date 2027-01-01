@@ -2,6 +2,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -57,7 +58,7 @@ func command() *cobra.Command {
 			Args:  cobra.ExactArgs(3),
 			RunE:  func(_ *cobra.Command, args []string) error { return pack(args[0], args[1], args[2]) },
 		},
-		&cobra.Command{
+		withSettings(&cobra.Command{
 			Use:   "packmod <game> <original archive> <new archive> <mod>...",
 			Short: "Write a complete archive with mods",
 			Long:  "Write a complete archive with mods.\nWhen two mods change the same thing, the later one wins." + gameFolders,
@@ -67,8 +68,8 @@ func command() *cobra.Command {
 					return d.Replace(files)
 				})
 			},
-		},
-		&cobra.Command{
+		}),
+		withSettings(&cobra.Command{
 			Use:   "overlay <game> <original archive> <new archive> <mod>...",
 			Short: "Write a small archive with only the files that mods change",
 			Long: "Write a small archive with only the files that mods change.\n" +
@@ -87,9 +88,35 @@ func command() *cobra.Command {
 					return g.Create(files)
 				})
 			},
-		},
+		}),
 	)
 	return root
+}
+
+const settingsFlag = "settings"
+
+func withSettings(cmd *cobra.Command) *cobra.Command {
+	cmd.Flags().String(settingsFlag, "", `JSON file with changed settings, like {"values": {"<mod>": {"<setting>": 1}}}`)
+	return cmd
+}
+
+// changedValues reads the file of the flag for settings. The first key is the ID of a mod.
+func changedValues(cmd *cobra.Command) (map[string]map[string]any, error) {
+	path, err := cmd.Flags().GetString(settingsFlag)
+	if err != nil || path == "" {
+		return nil, err
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	var settings struct {
+		Values map[string]map[string]any `json:"values"`
+	}
+	if err := json.Unmarshal(data, &settings); err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	return settings.Values, nil
 }
 
 func unpack(id, path, dir string) error {
@@ -146,19 +173,13 @@ func packMods(cmd *cobra.Command, args []string, build buildFunc) error {
 	}
 	defer data.Close()
 
-	var mods []mod.Mod
-	for _, dir := range args[3:] {
-		if _, err := os.Stat(dir); err != nil {
-			return err
-		}
-		m, err := mod.Load(filepath.Clean(dir))
-		if err != nil {
-			return err
-		}
-		if m.Script {
-			fmt.Fprintf(cmd.ErrOrStderr(), "warning: the script of %s only runs from the app\n", m.Title)
-		}
-		mods = append(mods, m)
+	values, err := changedValues(cmd)
+	if err != nil {
+		return err
+	}
+	mods, err := loadMods(cmd, args[3:], values)
+	if err != nil {
+		return err
 	}
 	changes, err := mod.Merge(data, mods)
 	if err != nil {
@@ -180,6 +201,25 @@ func packMods(cmd *cobra.Command, args []string, build buildFunc) error {
 	}
 	fmt.Fprintf(cmd.OutOrStdout(), "%s: %d changed files, %d bytes\n", target, len(changes.Files), size)
 	return nil
+}
+
+func loadMods(cmd *cobra.Command, dirs []string, values map[string]map[string]any) ([]mod.Mod, error) {
+	var mods []mod.Mod
+	for _, dir := range dirs {
+		if _, err := os.Stat(dir); err != nil {
+			return nil, err
+		}
+		m, err := mod.Load(filepath.Clean(dir))
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", m.Title, err)
+		}
+		m.Values = m.Config.Changed(values[m.ID])
+		if m.Script {
+			fmt.Fprintf(cmd.ErrOrStderr(), "warning: the script of %s only runs from the app\n", m.Title)
+		}
+		mods = append(mods, m)
+	}
+	return mods, nil
 }
 
 func sameFile(a, b string) (bool, error) {

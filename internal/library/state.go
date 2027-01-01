@@ -35,6 +35,12 @@ type Mod struct {
 	Official    bool   `json:"official"` // the app can download it
 	Outdated    bool   `json:"outdated"` // there is another version to download
 	Size        int64  `json:"size"`     // of the download in bytes
+	Problem     string `json:"problem"`  // why the mod cannot be used, or empty
+
+	Settings []mod.Setting  `json:"settings"`
+	Presets  []mod.Preset   `json:"presets"`
+	Values   map[string]any `json:"values"` // the changed ones
+	Unfair   bool           `json:"unfair"` // changed values make races against others unfair
 }
 
 // Games returns all games with their mods.
@@ -47,7 +53,7 @@ func (l *Library) Games() ([]Game, error) {
 		if err != nil {
 			return nil, err
 		}
-		active, err := l.modsByID(e.ID, l.settings.Mods[e.Dir])
+		active, err := l.modsByID(e, l.settings.Mods[e.Dir])
 		if err != nil {
 			return nil, err
 		}
@@ -96,6 +102,16 @@ func (l *Library) view(e *entry, m mod.Mod) Mod {
 		Usable:      e.scripts || !m.Script,
 		Downloaded:  m.Dir != "",
 		Official:    m.Dir == "" || filepath.Dir(m.Dir) == l.officialDir(e.ID),
+		Problem:     m.Problem,
+		Settings:    append([]mod.Setting{}, m.Config.Settings...),
+		Presets:     append([]mod.Preset{}, m.Config.Presets...),
+		Values:      l.values(e, m),
+		Unfair:      m.Config.Unfair,
+	}
+	for i := range v.Settings {
+		if v.Settings[i].Options == nil {
+			v.Settings[i].Options = []mod.Option{}
+		}
 	}
 	if o := l.catalog.find(e.ID, m.ID); o != nil && v.Official {
 		v.Size = o.Size

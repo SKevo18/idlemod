@@ -105,6 +105,33 @@ func TestSeveralArchives(t *testing.T) {
 	}
 }
 
+func TestSettingsFlag(t *testing.T) {
+	dir := t.TempDir()
+	path := func(name string) string { return filepath.Join(dir, name) }
+	write(t, path("game/a.txt"), "speed 1.0")
+	write(t, path("fast/config.json"), `{"settings": [{"id": "speed", "default": 1, "min": 1, "max": 9, "step": 1}]}`)
+	write(t, path("fast/mod.gopatch"), "@ + a.txt 1 0 true\nspeed {{.speed}}")
+	write(t, path("settings.json"), `{"values": {"fast": {"speed": 5}}}`)
+	if _, err := run(t, "pack", "mhk_2", path("game.dat"), path("game")); err != nil {
+		t.Fatal(err)
+	}
+	for _, command := range []string{"packmod", "overlay"} {
+		target, result := path(command+".dat"), path(command)
+		if _, err := run(t, command, "--settings", path("settings.json"), "mhk_2", path("game.dat"), target, path("fast")); err != nil {
+			t.Fatalf("%s: %v", command, err)
+		}
+		if _, err := run(t, "unpack", "mhk_2", target, result); err != nil {
+			t.Fatal(err)
+		}
+		if got := read(t, filepath.Join(result, "a.txt")); got != "speed 5" {
+			t.Errorf("%s writes %q; want the value of the file", command, got)
+		}
+	}
+	if _, err := run(t, "packmod", "--settings", path("gone.json"), "mhk_2", path("game.dat"), path("x"), path("fast")); err == nil {
+		t.Error("a missing file with settings is no error")
+	}
+}
+
 func TestPackModKeepsTheOriginal(t *testing.T) {
 	dir := t.TempDir()
 	write(t, filepath.Join(dir, "game/a.bin"), "x")

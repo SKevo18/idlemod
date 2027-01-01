@@ -30,12 +30,16 @@ var ErrNoGame = errors.New("there is no supported game in this folder")
 
 // settings are what stays between two starts of the app.
 type settings struct {
-	Folders  []string            `json:"folders"`  // folders that the user added
-	Removed  []string            `json:"removed"`  // game folders that a scan leaves out, because the user removed them
-	Mods     map[string][]string `json:"mods"`     // game folder to the IDs of its active mods, in order
-	Versions map[string]string   `json:"versions"` // game and mod ID to the version of a downloaded mod
-	Wine     launch.Wine         `json:"wine"`
+	Folders  []string             `json:"folders"`  // folders that the user added
+	Removed  []string             `json:"removed"`  // game folders that a scan leaves out, because the user removed them
+	Mods     map[string][]string  `json:"mods"`     // game folder to the IDs of its active mods, in order
+	Values   map[string]modValues `json:"values"`   // game folder to the changed settings of its mods
+	Versions map[string]string    `json:"versions"` // game and mod ID to the version of a downloaded mod
+	Wine     launch.Wine          `json:"wine"`
 }
+
+// modValues has the changed settings of each mod by its ID.
+type modValues map[string]map[string]any
 
 // A Library holds the games and mods. Its methods can be called from several goroutines.
 type Library struct {
@@ -71,7 +75,11 @@ func Open(dir string, changed func()) (*Library, error) {
 }
 
 func (l *Library) loadSettings() error {
-	l.settings = settings{Mods: map[string][]string{}, Versions: map[string]string{}}
+	l.settings = settings{
+		Mods:     map[string][]string{},
+		Values:   map[string]modValues{},
+		Versions: map[string]string{},
+	}
 	data, err := os.ReadFile(filepath.Join(l.dir, settingsFile))
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
@@ -165,6 +173,7 @@ func (l *Library) RemoveGame(dir string) error {
 		}
 	}
 	delete(l.settings.Mods, dir)
+	delete(l.settings.Values, dir)
 	l.settings.Removed = append(l.settings.Removed, dir)
 	l.games = slices.DeleteFunc(l.games, func(other *entry) bool { return other == e })
 	return l.save()
@@ -229,19 +238,41 @@ func (l *Library) mods(gameID string) ([]mod.Mod, error) {
 	return mods, nil
 }
 
-// modsByID returns mods of a game in the order of the IDs. Mods that do not exist are left out.
-func (l *Library) modsByID(gameID string, ids []string) ([]mod.Mod, error) {
-	all, err := l.mods(gameID)
+// modsByID returns mods of a game with their values, in the order of the IDs. Mods that do not exist are left out. The
+// caller holds the lock.
+func (l *Library) modsByID(e *entry, ids []string) ([]mod.Mod, error) {
+	all, err := l.mods(e.ID)
 	if err != nil {
 		return nil, err
 	}
 	var mods []mod.Mod
 	for _, id := range ids {
 		if i := slices.IndexFunc(all, func(m mod.Mod) bool { return m.ID == id }); i >= 0 {
-			mods = append(mods, all[i])
+			m := all[i]
+			m.Values = l.values(e, m)
+			mods = append(mods, m)
 		}
 	}
 	return mods, nil
+}
+
+// values returns the changed values of a mod that its current version knows. The caller holds the lock.
+func (l *Library) values(e *entry, m mod.Mod) map[string]any {
+	return m.Config.Changed(l.settings.Values[e.Dir][m.ID])
+}
+
+// setValues replaces the changed values of a mod and leaves no empty maps. The caller holds the lock.
+func (l *Library) setValues(dir, modID string, values map[string]any) {
+	mods := l.settings.Values[dir]
+	if mods == nil {
+		mods = modValues{}
+		l.settings.Values[dir] = mods
+	}
+	mods[modID] = values
+	maps.DeleteFunc(mods, func(_ string, values map[string]any) bool { return len(values) == 0 })
+	if len(mods) == 0 {
+		delete(l.settings.Values, dir)
+	}
 }
 
 // SetMods sets the active mods of a game and their order.
@@ -252,6 +283,25 @@ func (l *Library) SetMods(dir string, ids []string) error {
 		return ErrNoGame
 	}
 	l.settings.Mods[dir] = slices.Clone(ids)
+	return l.save()
+}
+
+// SetValues sets the values of the settings of a mod. Settings without a value get the one of the game.
+func (l *Library) SetValues(dir, modID string, values map[string]any) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	e := l.find(dir)
+	if e == nil {
+		return ErrNoGame
+	}
+	mods, err := l.modsByID(e, []string{modID})
+	if err != nil {
+		return err
+	}
+	if len(mods) == 0 {
+		return ErrNoMod
+	}
+	l.setValues(dir, modID, mods[0].Config.Changed(values))
 	return l.save()
 }
 
@@ -283,7 +333,7 @@ func (l *Library) Check(dir string, ids []string) ([]mod.Conflict, error) {
 		l.mu.Unlock()
 		return nil, ErrNoGame
 	}
-	mods, err := l.modsByID(e.ID, ids)
+	mods, err := l.modsByID(e, ids)
 	l.mu.Unlock()
 	if err != nil || len(mods) == 0 {
 		return nil, err
@@ -318,7 +368,7 @@ func (l *Library) Play(dir string) error {
 	if e.running {
 		return ErrRunning
 	}
-	mods, err := l.modsByID(e.ID, l.settings.Mods[dir])
+	mods, err := l.modsByID(e, l.settings.Mods[dir])
 	if err != nil {
 		return err
 	}

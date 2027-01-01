@@ -64,6 +64,11 @@ h2 {
   font-size: 18px;
 }
 
+.hint {
+  display: grid;
+  color: var(--muted);
+}
+
 .icon-button {
   display: grid;
   place-items: center;

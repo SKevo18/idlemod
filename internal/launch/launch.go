@@ -9,6 +9,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"embed"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -28,6 +29,7 @@ var runtimeFiles embed.FS
 const (
 	launcherName = "restomod-launch.exe"
 	manifestName = "files.txt"
+	settingsName = "settings.json"
 	dataName     = "data.bin"
 	logName      = "restomod.log"
 )
@@ -102,8 +104,9 @@ func SupportsScripts(exe string) (bool, error) {
 // A Plan is what a game starts with.
 type Plan struct {
 	Install   game.Install
-	Dir       string // holds the manifest, the new data and the log
+	Dir       string // holds the manifest, the settings, the new data and the log
 	Manifest  string // empty when no mod changes files
+	Settings  string // empty when no mod has changed values
 	Scripts   []string
 	Conflicts []mod.Conflict
 }
@@ -121,6 +124,9 @@ func Prepare(install game.Install, mods []mod.Mod, dir string) (*Plan, error) {
 		if m.Script {
 			plan.Scripts = append(plan.Scripts, m.Dir)
 		}
+	}
+	if err := plan.writeSettings(mods); err != nil {
+		return nil, err
 	}
 
 	data, err := install.Open()
@@ -142,6 +148,28 @@ func Prepare(install game.Install, mods []mod.Mod, dir string) (*Plan, error) {
 	}
 	plan.Manifest = filepath.Join(dir, manifestName)
 	return plan, writeParts(parts, plan.Manifest, filepath.Join(dir, dataName))
+}
+
+// writeSettings writes the changed values of the mods for the scripts, if there are any.
+func (p *Plan) writeSettings(mods []mod.Mod) error {
+	values, unfair := map[string]map[string]any{}, []string{}
+	for _, m := range mods {
+		if len(m.Values) > 0 {
+			values[m.ID] = m.Values
+		}
+		if m.Unfair() {
+			unfair = append(unfair, m.Title)
+		}
+	}
+	if len(values) == 0 {
+		return nil
+	}
+	data, err := json.Marshal(map[string]any{"values": values, "unfair": unfair})
+	if err != nil {
+		return err
+	}
+	p.Settings = filepath.Join(p.Dir, settingsName)
+	return os.WriteFile(p.Settings, data, 0o644)
 }
 
 // writeParts writes the new data into one file, and a manifest that says where each piece of the game's files is.
@@ -183,6 +211,9 @@ func (p *Plan) Command(launcher string, wine Wine) (*exec.Cmd, error) {
 	args := []string{host.path(launcher), "--log", host.path(filepath.Join(p.Dir, logName))}
 	if p.Manifest != "" {
 		args = append(args, "--files", host.path(p.Manifest))
+	}
+	if p.Settings != "" {
+		args = append(args, "--settings", host.path(p.Settings))
 	}
 	args = append(args, host.path(p.Install.ExePath()))
 	for _, dir := range p.Scripts {

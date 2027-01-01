@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { tick } from "svelte";
   import { flip } from "svelte/animate";
+  import { SvelteSet } from "svelte/reactivity";
   import { crossfade } from "svelte/transition";
   import { App as Backend } from "../bindings/github.com/SKevo18/restomod/app";
   import type { Game, Mod } from "../bindings/github.com/SKevo18/restomod/internal/library";
@@ -8,14 +10,20 @@
   import { messageOf } from "./errors";
   import Icon from "./Icon.svelte";
   import ModRow from "./ModRow.svelte";
+  import { isChanged, type Values } from "./values";
 
-  let { game, busy, refreshing, refreshError, changing, onmods, onplay, onrefresh, ondownload, onremove, onerror }: {
+  let {
+    game, busy, refreshing, refreshError, changing, savedValues, onmods, onvalues, onplay, onrefresh, ondownload,
+    onremove, onerror,
+  }: {
     game: Game;
     busy: string;
     refreshing: boolean;
     refreshError: string;
     changing: ReadonlySet<string>;
+    savedValues: number; // goes up when the backend has new values of settings
     onmods: (active: Mod[]) => void; // in their order
+    onvalues: (mod: Mod, values: Values) => void;
     onplay: () => void;
     onrefresh: () => void;
     ondownload: (id: string) => void;
@@ -29,9 +37,12 @@
   let problem = $state("");
   let list: HTMLUListElement | undefined = $state();
   let dragged = $state("");
+  let grip = 0; // the height of the part that the user holds, which is without the settings
+  const opened = new SvelteSet<string>(); // the mods whose settings show
   // The width of the scrollbar, if it takes away room. The rows still end below the button for playing.
   let outer = $state(0);
   let inner = $state(0);
+  let view = $state(0);
   const scrollbar = $derived(outer - inner);
 
   const problems = $derived([...(problem ? [problem] : []), ...(game.running ? [] : (game.problems ?? []))]);
@@ -46,7 +57,7 @@
 
   // Texts without capitals and accents, so that "jager" finds "Jäger".
   function plain(text: string) {
-    return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+    return text.normalize("NFD").replaceAll(/\p{M}/gu, "").toLowerCase();
   }
 
   function isFound(mod: Mod) {
@@ -68,6 +79,7 @@
   let checks = 0;
 
   $effect(() => {
+    void savedValues;
     void check(active.map((m) => m.id));
   });
 
@@ -91,7 +103,24 @@
 
   function toggle(mod: Mod) {
     const others = active.filter((m) => m.id !== mod.id);
-    onmods(others.length < active.length ? others : [...active, mod]);
+    const on = others.length === active.length;
+    opened.delete(mod.id);
+    onmods(on ? [...active, mod] : others);
+    // Without changed settings, such a mod does nothing yet.
+    if (on && !game.running && !mod.script && (mod.settings ?? []).length > 0 && !isChanged(mod)) void show(mod.id);
+  }
+
+  // show opens the settings of a mod when its row is in the new place.
+  async function show(id: string) {
+    await new Promise((done) => setTimeout(done, duration));
+    if (!active.some((m) => m.id === id)) return;
+    opened.add(id);
+    await tick();
+    const row = list?.children[foundActive.findIndex((m) => m.id === id)] as HTMLElement | undefined;
+    row?.scrollIntoView({
+      behavior: duration ? "smooth" : "auto",
+      block: row.offsetHeight > view ? "start" : "nearest",
+    });
   }
 
   function move(id: string, to: number) {
@@ -103,8 +132,10 @@
   }
 
   function drag(event: PointerEvent, id: string) {
+    const handle = event.currentTarget as HTMLElement;
     dragged = id;
-    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    grip = handle.offsetHeight;
+    handle.setPointerCapture(event.pointerId);
   }
 
   function dragTo(event: PointerEvent) {
@@ -112,8 +143,12 @@
     // Offsets are the final places, also while rows still move there.
     const y = event.clientY - list.getBoundingClientRect().top;
     const rows = [...list.children] as HTMLElement[];
-    const to = rows.findIndex((row) => y < row.offsetTop + row.offsetHeight);
-    move(dragged, to < 0 ? rows.length - 1 : to);
+    const from = active.findIndex((m) => m.id === dragged);
+    const own = rows[from].offsetHeight;
+    // Rows have different heights. The mod only moves when the pointer is still on it in the new place.
+    const up = rows.findIndex((row, i) => i < from && y < row.offsetTop + Math.min(grip, row.offsetHeight));
+    const down = rows.findLastIndex((row, i) => i > from && y >= row.offsetTop + row.offsetHeight - own);
+    move(dragged, up < 0 ? down : up);
   }
 
   function drop() {
@@ -178,7 +213,13 @@
     </div>
   {/if}
 
-  <div class="scroll" bind:offsetWidth={outer} bind:clientWidth={inner} style:--scrollbar="{scrollbar}px">
+  <div
+    class="scroll"
+    bind:offsetWidth={outer}
+    bind:clientWidth={inner}
+    bind:clientHeight={view}
+    style:--scrollbar="{scrollbar}px"
+  >
     {#each problems as text}
       <div class="problem" role="status"><Icon name="warning" /><p>{text}</p></div>
     {/each}
@@ -214,6 +255,9 @@
                   active
                   dragged={dragged === mod.id}
                   notes={replaced(mod)}
+                  open={opened.has(mod.id)}
+                  onopen={() => opened.delete(mod.id) || opened.add(mod.id)}
+                  onvalues={(values) => onvalues(mod, values)}
                   changing={isChanging(mod)}
                   locked={game.running}
                   ondownload={() => ondownload(mod.id)}
@@ -384,11 +428,6 @@
     gap: 6px;
     height: 32px;
     margin-bottom: var(--gap);
-  }
-
-  .hint {
-    display: grid;
-    color: var(--muted);
   }
 
   section + section {

@@ -9,6 +9,7 @@
   import RemoveGame from "./RemoveGame.svelte";
   import Settings from "./Settings.svelte";
   import Sidebar from "./Sidebar.svelte";
+  import type { Values } from "./values";
 
   let current: State = $state({
     games: [],
@@ -28,8 +29,24 @@
   const games = $derived(current.games ?? []);
   const game = $derived(games.find((g) => g.dir === selected) ?? games[0]);
 
-  let saving: Promise<void> = Promise.resolve(); // ends when the backend has all changes of the active mods so far
+  let saving: Promise<void> = Promise.resolve(); // ends when the backend has all changes of the mods so far
   let changes = 0;
+
+  const DELAY = 300; // in milliseconds, because a slider has many values until it stops
+  const unsaved = new Map<string, () => Promise<void>>(); // saves the last values of a mod
+  let savedValues = $state(0);
+  let timer = 0;
+
+  function save(action: () => Promise<void>) {
+    saving = saving.then(async () => {
+      try {
+        await action();
+      } catch (e) {
+        error = messageOf(e);
+        void load(Backend.State); // what is really saved
+      }
+    });
+  }
 
   // The app shows a change at once and saves it in the background, one after the other.
   function setMods(game: Game, active: Mod[]) {
@@ -38,14 +55,24 @@
     game.active = active;
     game.inactive = all.filter((m) => !ids.includes(m.id));
     changes++;
-    saving = saving.then(async () => {
-      try {
-        await Backend.SetMods(game.dir, ids);
-      } catch (e) {
-        error = messageOf(e);
-        void load(Backend.State); // what is really saved
-      }
+    save(() => Backend.SetMods(game.dir, ids));
+  }
+
+  function setValues({ dir }: Game, mod: Mod, values: Values) {
+    const { id } = mod;
+    mod.values = values;
+    changes++;
+    unsaved.set(`${dir}/${id}`, async () => {
+      await Backend.SetValues(dir, id, values);
+      savedValues++;
     });
+    clearTimeout(timer);
+    timer = window.setTimeout(saveValues, DELAY);
+  }
+
+  function saveValues() {
+    for (const action of unsaved.values()) save(action);
+    unsaved.clear();
   }
 
   // Runs an action of the backend and shows the state that it returns. The action sees all changes of the user, and a
@@ -53,6 +80,7 @@
   async function load(action: () => Promise<State>) {
     for (;;) {
       for (let last; last !== saving; ) {
+        saveValues();
         last = saving;
         await last;
       }
@@ -139,7 +167,9 @@
           {refreshing}
           {refreshError}
           {changing}
+          {savedValues}
           onmods={(mods) => setMods(game, mods)}
+          onvalues={(mod, values) => setValues(game, mod, values)}
           onplay={() => run("play", () => Backend.Play(game.dir))}
           onrefresh={refreshMods}
           ondownload={(id) => change(game.id, id, Backend.DownloadMod)}

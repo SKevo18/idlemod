@@ -132,7 +132,7 @@ func (l *Library) Icon(ctx context.Context, gameID, id string) ([]byte, error) {
 // isName reports whether a text can be the name of a folder and not a path.
 func isName(s string) bool { return filepath.IsLocal(s) && !strings.ContainsAny(s, `/\`) }
 
-// RemoveMod deletes a downloaded official mod and turns it off.
+// RemoveMod deletes a downloaded official mod, turns it off and forgets its values.
 func (l *Library) RemoveMod(gameID, id string) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -140,10 +140,14 @@ func (l *Library) RemoveMod(gameID, id string) error {
 		return err
 	}
 	for _, e := range l.games {
+		if e.ID != gameID {
+			continue
+		}
 		active := l.settings.Mods[e.Dir]
-		if i := slices.Index(active, id); e.ID == gameID && i >= 0 {
+		if i := slices.Index(active, id); i >= 0 {
 			l.settings.Mods[e.Dir] = slices.Delete(active, i, i+1)
 		}
+		l.setValues(e.Dir, id, nil)
 	}
 	delete(l.settings.Versions, versionKey(gameID, id))
 	return l.save()

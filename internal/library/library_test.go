@@ -149,6 +149,81 @@ func TestMods(t *testing.T) {
 	}
 }
 
+func TestSetValues(t *testing.T) {
+	data, games := t.TempDir(), t.TempDir()
+	dir := filepath.Join(games, "Moorhuhn Kart 2")
+	installKart2(t, dir)
+	config := filepath.Join(data, officialMods, "mhk_2", "fast", "config.json")
+	write(t, config, `{"unfair": true, "settings": [{"id": "speed", "default": 1, "min": 1, "max": 50, "step": 1}]}`)
+	write(t, filepath.Join(filepath.Dir(config), "mod.gopatch"), "@ + karts.txt {{.speed}} 0 true\nspeed {{.speed}}")
+	l := open(t, data)
+	if err := l.AddFolder(games); err != nil {
+		t.Fatal(err)
+	}
+	if err := l.SetValues("elsewhere", "fast", nil); !errors.Is(err, ErrNoGame) {
+		t.Errorf("SetValues for an unknown game: %v; want ErrNoGame", err)
+	}
+	if err := l.SetValues(dir, "gone", nil); !errors.Is(err, ErrNoMod) {
+		t.Errorf("SetValues for an unknown mod: %v; want ErrNoMod", err)
+	}
+	if err := l.SetValues(dir, "fast", map[string]any{"speed": 9.0, "gone": true}); err != nil {
+		t.Fatal(err)
+	}
+	l = open(t, data)
+	if err := l.AddFolder(games); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]any{"speed": 9.0}
+	if m := onlyGame(t, l).Inactive[0]; !m.Unfair || len(m.Settings) != 1 || !reflect.DeepEqual(m.Values, want) {
+		t.Errorf("after a restart: %+v; want the values %v", m, want)
+	}
+	// The file of the game has only one line, so a changed value does not fit.
+	if _, err := l.Check(dir, []string{"fast"}); err == nil {
+		t.Error("Check ignores the values")
+	}
+
+	// A newer version of the mod has another setting, and the game accepts the mod again.
+	write(t, config, `{"settings": [{"id": "weight", "default": true}]}`)
+	write(t, filepath.Join(filepath.Dir(config), "mod.gopatch"), "")
+	if _, err := l.Check(dir, []string{"fast"}); err != nil || len(onlyGame(t, l).Inactive[0].Values) != 0 {
+		t.Errorf("the values of an older version still count: %v", err)
+	}
+	for name, remove := range map[string]func() error{
+		"default": func() error { return l.SetValues(dir, "fast", map[string]any{"weight": true}) },
+		"mod":     func() error { return l.RemoveMod("mhk_2", "fast") },
+		"game":    func() error { return l.RemoveGame(dir) },
+	} {
+		l = open(t, data)
+		if err := l.AddFolder(games); err != nil {
+			t.Fatal(err)
+		}
+		write(t, config, `{"settings": [{"id": "weight", "default": true}]}`)
+		if err := l.SetValues(dir, "fast", map[string]any{"weight": false}); err != nil {
+			t.Fatal(err)
+		}
+		if err := remove(); err != nil || len(l.settings.Values) != 0 {
+			t.Errorf("after removing with %s: %v, %v; want no values", name, l.settings.Values, err)
+		}
+	}
+}
+
+func TestBrokenMod(t *testing.T) {
+	l, _, data := withGitHub(t, map[string]string{"mhk_2/a/README.md": "# A"})
+	write(t, filepath.Join(data, ownMods, "mhk_2", "mine", "README.md"), "# Mine\n\n**Category:** Items")
+	write(t, filepath.Join(data, ownMods, "mhk_2", "mine", "config.json"), "{")
+	write(t, filepath.Join(data, ownMods, "mhk_2", "other", "README.md"), "# Other")
+	g := onlyGame(t, l)
+	if len(g.Inactive) != 2 || g.Inactive[1].Problem != "" {
+		t.Fatalf("mods %+v; want both, and the second one without a problem", g.Inactive)
+	}
+	if m := g.Inactive[0]; m.Title != "Mine" || m.Category != "Items" || !strings.Contains(m.Problem, "config.json") {
+		t.Errorf("the broken mod is %+v; want its description and the file with the problem", m)
+	}
+	if _, err := l.Check(g.Dir, []string{"mine"}); err == nil {
+		t.Error("Check accepts a broken mod")
+	}
+}
+
 func TestScanFindsBottles(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("there are no bottles on Windows")
@@ -305,6 +380,9 @@ func TestDownloadMod(t *testing.T) {
 	want := []Mod{
 		{ID: "lua", Title: "A script", Script: true, Official: true, Size: 10},
 		{ID: "fast", Title: "Fast", Description: "Quick", Category: "Items", Usable: true, Official: true, Size: 61},
+	}
+	for i := range want {
+		want[i].Settings, want[i].Presets, want[i].Values = []mod.Setting{}, []mod.Preset{}, map[string]any{}
 	}
 	if got := onlyGame(t, l).Inactive; !reflect.DeepEqual(got, want) {
 		t.Errorf("mods in the list:\n%+v\nwant\n%+v", got, want)

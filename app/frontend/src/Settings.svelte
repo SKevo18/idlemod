@@ -57,11 +57,6 @@
     font-weight: 600;
   }
 
-  .hint {
-    display: grid;
-    color: var(--muted);
-  }
-
   input {
     grid-column: 1 / 4;
     min-width: 0;
