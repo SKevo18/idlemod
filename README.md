@@ -8,6 +8,8 @@ A mod loader for the Moorhuhn games. Choose a game, turn on some mods and press 
 - Combines several mods in the order you choose, and shows where they get in each other's way
 - Runs scripts inside the game that can change how it works, not only how it looks
 - Has a cheat menu for almost every game, in a console that opens with the key left of the 1
+- Adds online races to Moorhuhn Kart Extra, 2, 3 and Thunder
+- Adds online leaderboards to their time trials, where you can race against the ghosts of other players
 
 ## Install
 
@@ -47,6 +49,43 @@ Games on macOS and Linux need [CrossOver](https://www.codeweavers.com/crossover)
 
 Scripts need the exact version of a game that [runtime/lua/games/index.lua](./runtime/lua/games/index.lua) lists. Mods that only change files work with every version. Moorhuhn Kart 2 is tested the most. If another game does not start or ignores its mods, please open an issue.
 
+## Online races
+
+The mod `multiplayer` for Moorhuhn Kart Extra, 2, 3 and Thunder adds a button "Multiplayer" to the main menu of the game. Choose a name and a driver, and then:
+
+- **Quick play** joins the public lobby. When it is full, the server opens another one.
+- **A private room** has a code of 5 characters for your friends. Its host chooses the laps and the class, and starts each race. The host also chooses if the players vote for the tracks or if they come at random. At random, each track comes once before one comes again.
+
+A vote takes 10 seconds. If nobody votes or if there is a draw, chance decides.
+
+The mod uses the public server `play.moorhuhn.online:24570`. The server only passes the karts on and trusts the players. The connection is not encrypted.
+
+You can also run your own server. It needs Go to build and one port, 24570 by default, that is open for TCP and UDP:
+
+```bash
+go build ./cmd/multiplayer-server
+./multiplayer-server -listen :24570
+```
+
+One server has the lobbies of all the games, and `-games mhk_2` limits it to some of them. `-help` shows the other options. Players set the address of the server in the console of the game with `server example.com:24570`.
+
+## Ghosts
+
+The mod `ghosts` for the same games adds a leaderboard to the time trials. After a time trial you can submit your run under any name. Choose a run on the leaderboard to race against its ghost. [ghosts.moorhuhn.online](https://ghosts.moorhuhn.online) shows all leaderboards in the browser.
+
+A leaderboard shows the best run of each player, or all runs. There are no accounts, so anybody can use any name. That is why a code follows each name. The server makes it from the internet address of the player with a secret key, so it does not reveal the address. The same name with another code is probably another player. It can also be the same one after their address has changed.
+
+The server believes the times and does not check for cheats.
+
+To run your own server, set its address in the console of the game with `ghost_server https://example.com`:
+
+```bash
+go build ./cmd/ghost-server
+./ghost-server -listen :24580 -data ghosts
+```
+
+The folder `ghosts` then has all the runs. To remove a run, stop the server and delete its line in `runs.jsonl`. Behind a reverse proxy, name the header that has the address of the player, for example `-ip-header X-Real-IP`.
+
 ## Make mods
 
 [mods/README.md](./mods/README.md) explains how a mod is built. Your own mods go into the folder that the app opens with the folder button next to "Active mods".
@@ -69,7 +108,9 @@ The app does not write a modified archive. It only works out what the new archiv
 | --- | --- |
 | `app` | The app, made with [Wails](https://v3.wails.io) and Svelte |
 | `cmd/idlemod` | The command-line tool |
-| `internal` | Archives, mods, finding and starting games |
+| `cmd/multiplayer-server` | The server for online races |
+| `cmd/ghost-server` | The server for the leaderboards and ghosts |
+| `internal` | Archives, mods, finding and starting games, lobbies, leaderboards |
 | `runtime` | The DLL, its launcher and the script API |
 | `mods` | The mods that the app offers |
 
