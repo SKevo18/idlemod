@@ -16,11 +16,13 @@ import (
 //
 // The header has the action (+ or -), the file, the first and the last line, and whether the content overwrites the
 // lines or goes in front of them. The last line 0 means the first line. The numbers always count the lines of the
-// original file, whatever other patches do to it. Empty lines and lines that start with # are ignored.
+// original file, whatever other patches do to it. Empty lines, lines that start with # and lines below a header with -
+// are ignored.
 type patch struct {
 	file      string
 	from, to  int
 	overwrite bool
+	removes   bool // the header has a -
 	content   []string
 }
 
@@ -42,8 +44,9 @@ func parsePatches(data []byte) ([]patch, error) {
 			if len(patches) == 0 {
 				return nil, fmt.Errorf("line %d: content without a header", number)
 			}
-			last := &patches[len(patches)-1]
-			last.content = append(last.content, line)
+			if last := &patches[len(patches)-1]; !last.removes {
+				last.content = append(last.content, line)
+			}
 			continue
 		}
 		p, err := parseHeader(line)
@@ -75,6 +78,7 @@ func parseHeader(line string) (patch, error) {
 		from:      from,
 		to:        to,
 		overwrite: overwrite,
+		removes:   fields[1] == "-",
 	}, nil
 }
 

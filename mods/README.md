@@ -33,7 +33,7 @@ A mod needs a `README.md` and something that changes the game. Prefer `mod.gopat
         "homing missile life time" 1500.000000
 ```
 
-This replaces line 12. The [gopatch](https://github.com/SKevo18/gopatch#syntax) repository describes the format. Only its escapes with a backslash do not work here. A new line that has to start with `#` or `@` needs a space in front instead, and an empty one is a line with only a space.
+This replaces line 12. The [gopatch](https://github.com/SKevo18/gopatch#syntax) repository describes the format. Only its escapes with a backslash do not work here. A new line that has to start with `#` or `@` needs a space in front instead, and an empty one is a line with only a space. Leave out lines below a header with `-`, because Restomod 2.0.0 does not ignore them yet.
 
 ## Settings
 

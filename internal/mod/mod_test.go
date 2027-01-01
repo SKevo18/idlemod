@@ -71,6 +71,7 @@ func TestPatch(t *testing.T) {
 		{"numbers count the original lines", "@ + f 1 0 false\nnew\n@ + f 3 0 true\nTHREE", "new\none\ntwo\nTHREE\nfour"},
 		{"delete", "@ - f 2 3 true", "one\nfour"},
 		{"empty", "@ - f 2 3 false", "one\n\n\nfour"},
+		{"lines below a header with -", "@ - f 2 0 true\ntwo\n@ - f 3 0 false\nthree\n@ + f 4 0 true\nFOUR", "one\n\nFOUR"},
 		{"insert in front of a deleted line", "@ - f 2 0 true\n@ + f 2 0 false\nnew", "one\nnew\nthree\nfour"},
 		{"comments and empty lines", "# comment\n\n@ + f 1 0 true\n# comment\nONE\n\n", "ONE\ntwo\nthree\nfour"},
 	}
