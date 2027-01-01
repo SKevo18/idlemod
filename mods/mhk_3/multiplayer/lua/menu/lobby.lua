@@ -1,10 +1,9 @@
--- The screens of online races and the texts over a race, made of the widgets of the game (runtime/lua/games/mhk_3/gui.lua).
--- The pages lie over the main menu, which has the button.
+-- The screens of online races, made of the widgets of the game (runtime/lua/games/mhk_3/ui/gui.lua). The pages lie over
+-- the main menu, which has the button.
 
 local mp = require "online.multiplayer"
-local gui = require "games.mhk_3.gui"
-local pages = require "games.mhk_3.pages"
-local hud = require "games.mhk_3.hud"
+local gui = require "games.mhk_3.ui.gui"
+local pages = require "games.mhk_3.ui.pages"
 
 local RED = gui.RED
 
@@ -48,7 +47,8 @@ end
 
 local function add_lists(parent, x, y, result_x, result_y, step, font)
     for i, player in ipairs(owner.view.players) do
-        owner.live(parent, x, y + (i - 1) * step, 380, step, player_text(i), {font = font, color = player.is_own and RED})
+        owner.live(parent, x, y + (i - 1) * step, 380, step, player_text(i),
+                   {font = font, color = player.is_own and RED})
     end
     for i in ipairs(owner.view.results) do
         owner.live(parent, result_x, result_y + (i - 1) * step, 380, step, result_text(i), {font = font})
@@ -110,26 +110,4 @@ local function show_page(view)
     owner.show(view)
 end
 
-local show = hud.new()
-
-local function fill(put)
-    local now = mp.hud()
-    if not now then return end
-    local standings = now.standings or {}
-    if #standings == 0 then hud.put_nametags(put, now.nametags) end -- names of karts would cover the list
-    for i, message in ipairs(now.messages) do
-        put("message" .. i, 12, 130 + i * 34, 1000, 32, message, {font = "LargeItalic", align = "HorzCentred"})
-    end
-    for i, entry in ipairs(standings) do
-        local font, color = entry.is_own and "Large" or "LargeItalic", entry.is_own and "FFFFE040" or nil
-        put("place" .. i, 192, 262 + i * 34, 440, 34, ("%d. %s"):format(entry.place, entry.name), {font = font, color = color})
-        put("time" .. i, 642, 262 + i * 34, 160, 34, entry.detail, {font = font, color = color, align = "RightAligned"})
-    end
-end
-
-return {
-    show_page = show_page,
-    show_hud = function(race) show(race, fill) end,
-    -- The game does this in its own network games, too.
-    turn_off_restart = function(race) gui.set_enabled(race.hud.restart_button, false) end,
-}
+return show_page

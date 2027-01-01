@@ -1,7 +1,8 @@
--- The widgets of Moorhuhn Kart 3 for mods. The game uses CEGUI for its menus and for the texts over a race, and this makes
--- windows of the same types with the same pictures and fonts. All places are for 1024x768.
+-- The widgets of Moorhuhn Kart 3 for mods. The game uses CEGUI for its menus and for the texts over a race, and this
+-- makes windows of the same types with the same pictures and fonts. All places are for 1024x768.
 
 local ffi = require "ffi"
+local values = require "lib.values"
 local mhk3 = require "games.mhk_3"
 local symbols = mhk3.symbols
 
@@ -102,7 +103,7 @@ end
 -- What happens after a click. It waits for the next picture, because CEGUI must not lose a window inside of its event.
 local actions, waiting = {}, {}
 local on_event = ffi.cast("bool (__thiscall *)(void *, const void *)", function(number)
-    waiting[#waiting + 1] = actions[tonumber(ffi.cast("uintptr_t", number))]
+    waiting[#waiting + 1] = actions[values.address(number)]
     return true
 end)
 

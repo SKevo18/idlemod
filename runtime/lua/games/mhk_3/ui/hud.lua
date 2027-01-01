@@ -1,8 +1,9 @@
 -- Texts of mods over a race of Moorhuhn Kart 3, in the fonts of the game. Each is a pair of windows, the lower one is a
 -- shadow. They have to change in a hook of draw_scene, after the world, when the camera is the one of this picture.
 
+local geometry = require "lib.geometry"
 local mhk3 = require "games.mhk_3"
-local gui = require "games.mhk_3.gui"
+local gui = require "games.mhk_3.ui.gui"
 
 local FARTHEST, NEAR = 120, 25 -- units of the game
 
@@ -82,6 +83,12 @@ local function readable(tags)
         if is_free then shown[#shown + 1] = tag end
     end
     return shown
+end
+
+-- Where the name of a kart at a place is in the picture: x, y, distance, or nil if it is behind the camera.
+function hud.nametag(at)
+    local view, projection = idlemod.transforms()
+    if view then return geometry.project(view, projection, at.x, at.y + 1.5, at.z) end
 end
 
 -- Puts names over karts, from a list of {slot, text, x, y, distance}.

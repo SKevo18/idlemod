@@ -1,9 +1,9 @@
--- The leaderboard with the widgets of the game. It lies over the page for time trials, which has the button, and it uses the
--- picture behind the high scores of the game.
+-- The leaderboard with the widgets of the game. It lies over the page for time trials, which has the button, and it
+-- uses the picture behind the high scores of the game.
 
 local ghosts = require "online.ghosts"
-local gui = require "games.mhk_3.gui"
-local pages = require "games.mhk_3.pages"
+local gui = require "games.mhk_3.ui.gui"
+local pages = require "games.mhk_3.ui.pages"
 
 local GREY = "FF505050"
 local ROWS, ROW_HEIGHT = 10, 36
@@ -90,7 +90,8 @@ local function open()
 end
 
 owner = pages.new {
-    game_page = function(menu) return menu.time_trial end, opens_game_page = true, layouts = layouts, back = ghosts.back,
+    game_page = function(menu) return menu.time_trial end, opens_game_page = true,
+    layouts = layouts, back = ghosts.back,
     add_button = function(window) gui.button(window, 640, 548, 240, 44, "Geister", open) end,
     background = "Highscores image:Background",
     key = function() return owner.row("submit") and "submit" or "" end,
