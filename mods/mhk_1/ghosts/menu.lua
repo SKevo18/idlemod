@@ -4,7 +4,13 @@ local kart_menu = require "games.mhk_menu"
 local set_text, show = kart_menu.set_text, kart_menu.show
 local BLACK, RED = kart_menu.BLACK, kart_menu.RED
 
+local GRAY = 0x4D4D4DFF         -- as in mod.gopatch
 local LINES = 10                -- of the leaderboard in mod.gopatch
+-- About how wide the letters of the font are in pixels at the scale 1. A name that is too long for the space in front of
+-- the codes gets smaller letters.
+local NARROW, NORMAL, WIDE = 18, 31, 42
+local BASELINE = 54             -- how far below its top a letter stands, at the scale 1
+local NAME_SCALE, NAME_WIDTH = 0.33, 168
 
 local menu = {}
 local view                      -- what the screen shows now, or nil
@@ -20,17 +26,33 @@ local function scroll(by)
     offset = math.max(0, math.min(offset + by, (list and list.total or 0) - LINES))
 end
 
+local function set_name(overlay, line, text)
+    set_text(overlay, "ghname" .. line, text)
+    local _, letters = text:gsub("[^\128-\191]", "")
+    local _, narrow = text:gsub("[iIl1.,:;!' ]", "")
+    local _, wide = text:gsub("[MWmw%%@]", "")
+    local width = narrow * NARROW + wide * WIDE + (letters - narrow - wide) * NORMAL
+    local name = kart_menu.element(overlay, line_name(line))
+    local detail = kart_menu.element(overlay, "menu:ghlist:detail" .. line)
+    if not name or not detail then return end
+    name.scale = math.min(NAME_SCALE, NAME_WIDTH / width)
+    -- Smaller letters stand on the same line as the time.
+    name.top = detail.top + math.floor((NAME_SCALE - name.scale) * BASELINE + 0.5)
+end
+
 local function fill(overlay, chosen)
     local chosen_line, total, entry = line_of(chosen), list.total or 0, nil
     for line = 1, LINES do
         local is_used = line <= used_lines()
         local value = is_used and list.get(offset + line) or nil
         show(overlay, line_name(line), is_used)
-        set_text(overlay, "ghname" .. line, value and ("%d. %s"):format(value.rank, value.name) or "...")
+        set_name(overlay, line, value and ("%d. %s"):format(value.rank, value.name) or "...")
+        set_text(overlay, "ghcode" .. line, value and "#" .. value.code or "")
         set_text(overlay, "ghdetail" .. line, value and value.time or "")
         for _, name in ipairs {line_name(line), "menu:ghlist:detail" .. line} do
             kart_menu.set_color(overlay, name, line == chosen_line and RED or BLACK)
         end
+        kart_menu.set_color(overlay, "menu:ghlist:code:" .. line, line == chosen_line and RED or GRAY)
         if line == chosen_line then entry = value end
     end
     for _, arrow in ipairs {"menu:buttonsmall:back:ghlist", "menu:buttonsmall:next:ghlist"} do
