@@ -24,6 +24,11 @@ type patch struct {
 	content   []string
 }
 
+func (p patch) equals(other patch) bool {
+	return p.file == other.file && p.from == other.from && p.to == other.to && p.overwrite == other.overwrite &&
+		slices.Equal(p.content, other.content)
+}
+
 func parsePatches(data []byte) ([]patch, error) {
 	var patches []patch
 	number := 0

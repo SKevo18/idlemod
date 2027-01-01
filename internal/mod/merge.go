@@ -2,13 +2,14 @@ package mod
 
 import (
 	"bytes"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
+	"math"
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"text/template"
 
@@ -90,14 +91,7 @@ func (m *merger) addFiles(mod Mod) error {
 }
 
 func (m *merger) addPatches(mod Mod) error {
-	data, err := readPatch(mod.Dir)
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	patches, err := parsePatches(data)
+	patches, err := mod.patches()
 	if err != nil {
 		return fmt.Errorf("%s: %w", patchFile, err)
 	}
@@ -144,30 +138,48 @@ func (m *merger) conflict(file, mod, over string) {
 	}
 }
 
-// readPatch returns the patch file. With a config.json next to it, the patch file is a template for its values.
-func readPatch(dir string) ([]byte, error) {
-	data, err := os.ReadFile(filepath.Join(dir, patchFile))
-	if err != nil {
-		return nil, err
-	}
-	config, err := os.ReadFile(filepath.Join(dir, configFile))
+// A number prints without an exponent, which the games cannot read.
+type number float64
+
+func (n number) String() string { return strconv.FormatFloat(float64(n), 'f', -1, 64) }
+
+var templateFuncs = template.FuncMap{
+	// mul is for settings that are a factor for several lines of the game.
+	"mul": func(factor number, value float64) number { return number(math.Round(float64(factor)*value*1e6) / 1e6) },
+}
+
+// patches returns what the mod changes in text files. With settings, the patch file is a template for their values.
+// What is the same with the defaults stays as it is in the game.
+func (m Mod) patches() ([]patch, error) {
+	data, err := os.ReadFile(filepath.Join(m.Dir, patchFile))
 	if errors.Is(err, fs.ErrNotExist) {
-		return data, nil
+		return nil, nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	var values map[string]any
-	if err := json.Unmarshal(config, &values); err != nil {
-		return nil, fmt.Errorf("%s: %w", configFile, err)
+	if len(m.Config.Settings) == 0 {
+		return parsePatches(data)
 	}
-	t, err := template.New(patchFile).Option("missingkey=error").Parse(string(data))
+	t, err := template.New(patchFile).Option("missingkey=error").Funcs(templateFuncs).Parse(string(data))
 	if err != nil {
 		return nil, err
 	}
+	original, err := render(t, m.Config.all(nil))
+	if err != nil {
+		return nil, err
+	}
+	changed, err := render(t, m.Config.all(m.Values))
+	if err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(changed, func(p patch) bool { return slices.ContainsFunc(original, p.equals) }), nil
+}
+
+func render(t *template.Template, values map[string]any) ([]patch, error) {
 	var rendered bytes.Buffer
 	if err := t.Execute(&rendered, values); err != nil {
 		return nil, err
 	}
-	return rendered.Bytes(), nil
+	return parsePatches(rendered.Bytes())
 }

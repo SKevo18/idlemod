@@ -38,7 +38,12 @@ type Mod struct {
 	Category    string
 	Script      bool   // it has a script
 	Icon        string // another text for each version of its picture, or empty without one
+	Config      Config
+	Values      map[string]any // the values that the user changed, as Config.Changed returns them
 }
+
+// Unfair tells whether the mod makes races against others unfair with its values.
+func (m Mod) Unfair() bool { return m.Config.Unfair && len(m.Values) > 0 }
 
 // Load reads the description of the mod in a folder.
 func Load(dir string) (Mod, error) {
@@ -50,6 +55,9 @@ func Load(dir string) (Mod, error) {
 	m.Describe(string(readme))
 	if m.Script, err = exists(filepath.Join(dir, ScriptFile)); err != nil {
 		return Mod{}, err
+	}
+	if m.Config, err = readConfig(dir); err != nil {
+		return Mod{}, fmt.Errorf("%s: %w", m.Title, err)
 	}
 	icon, err := os.Stat(filepath.Join(dir, IconFile))
 	if err == nil {

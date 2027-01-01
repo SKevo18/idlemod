@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -177,18 +178,83 @@ func TestMergeFiles(t *testing.T) {
 	}
 }
 
-func TestConfig(t *testing.T) {
-	mod := map[string]string{patchFile: "@ + f 1 0 true\nspeed={{.speed}}", configFile: `{"speed": 12}`}
-	c, err := Merge(fakeGame{"f": "speed=1"}, []Mod{newMod(t, "m", mod)})
+const testConfig = `{
+	"unfair": true,
+	"settings": [
+		{"id": "speed", "name": "Speed", "default": 70, "min": 1, "max": 5000000, "step": 1},
+		{"id": "mass", "name": "Mass", "default": 1, "min": 0.1, "max": 10, "step": 0.1},
+		{"id": "fog", "name": "Fog", "default": true}
+	],
+	"presets": [{"name": "Fast", "values": {"speed": 300}}]
+}`
+
+func TestSettings(t *testing.T) {
+	game := fakeGame{"f": "speed 70.000\nmass 12.50\nmass 0.7\nfog"}
+	m := newMod(t, "m", map[string]string{
+		configFile: testConfig,
+		patchFile: "@ + f 1 0 true\nspeed {{.speed}}\n@ + f 2 0 true\nmass {{mul .mass 12.5}}\n" +
+			"@ + f 3 0 true\nmass {{mul .mass 0.7}}\n{{if not .fog}}@ - f 4 0 true\n{{end}}",
+	})
+	for _, test := range []struct {
+		values map[string]any
+		want   string
+	}{
+		{map[string]any{"speed": 2500000.0}, "speed 2500000\nmass 12.50\nmass 0.7\nfog"},
+		{map[string]any{"mass": 0.1, "speed": 70.0}, "speed 70.000\nmass 1.25\nmass 0.07\nfog"},
+		{map[string]any{"fog": false, "gone": 1.0, "speed": "fast"}, "speed 70.000\nmass 12.50\nmass 0.7"},
+		{map[string]any{"speed": 1e9}, "speed 5000000\nmass 12.50\nmass 0.7\nfog"},
+	} {
+		m.Values = m.Config.Changed(test.values)
+		c, err := Merge(game, []Mod{m})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := contents(t, c)["f"]; got != test.want || !m.Unfair() {
+			t.Errorf("%v: got %q, unfair %t; want %q", test.values, got, m.Unfair(), test.want)
+		}
+	}
+
+	m.Values = m.Config.Changed(map[string]any{"speed": 70.0, "fog": true})
+	c, err := Merge(game, []Mod{m})
+	if err != nil || len(c.Files) != 0 || m.Unfair() {
+		t.Errorf("the defaults change %v, unfair %t, %v; want nothing", c.Files, m.Unfair(), err)
+	}
+}
+
+// Two mods can change lines next to each other, and a value that stays the same is no conflict.
+func TestSettingsConflict(t *testing.T) {
+	game := fakeGame{"f": "speed 70\nmass 12.5"}
+	files := map[string]string{configFile: testConfig, patchFile: "@ + f 1 0 true\nspeed {{.speed}}\n@ + f 2 0 true\nmass {{mul .mass 12.5}}"}
+	first, second := newMod(t, "first", files), newMod(t, "second", files)
+	first.Values, second.Values = map[string]any{"speed": 90.0}, map[string]any{"mass": 2.0}
+	c, err := Merge(game, []Mod{first, second})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := contents(t, c)["f"]; got != "speed=12" {
-		t.Errorf("got %q; want speed=12", got)
+	if got := contents(t, c)["f"]; got != "speed 90\nmass 25" || len(c.Conflicts) != 0 {
+		t.Errorf("got %q with the conflicts %v", got, c.Conflicts)
 	}
-	mod[configFile] = `{}`
-	if _, err := Merge(fakeGame{"f": "speed=1"}, []Mod{newMod(t, "m", mod)}); err == nil {
-		t.Error("a missing value is not an error")
+}
+
+func TestBadConfig(t *testing.T) {
+	for _, config := range []string{
+		`{"settings": [{"id": "Speed", "default": true}]}`,
+		`{"settings": [{"id": "a", "default": true}, {"id": "a", "default": true}]}`,
+		`{"settings": [{"id": "a"}]}`,
+		`{"settings": [{"id": "a", "default": 1}]}`,
+		`{"settings": [{"id": "a", "default": 9, "min": 1, "max": 2, "step": 1}]}`,
+		`{"settings": [{"id": "a", "default": "x", "options": [{"value": "y"}]}]}`,
+		`{"settings": [{"id": "a", "default": true}], "presets": [{"name": "p", "values": {"b": true}}]}`,
+		`{"settings": [{"id": "a", "default": true}], "presets": [{"name": "p", "values": {"a": 1}}]}`,
+		`[]`,
+	} {
+		dir := t.TempDir()
+		if err := os.WriteFile(filepath.Join(dir, configFile), []byte(config), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := Load(dir); err == nil {
+			t.Errorf("%s is not an error", config)
+		}
 	}
 }
 
@@ -255,16 +321,38 @@ func TestRepositoryMods(t *testing.T) {
 			if m.Title == m.ID || m.Description == "" || strings.Contains(m.Title, "Moorhuhn Kart") {
 				t.Errorf("%s/%s has the title %q and the description %q", game.Name(), m.ID, m.Title, m.Description)
 			}
-			data, err := readPatch(m.Dir)
-			if errors.Is(err, os.ErrNotExist) {
-				continue
+			if _, err := m.patches(); err != nil {
+				t.Errorf("%s/%s: %v", game.Name(), m.ID, err)
 			}
-			if err != nil {
-				t.Errorf("%s: %v", m.ID, err)
-			}
-			if _, err := parsePatches(data); err != nil {
-				t.Errorf("%s: %v", m.ID, err)
+			checkSettings(t, game.Name(), m)
+		}
+	}
+}
+
+// checkSettings looks for settings that change nothing and for presets that are the same as the game.
+func checkSettings(t *testing.T, game string, m Mod) {
+	changes := func(what string, values map[string]any) {
+		m.Values = m.Config.Changed(values)
+		patches, err := m.patches()
+		if err != nil || len(m.Values) == 0 || len(patches) == 0 && !m.Script {
+			t.Errorf("%s/%s: %s changes nothing, %v", game, m.ID, what, err)
+		}
+	}
+	for _, s := range m.Config.Settings {
+		var other any
+		switch v := s.Default.(type) {
+		case bool:
+			other = !v
+		case string:
+			other = s.Options[(slices.IndexFunc(s.Options, func(o Option) bool { return o.Value == v })+1)%len(s.Options)].Value
+		case float64:
+			if other = s.Max; v == s.Max {
+				other = s.Min
 			}
 		}
+		changes(s.ID, map[string]any{s.ID: other})
+	}
+	for _, p := range m.Config.Presets {
+		changes("the preset "+p.Name, p.Values)
 	}
 }
