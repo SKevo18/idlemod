@@ -27,6 +27,8 @@ type Mod struct {
 	Title       string `json:"title"`
 	Description string `json:"description"`
 	Author      string `json:"author"`
+	Category    string `json:"category"` // or empty
+	Icon        string `json:"icon"`     // another text for each version of its picture, or empty without one
 	Script      bool   `json:"script"`
 	Usable      bool   `json:"usable"` // false for a script that this version of the game does not support
 	Downloaded  bool   `json:"downloaded"`
@@ -88,6 +90,8 @@ func (l *Library) view(e *entry, m mod.Mod) Mod {
 		Title:       m.Title,
 		Description: m.Description,
 		Author:      m.Author,
+		Category:    m.Category,
+		Icon:        m.Icon,
 		Script:      m.Script,
 		Usable:      e.scripts || !m.Script,
 		Downloaded:  m.Dir != "",

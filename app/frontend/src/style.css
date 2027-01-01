@@ -2,6 +2,7 @@
   color-scheme: light dark;
   --ground: light-dark(#f4eedd, #1d211b);
   --raised: light-dark(#fffaee, #292f26);
+  --empty: light-dark(#ebe3cd, #363d32);
   --ink: light-dark(#26301f, #ece9dc);
   --muted: light-dark(#5b6352, #a9ae9b);
   --side: light-dark(#28452f, #141813);
@@ -90,6 +91,15 @@ h2 {
 
 .button:hover:not(:disabled) {
   background: var(--accent-strong);
+}
+
+.secondary {
+  color: inherit;
+  background: var(--raised);
+}
+
+.secondary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 12%, var(--raised));
 }
 
 .button:disabled {

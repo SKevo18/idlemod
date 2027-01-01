@@ -1,11 +1,13 @@
 <script lang="ts">
   import type { Mod } from "../bindings/github.com/SKevo18/idlemod/internal/library";
   import Icon from "./Icon.svelte";
+  import ModIcon from "./ModIcon.svelte";
 
   let {
-    mod, active = false, dragged = false, notes = [], changing, locked, ontoggle, ondownload, onremove, ondrag, onmove,
+    mod, gameID, active = false, dragged = false, notes = [], changing, locked, ontoggle, ondownload, onremove, ondrag, onmove,
   }: {
     mod: Mod;
+    gameID: string;
     active?: boolean;
     dragged?: boolean;
     notes?: string[];
@@ -31,11 +33,12 @@
 </script>
 
 <div class={["row", { dragged }]}>
-  {#if active}
+  {#if ondrag}
     <button class="grip" title="Drag to change the order" aria-label="Move {mod.title} with the arrow keys" onpointerdown={ondrag} onkeydown={key}>
       <Icon name="grip" />
     </button>
   {/if}
+  <ModIcon {gameID} {mod} />
   <div class="text">
     <p class="title">
       {mod.title}
@@ -84,8 +87,8 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    min-height: 60px;
-    padding: 10px 16px;
+    min-height: 68px;
+    padding: 10px 16px 10px 10px;
     border-radius: 10px;
     background: var(--raised);
   }
@@ -96,8 +99,8 @@
 
   .grip {
     align-self: stretch;
-    margin: -10px -4px -10px -16px;
-    padding: 0 4px 0 12px;
+    margin: -10px -8px -10px -10px;
+    padding: 0 4px 0 6px;
     border-radius: 10px;
     color: var(--muted);
     cursor: grab;

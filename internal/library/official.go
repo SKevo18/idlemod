@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/SKevo18/idlemod/internal/mod"
@@ -17,6 +18,7 @@ import (
 const (
 	officialMods = "official-mods" // downloaded mods from the repository
 	catalogFile  = "catalog.json"  // the last list of official mods, so that they also show without internet
+	iconsDir     = "icons"         // pictures of official mods that are not downloaded
 )
 
 var (
@@ -35,7 +37,7 @@ func (l *Library) loadCatalog() error {
 	if err != nil {
 		return err
 	}
-	if json.Unmarshal(data, &l.catalog) != nil {
+	if json.Unmarshal(data, &l.catalog) != nil || l.catalog.Format != catalogFormat {
 		l.catalog = catalog{} // it is only a copy, so the next refresh repairs it
 	}
 	return nil
@@ -81,6 +83,9 @@ func (l *Library) DownloadMod(ctx context.Context, gameID, id string) (err error
 
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if !slices.ContainsFunc(l.games, func(e *entry) bool { return e.ID == gameID }) {
+		return nil // the user has removed the game in the meantime
+	}
 	if err := l.removeOfficial(gameID, id); err != nil {
 		return err
 	}
@@ -93,6 +98,39 @@ func (l *Library) DownloadMod(ctx context.Context, gameID, id string) (err error
 	l.settings.Versions[versionKey(gameID, id)] = m.Version
 	return l.save()
 }
+
+// Icon returns the picture of a mod. If the mod is not downloaded, it comes from the repository and stays in a folder.
+func (l *Library) Icon(ctx context.Context, gameID, id string) ([]byte, error) {
+	if !isName(gameID) || !isName(id) {
+		return nil, ErrNoMod
+	}
+	for _, mods := range []string{filepath.Join(l.dir, ownMods, gameID), l.officialDir(gameID)} {
+		icon, err := os.ReadFile(filepath.Join(mods, id, mod.IconFile))
+		if !errors.Is(err, fs.ErrNotExist) {
+			return icon, err
+		}
+	}
+	l.mu.Lock()
+	commit, m := l.catalog.Commit, l.catalog.find(gameID, id)
+	l.mu.Unlock()
+	if m == nil || m.Mod.Icon == "" {
+		return nil, ErrNoMod
+	}
+	name := filepath.Join(iconsDir, m.Mod.Icon+".png")
+	icon, err := os.ReadFile(filepath.Join(l.dir, name))
+	if !errors.Is(err, fs.ErrNotExist) {
+		return icon, err
+	}
+	if icon, err = l.repository.read(ctx, l.repository.fileURL(commit, m, mod.IconFile), ""); err != nil {
+		return nil, err
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return icon, l.writeFile(name, icon)
+}
+
+// isName reports whether a text can be the name of a folder and not a path.
+func isName(s string) bool { return filepath.IsLocal(s) && !strings.ContainsAny(s, `/\`) }
 
 // RemoveMod deletes a downloaded official mod and turns it off.
 func (l *Library) RemoveMod(gameID, id string) error {

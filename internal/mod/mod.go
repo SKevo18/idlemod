@@ -6,6 +6,7 @@ package mod
 
 import (
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -18,6 +19,7 @@ import (
 const (
 	ReadmeFile = "README.md"
 	ScriptFile = "init.lua"
+	IconFile   = "icon.png"
 )
 
 const (
@@ -33,7 +35,9 @@ type Mod struct {
 	Title       string
 	Description string
 	Author      string
-	Script      bool // it has a script
+	Category    string
+	Script      bool   // it has a script
+	Icon        string // another text for each version of its picture, or empty without one
 }
 
 // Load reads the description of the mod in a folder.
@@ -45,6 +49,12 @@ func Load(dir string) (Mod, error) {
 	}
 	m.Describe(string(readme))
 	if m.Script, err = exists(filepath.Join(dir, ScriptFile)); err != nil {
+		return Mod{}, err
+	}
+	icon, err := os.Stat(filepath.Join(dir, IconFile))
+	if err == nil {
+		m.Icon = fmt.Sprintf("%x-%x", icon.ModTime().UnixNano(), icon.Size())
+	} else if !errors.Is(err, fs.ErrNotExist) {
 		return Mod{}, err
 	}
 	return m, nil
@@ -85,10 +95,13 @@ var gameSuffix = regexp.MustCompile(`(?i)(\s+mod)?(\s+Moorhuhn Kart|\s+for\s+(` 
 	`Moorhuhn(jagd|:|\s+(-|\d|X\b|Kart|Winter|Wanted|Remake|Invasion|Piraten|Director|Atlantis|Schatz|Fluch|Tiger))|` +
 	`Schatzjäger|Schatz des|Fluch des|(Das )?Verbotene Schloss|Tiger (and|&) Chicken|TINcan)).*$`)
 
-var authorLine = regexp.MustCompile(`(?i)^\*\*(?:made|created) by:?\*\*:?\s*(.+)$`)
+var (
+	authorLine   = regexp.MustCompile(`(?i)^\*\*(?:made|created) by:?\*\*:?\s*(.+)$`)
+	categoryLine = regexp.MustCompile(`(?i)^\*\*category:?\*\*:?\s*(.+)$`)
+)
 
-// Describe reads the README.md of a mod. It takes the title from the first heading, the description from the first quote and the author from a line
-// that starts with "**Made by:**".
+// Describe reads the README.md of a mod. It takes the title from the first heading and the description from the first
+// quote. The author is in a line that starts with "**Made by:**", and the category in one with "**Category:**".
 func (m *Mod) Describe(readme string) {
 	var quote []string
 	titled, quoted := false, false
@@ -104,6 +117,8 @@ func (m *Mod) Describe(readme string) {
 			m.Title = gameSuffix.ReplaceAllString(strings.TrimSpace(title), "")
 		} else if author := authorLine.FindStringSubmatch(line); author != nil && m.Author == "" {
 			m.Author = author[1]
+		} else if category := categoryLine.FindStringSubmatch(line); category != nil && m.Category == "" {
+			m.Category = category[1]
 		}
 	}
 	m.Description = strings.Join(quote, " ")

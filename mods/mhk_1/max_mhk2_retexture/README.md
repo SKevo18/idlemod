@@ -4,6 +4,8 @@
 
 **Made by:** MoorBOOST (therealmaxboost)
 
+**Category:** Graphics
+
 ## Installation instructions
 
 Replace original data file in game's installation directory with modified `mhke.dat`

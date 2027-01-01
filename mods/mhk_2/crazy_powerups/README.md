@@ -2,6 +2,8 @@
 
 > Makes powerups more powerful and chaotic.
 
+**Category:** Items
+
 Changes:
 
 - Homing missiles now last 100 times longer;

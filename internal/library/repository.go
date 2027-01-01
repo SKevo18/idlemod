@@ -32,13 +32,17 @@ var github = repository{
 // maxRequests is how many files are downloaded at the same time.
 const maxRequests = 8
 
+// catalogFormat changes when the app reads more from the repository than before. A list in an older format is no use.
+const catalogFormat = 2
+
 // A catalog lists the official mods of one commit.
 type catalog struct {
+	Format int           `json:"format"`
 	Commit string        `json:"commit"`
 	Mods   []officialMod `json:"mods"`
 }
 
-// An officialMod is a mod in the repository. The Dir of its Mod is empty.
+// An officialMod is a mod in the repository. The Dir of its Mod is empty, and its Icon is the hash of the file in Git.
 type officialMod struct {
 	Mod     mod.Mod  `json:"mod"`
 	Game    string   `json:"game"`
@@ -62,7 +66,7 @@ func (r repository) catalog(ctx context.Context, old catalog) (catalog, error) {
 	if err != nil {
 		return catalog{}, err
 	}
-	c := catalog{Commit: string(commit)}
+	c := catalog{Format: catalogFormat, Commit: string(commit)}
 	if c.Commit == old.Commit {
 		return old, nil
 	}
@@ -125,7 +129,12 @@ func parseTree(data []byte) ([]officialMod, error) {
 			}
 			m.Files = append(m.Files, parts[2])
 			m.Size += entry.Size
-			m.Mod.Script = m.Mod.Script || parts[2] == mod.ScriptFile
+			switch parts[2] {
+			case mod.ScriptFile:
+				m.Mod.Script = true
+			case mod.IconFile:
+				m.Mod.Icon = entry.SHA
+			}
 		}
 	}
 	return c.Mods, nil

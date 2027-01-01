@@ -2,4 +2,6 @@
 
 > Whatever item a kart uses, it gets the turbo can.
 
+**Category:** Items
+
 This is a script, so it only works from the Idlemod app.

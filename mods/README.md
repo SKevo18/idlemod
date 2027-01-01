@@ -6,14 +6,15 @@ The app lists the mods in this folder and downloads the ones that a user chooses
 
 | File | Purpose |
 | --- | --- |
-| `README.md` | The title, the description in a quote and the author in a line that starts with `**Made by:**` |
+| `README.md` | The title, the description in a quote, and the author and the category in lines that start with `**Made by:**` and `**Category:**` |
+| `icon.png` | A square picture, best with 128x128 pixels. Without one, the app shows a symbol for the category. |
 | `source/` | Whole files that replace files of the game or add new ones, with the same paths as in the archive |
 | `mod.gopatch` | Changes to single lines of text files |
 | `config.json` | Values for `mod.gopatch`, which is then a [Go template](https://pkg.go.dev/text/template) |
 | `init.lua` | A script that runs inside the game |
 | `lua/` | More files of the script, see [Larger scripts](#larger-scripts) |
 
-The paths are the ones that `idlemod-cli unpack` writes. Three games have more than one archive. Their paths start in the game folder, and an archive is like a folder with the name of its file:
+The paths are the ones that `idlemod-cli unpack` writes. Some games have more than one archive. Their paths start in the game folder, and an archive is like a folder with the name of its file:
 
 | Game | Examples |
 | --- | --- |
@@ -23,7 +24,9 @@ The paths are the ones that `idlemod-cli unpack` writes. Three games have more t
 
 New files work inside of archives. Files outside of them, such as the music of TINcan Escape, can only be replaced.
 
-A mod needs a `README.md` and at least one of the others. Prefer `mod.gopatch` to whole text files, because then other mods can change the rest of the file.
+The app has these categories: Online, Gameplay, Items, Cheats, Graphics, Sound, Language and Fixes. You can also use your own one. Mods without a category are under "Other".
+
+A mod needs a `README.md` and something that changes the game. Prefer `mod.gopatch` to whole text files, because then other mods can change the rest of the file.
 
 ```
 @ + data/mk2/settings/karts/karts.txt 12 0 true
@@ -78,12 +81,12 @@ mods/mhk_2/multiplayer/
     lua/race/items.lua
 ```
 
-`require "mod.race.items"` loads `lua/race/items.lua` of the same mod, so two mods can have files with the same name. Without `mod.`, `require` loads what all mods share:
+`require "mod.race.items"` loads `lua/race/items.lua` of the same mod, so the files of different mods can have the same name. Without `mod.`, `require` loads what all mods share:
 
 | Folder in [runtime/lua](../runtime/lua) | Content |
 | --- | --- |
 | `idlemod` | The functions of `idlemod`, with a file for each topic |
-| `lib` | Helpers that know no game: `lib.json`, `lib.text`, `lib.geometry` for rotations and the way from the world into the picture, and `lib.scale` to change a value of a game object by a factor |
+| `lib` | Helpers that know no game, such as `lib.values` for numbers and pointers, `lib.geometry` for rotations and the way from the world into the picture, and `lib.scale` to change a value of a game object by a factor |
 | `online` | Online races, ghosts, and what both need |
 | `engines` | What several games have in common |
 | `games` | A folder for each game with its ID. `idlemod.game` is its `init.lua`, and `require "games.mhk_2.hud"` loads another file of it. |
@@ -92,7 +95,7 @@ What only one mod needs belongs to the mod. What several mods of a game need bel
 
 ### The console
 
-Scripts can add their own commands to a console, which opens with the key left of the 1. On some keyboards that is the key next to the left Shift. Up and Down choose a command, Left and Right change its value, and Enter uses it. It is also possible to type a command, such as `speed 2`. While the console is open, the game gets no key presses.
+Scripts can add their own commands to a console, which opens with the key left of the 1. On some keyboards that is the key next to the left Shift. Up and Down choose a command, and Left and Right change its value. Enter uses it. It is also possible to type a command, such as `speed 2`. While the console is open, the game gets no key presses.
 
 ```lua
 local menu = idlemod.menu

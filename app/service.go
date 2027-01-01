@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"net/http"
 	"runtime"
 
 	"github.com/SKevo18/idlemod/internal/launch"
@@ -13,6 +14,7 @@ import (
 // App has the functions that the frontend calls.
 type App struct {
 	app     *application.App
+	window  *application.WebviewWindow
 	library *library.Library
 	err     error // why there is no library
 }
@@ -60,6 +62,19 @@ func (a *App) AddFolder() (State, error) {
 	return a.State()
 }
 
+// ShowGameMenu opens the context menu of a game at a point of the window.
+func (a *App) ShowGameMenu(dir string, x, y int) {
+	a.window.OpenContextMenu(&application.ContextMenuData{Id: gameMenu, X: x, Y: y, Data: dir})
+}
+
+// RemoveGame forgets a game and deletes its mods, but not the game itself.
+func (a *App) RemoveGame(dir string) (State, error) {
+	if err := a.library.RemoveGame(dir); err != nil {
+		return State{}, err
+	}
+	return a.State()
+}
+
 // RefreshMods gets the current list of official mods.
 func (a *App) RefreshMods(ctx context.Context) (State, error) {
 	if a.err != nil {
@@ -85,6 +100,18 @@ func (a *App) RemoveMod(gameID, id string) (State, error) {
 		return State{}, err
 	}
 	return a.State()
+}
+
+// modIcon answers with the picture of a mod. Its address changes together with the picture.
+func (a *App) modIcon(w http.ResponseWriter, r *http.Request) {
+	icon, err := a.library.Icon(r.Context(), r.PathValue("game"), r.PathValue("mod"))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusNotFound)
+		return
+	}
+	w.Header().Set("Content-Type", "image/png")
+	w.Header().Set("Cache-Control", "max-age=31536000, immutable")
+	w.Write(icon)
 }
 
 // SetMods sets the active mods of a game in their order.

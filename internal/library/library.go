@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -30,6 +31,7 @@ var ErrNoGame = errors.New("there is no supported game in this folder")
 // settings are what stays between two starts of the app.
 type settings struct {
 	Folders  []string            `json:"folders"`  // folders that the user added
+	Removed  []string            `json:"removed"`  // game folders that a scan leaves out, because the user removed them
 	Mods     map[string][]string `json:"mods"`     // game folder to the IDs of its active mods, in order
 	Versions map[string]string   `json:"versions"` // game and mod ID to the version of a downloaded mod
 	Wine     launch.Wine         `json:"wine"`
@@ -92,7 +94,15 @@ func (l *Library) writeJSON(name string, value any) error {
 	if err != nil {
 		return err
 	}
+	return l.writeFile(name, data)
+}
+
+// writeFile replaces a file in the folder of the library as a whole. The caller holds the lock.
+func (l *Library) writeFile(name string, data []byte) error {
 	path := filepath.Join(l.dir, name)
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
 	if err := os.WriteFile(path+".new", data, 0o644); err != nil {
 		return err
 	}
@@ -107,20 +117,56 @@ func (l *Library) Scan() {
 	l.addInstalls(game.Find(append(usualFolders(), folders...), scanLevels()))
 }
 
-// AddFolder searches a folder for games and remembers it.
+// AddFolder searches a folder for games and remembers it. This also brings back games in there that the user removed.
 func (l *Library) AddFolder(dir string) error {
 	installs := game.Find([]string{dir}, scanLevels())
 	if len(installs) == 0 {
 		return ErrNoGame
 	}
+	if err := l.rememberFolder(dir, installs); err != nil {
+		return err
+	}
 	l.addInstalls(installs)
+	return nil
+}
 
+func (l *Library) rememberFolder(dir string, installs []game.Install) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if slices.Contains(l.settings.Folders, dir) {
-		return nil
+	l.settings.Removed = slices.DeleteFunc(l.settings.Removed, func(removed string) bool {
+		return slices.ContainsFunc(installs, func(i game.Install) bool { return i.Dir == removed })
+	})
+	if !slices.Contains(l.settings.Folders, dir) {
+		l.settings.Folders = append(l.settings.Folders, dir)
 	}
-	l.settings.Folders = append(l.settings.Folders, dir)
+	return l.save()
+}
+
+// RemoveGame forgets a game and deletes its mods, also the user's own ones. The game itself stays on the computer.
+func (l *Library) RemoveGame(dir string) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	e := l.find(dir)
+	if e == nil {
+		return ErrNoGame
+	}
+	if e.running {
+		return ErrGameInUse
+	}
+	folders := []string{filepath.Join(plansDir, planName(dir))}
+	// All copies of a game have the same mods.
+	if !slices.ContainsFunc(l.games, func(other *entry) bool { return other.ID == e.ID && other != e }) {
+		folders = append(folders, filepath.Join(ownMods, e.ID), filepath.Join(officialMods, e.ID))
+		maps.DeleteFunc(l.settings.Versions, func(key, _ string) bool { return strings.HasPrefix(key, versionKey(e.ID, "")) })
+	}
+	for _, folder := range folders {
+		if err := os.RemoveAll(filepath.Join(l.dir, folder)); err != nil {
+			return err
+		}
+	}
+	delete(l.settings.Mods, dir)
+	l.settings.Removed = append(l.settings.Removed, dir)
+	l.games = slices.DeleteFunc(l.games, func(other *entry) bool { return other == e })
 	return l.save()
 }
 
@@ -135,7 +181,7 @@ func (l *Library) addInstalls(installs []game.Install) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	for _, e := range entries {
-		if l.find(e.Dir) == nil {
+		if l.find(e.Dir) == nil && !slices.Contains(l.settings.Removed, e.Dir) {
 			l.games = append(l.games, e)
 		}
 	}
@@ -254,8 +300,12 @@ func (l *Library) Check(dir string, ids []string) ([]mod.Conflict, error) {
 	return changes.Conflicts, nil
 }
 
-// ErrRunning is returned when a game that runs is started again.
-var ErrRunning = errors.New("the game is already running")
+var (
+	// ErrRunning is returned when a game that runs is started again.
+	ErrRunning = errors.New("the game is already running")
+	// ErrGameInUse is returned when a game that runs would be removed.
+	ErrGameInUse = errors.New("close the game before you remove it")
+)
 
 // Play starts a game with its active mods. It returns when the game has started.
 func (l *Library) Play(dir string) error {

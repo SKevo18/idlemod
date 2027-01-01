@@ -2,6 +2,8 @@
 
 > Replaces background music for all tracks with various familiar masterpieces.
 
+**Category:** Sound
+
 - [Steinzeit](https://www.youtube.com/watch?v=awm8k0A7E1c) - Flinstones (`track01.ogg`);
 - [Ägypten](https://www.youtube.com/watch?v=4qRZmFYdozY) - Tunak Tun Tun (`track05.ogg`, edited);
 - [Rom](https://www.youtube.com/watch?v=JLytgfFC348) - Stars of Tomorrow (`track03.ogg`);

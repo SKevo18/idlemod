@@ -2,6 +2,8 @@
 
 > Makes powerups more chaotic.
 
+**Category:** Items
+
 ## Changes
 
 - Hammer:

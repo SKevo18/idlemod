@@ -1,8 +1,10 @@
 package library
 
 import (
+	"crypto/sha1"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"maps"
 	"net/http"
@@ -250,7 +252,7 @@ func (g *fakeGitHub) tree() string {
 		entries = append(entries, entry{Path: folder, Type: "tree", SHA: hash})
 	}
 	for name, content := range g.files {
-		entries = append(entries, entry{Path: name, Type: "blob", Size: len(content)})
+		entries = append(entries, entry{Path: name, Type: "blob", SHA: fmt.Sprintf("%x", sha1.Sum([]byte(content))), Size: len(content)})
 	}
 	data, err := json.Marshal(map[string]any{"tree": entries})
 	if err != nil {
@@ -288,7 +290,7 @@ func TestDownloadMod(t *testing.T) {
 	l, g, data := withGitHub(t, map[string]string{
 		"mhk_3/README.md":                  "not a mod",
 		"mhk_3/other/README.md":            "# Other",
-		"mhk_2/fast/README.md":             "# Fast for Moorhuhn Kart 2\n> Quick",
+		"mhk_2/fast/README.md":             "# Fast for Moorhuhn Kart 2\n> Quick\n\n**Category:** Items",
 		"mhk_2/fast/source/a b/50% #1.txt": "one",
 		"mhk_2/fast/old.txt":               "old",
 		"mhk_2/lua/README.md":              "# A script",
@@ -302,7 +304,7 @@ func TestDownloadMod(t *testing.T) {
 	}
 	want := []Mod{
 		{ID: "lua", Title: "A script", Script: true, Official: true, Size: 10},
-		{ID: "fast", Title: "Fast", Description: "Quick", Usable: true, Official: true, Size: 40},
+		{ID: "fast", Title: "Fast", Description: "Quick", Category: "Items", Usable: true, Official: true, Size: 61},
 	}
 	if got := onlyGame(t, l).Inactive; !reflect.DeepEqual(got, want) {
 		t.Errorf("mods in the list:\n%+v\nwant\n%+v", got, want)
@@ -398,6 +400,144 @@ func TestRemoveMod(t *testing.T) {
 	}
 	if g := onlyGame(t, l); len(g.Active) != 0 {
 		t.Errorf("a mod that was removed is active again: %+v", g.Active)
+	}
+}
+
+func exists(path string) bool {
+	_, err := os.Stat(path)
+	return err == nil
+}
+
+func TestRemoveGame(t *testing.T) {
+	l, _, data := withGitHub(t, map[string]string{"mhk_2/a/README.md": "# A"})
+	t.Setenv("HOME", t.TempDir())
+	if err := l.RefreshMods(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if err := l.DownloadMod(t.Context(), "mhk_2", "a"); err != nil {
+		t.Fatal(err)
+	}
+	first := onlyGame(t, l)
+	own, official := filepath.Join(data, ownMods, "mhk_2"), filepath.Join(data, officialMods, "mhk_2")
+	write(t, filepath.Join(own, "mine", "README.md"), "# Mine")
+	write(t, filepath.Join(data, plansDir, planName(first.Dir), "idlemod.log"), "")
+	second := filepath.Join(t.TempDir(), "Kart 2")
+	installKart2(t, second)
+	if err := l.AddFolder(second); err != nil {
+		t.Fatal(err)
+	}
+	if err := l.SetMods(first.Dir, []string{"a"}); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := l.RemoveGame("elsewhere"); !errors.Is(err, ErrNoGame) {
+		t.Errorf("RemoveGame for an unknown game: %v; want ErrNoGame", err)
+	}
+	l.find(first.Dir).running = true
+	if err := l.RemoveGame(first.Dir); !errors.Is(err, ErrGameInUse) {
+		t.Errorf("RemoveGame while the game runs: %v; want ErrGameInUse", err)
+	}
+	l.find(first.Dir).running = false
+
+	if err := l.RemoveGame(first.Dir); err != nil {
+		t.Fatal(err)
+	}
+	if exists(filepath.Join(data, plansDir, planName(first.Dir))) {
+		t.Error("the files of the last start are still there")
+	}
+	if g := onlyGame(t, l); g.Dir != second || !exists(own) || !exists(official) {
+		t.Errorf("left is %s, its mods exist: %v, %v; want the other copy with all mods", g.Dir, exists(own), exists(official))
+	}
+
+	if err := l.RemoveGame(second); err != nil {
+		t.Fatal(err)
+	}
+	if exists(own) || exists(official) || len(l.settings.Versions) != 0 {
+		t.Errorf("mods exist: %v, %v, versions %v; want nothing", exists(own), exists(official), l.settings.Versions)
+	}
+	if !exists(filepath.Join(first.Dir, "MHK2-XXL.exe")) {
+		t.Error("RemoveGame deleted the game itself")
+	}
+	if err := l.DownloadMod(t.Context(), "mhk_2", "a"); err != nil || exists(official) {
+		t.Errorf("a download that ends after the removal: %v, left a mod: %v", err, exists(official))
+	}
+
+	// Neither this nor the next start of the app finds the games again, until the user adds their folder.
+	l.Scan()
+	repository := l.repository
+	again := open(t, data)
+	again.repository = repository
+	again.Scan()
+	for name, l := range map[string]*Library{"scan": l, "restart": again} {
+		if games, err := l.Games(); err != nil || len(games) != 0 {
+			t.Errorf("after a %s there are %d games, %v; want none", name, len(games), err)
+		}
+	}
+	if err := again.AddFolder(filepath.Dir(first.Dir)); err != nil {
+		t.Fatal(err)
+	}
+	if g := onlyGame(t, again); g.Dir != first.Dir || len(g.Active) != 0 || ids(g.Inactive)[0] != "a" || g.Inactive[0].Downloaded {
+		t.Errorf("after adding the folder again: %+v; want the game like a new one", g)
+	}
+}
+
+func TestIcons(t *testing.T) {
+	l, g, data := withGitHub(t, map[string]string{
+		"mhk_2/fast/README.md": "# Fast", "mhk_2/fast/icon.png": "first", "mhk_2/plain/README.md": "# Plain",
+	})
+	icon := func(want string) {
+		t.Helper()
+		if got, err := l.Icon(t.Context(), "mhk_2", "fast"); err != nil || string(got) != want {
+			t.Errorf("Icon() = %q, %v; want %q", got, err, want)
+		}
+	}
+	if err := l.RefreshMods(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	mods := onlyGame(t, l).Inactive
+	if mods[0].Icon == "" || mods[1].Icon != "" {
+		t.Errorf("icons %q and %q; want only one for the first mod", mods[0].Icon, mods[1].Icon)
+	}
+	icon("first")
+	g.broken = "mhk_2/fast/icon.png"
+	icon("first") // without internet
+
+	g.commit, g.broken, g.files["mhk_2/fast/icon.png"] = "c2", "", "second"
+	if err := l.RefreshMods(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if now := onlyGame(t, l).Inactive[0].Icon; now == mods[0].Icon {
+		t.Error("another picture has the same icon text, so the app would show the old one")
+	}
+	icon("second")
+	if err := l.DownloadMod(t.Context(), "mhk_2", "fast"); err != nil {
+		t.Fatal(err)
+	}
+	write(t, filepath.Join(data, officialMods, "mhk_2", "fast", "icon.png"), "downloaded")
+	icon("downloaded")
+	write(t, filepath.Join(data, ownMods, "mhk_2", "fast", "icon.png"), "own")
+	icon("own")
+
+	write(t, filepath.Join(data, ownMods, "icon.png"), "outside")
+	for _, name := range [][2]string{{"mhk_2", "plain"}, {"mhk_2", "gone"}, {"mhk_2", ".."}, {"..", "mods"}, {"mhk_2", "../mhk_2/fast"}, {"mhk_2", ""}} {
+		if got, err := l.Icon(t.Context(), name[0], name[1]); !errors.Is(err, ErrNoMod) {
+			t.Errorf("Icon(%q, %q) = %q, %v; want ErrNoMod", name[0], name[1], got, err)
+		}
+	}
+}
+
+// The commit can be the same after an update of the app, but the old app did not read everything.
+func TestListOfOlderApp(t *testing.T) {
+	l, g, data := withGitHub(t, map[string]string{"mhk_2/a/README.md": "# A\n\n**Category:** Items"})
+	write(t, filepath.Join(data, catalogFile), `{"commit": "c1", "mods": [{"game": "mhk_2", "mod": {"ID": "a", "Title": "A"}}]}`)
+	again := open(t, data)
+	again.repository = l.repository
+	again.games = l.games
+	if err := again.RefreshMods(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if got := onlyGame(t, again).Inactive[0].Category; got != "Items" {
+		t.Errorf("the category is %q at commit %s; want Items", got, g.commit)
 	}
 }
 

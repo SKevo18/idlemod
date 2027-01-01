@@ -194,14 +194,24 @@ func TestConfig(t *testing.T) {
 
 func TestDescribe(t *testing.T) {
 	m := newMod(t, "max", map[string]string{
-		ReadmeFile: "# Max's Retexture mod for Moorhuhn Kart: Extra\n\n> New looks\n> for everything.\n\n**Made by:** Max\n\n> Not this.\n",
+		ReadmeFile: "# Max's Retexture mod for Moorhuhn Kart: Extra\n\n> New looks\n> for everything.\n\n**Made by:** Max\n\n**Category:** Graphics\n\n> Not this.\n",
 		ScriptFile: "",
+		IconFile:   "picture",
 	})
-	if m.Title != "Max's Retexture" || m.Description != "New looks for everything." || m.Author != "Max" || !m.Script {
+	if m.Title != "Max's Retexture" || m.Description != "New looks for everything." || m.Author != "Max" ||
+		m.Category != "Graphics" || !m.Script || m.Icon == "" {
 		t.Errorf("got %+v", m)
 	}
-	if m := newMod(t, "plain", map[string]string{patchFile: ""}); m.Title != "plain" || m.Script {
+	if m := newMod(t, "plain", map[string]string{patchFile: ""}); m.Title != "plain" || m.Category != "" || m.Script || m.Icon != "" {
 		t.Errorf("got %+v", m)
+	}
+
+	path := filepath.Join(m.Dir, IconFile)
+	if err := os.WriteFile(path, []byte("another picture"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if changed, err := Load(m.Dir); err != nil || changed.Icon == m.Icon {
+		t.Errorf("another picture has the icon %q, %v; want a new text", changed.Icon, err)
 	}
 }
 

@@ -3,6 +3,7 @@
 A mod loader for the Moorhuhn games. Choose a game, turn on some mods and press Play.
 
 - Downloads mods one by one, from the ones in this repository
+- Sorts the mods of a game into categories and has a search for them
 - Finds installed games by itself, on Windows and in CrossOver bottles and Wine prefixes on macOS and Linux
 - Never changes the game folder, so there is nothing to back up or restore
 - Combines several mods in the order you choose, and shows where they get in each other's way
@@ -16,6 +17,19 @@ A mod loader for the Moorhuhn games. Choose a game, turn on some mods and press 
 Get the app for your system from the [releases](https://github.com/SKevo18/idlemod/releases) page. On Linux it needs GTK 4 and WebKitGTK 6.0. macOS blocks the first start, because the app is not notarized by Apple. Allow it in System Settings under Privacy & Security.
 
 Games on macOS and Linux need [CrossOver](https://www.codeweavers.com/crossover) or Wine. Games in a CrossOver bottle start with CrossOver, and games in a Wine prefix with the `wine` in your `PATH`. To use another Wine, or for games in any other folder, choose the Wine program in the settings. On macOS that can also be an app that contains Wine.
+
+## Find and remove games
+
+At each start, and when you press the refresh button, the app looks for games in these folders and some levels below them:
+
+| System | Folders |
+| --- | --- |
+| Windows | `C:\Program Files`, `C:\Program Files (x86)`, the games of Steam in both, `C:\Games`, `C:\GOG Games` |
+| macOS and Linux | Drive C of all CrossOver bottles, of `~/.wine` and of the prefixes in `~/.local/share/wineprefixes` |
+
+For a game in any other place, press "Add folder". You can choose the folder of a game, or a folder that contains several games. The app recognizes a game by the name of its program and the format of its archive, so the folder can have any name.
+
+To remove a game from the app, right-click it. This also deletes its mods, including your own ones, and its settings. The game itself stays on your computer, and "Add folder" brings it back.
 
 ## Supported games
 
@@ -88,7 +102,7 @@ The folder `ghosts` then has all the runs. To remove a run, stop the server and 
 
 ## Make mods
 
-[mods/README.md](./mods/README.md) explains how a mod is built. Your own mods go into the folder that the app opens with the folder button next to "Active mods".
+[mods/README.md](./mods/README.md) explains how a mod is built. Your own mods go into the folder that the app opens with the folder button next to "Play".
 
 To look into a game, unpack its archive with the command-line tool, which is also on the releases page:
 

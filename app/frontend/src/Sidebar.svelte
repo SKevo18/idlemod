@@ -2,24 +2,36 @@
   import type { Game } from "../bindings/github.com/SKevo18/idlemod/internal/library";
   import Icon from "./Icon.svelte";
 
-  let { games, selected, scanning, onselect, onadd, onscan, onsettings }: {
+  let { games, selected, scanning, onselect, onmenu, onadd, onscan, onsettings }: {
     games: Game[];
     selected?: string;
     scanning: boolean;
     onselect: (dir: string) => void;
+    onmenu: (dir: string, x: number, y: number) => void;
     onadd: () => void;
     onscan: () => void;
     onsettings?: () => void;
   } = $props();
 
   const isTwice = (game: Game) => games.filter((g) => g.id === game.id).length > 1;
+
+  function openMenu(event: MouseEvent, game: Game) {
+    event.preventDefault();
+    onmenu(game.dir, event.clientX, event.clientY);
+  }
 </script>
 
 <nav>
   <ul>
     {#each games as game (game.dir)}
       <li>
-        <button class="game" aria-current={game.dir === selected} title={game.dir} onclick={() => onselect(game.dir)}>
+        <button
+          class="game"
+          aria-current={game.dir === selected}
+          title={game.dir}
+          onclick={() => onselect(game.dir)}
+          oncontextmenu={(event) => openMenu(event, game)}
+        >
           {#if game.icon}
             <img src={game.icon} alt="" />
           {:else}
