@@ -29,6 +29,10 @@
   let problem = $state("");
   let list: HTMLUListElement | undefined = $state();
   let dragged = $state("");
+  // The width of the scrollbar, if it takes away room. The rows still end below the button for playing.
+  let outer = $state(0);
+  let inner = $state(0);
+  const scrollbar = $derived(outer - inner);
 
   const problems = $derived([...(problem ? [problem] : []), ...(game.running ? [] : (game.problems ?? []))]);
 
@@ -174,7 +178,7 @@
     </div>
   {/if}
 
-  <div class="scroll">
+  <div class="scroll" bind:offsetWidth={outer} bind:clientWidth={inner} style:--scrollbar="{scrollbar}px">
     {#each problems as text}
       <div class="problem" role="status"><Icon name="warning" /><p>{text}</p></div>
     {/each}
@@ -358,7 +362,7 @@
   .scroll {
     flex: 1;
     overflow-y: auto;
-    padding: 0 var(--page) var(--page);
+    padding: 0 calc(var(--page) - var(--scrollbar)) var(--page) var(--page);
   }
 
   .problem {
