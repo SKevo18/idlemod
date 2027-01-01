@@ -1,5 +1,6 @@
 -- Starts a time trial with the ghost of another player or without one, and puts everything back after it.
 local ffi = require "ffi"
+local ghosts = require "online.ghosts"
 local hud = require "games.mhk_2.hud"
 local menu = require "mod.menu"
 local phantom_file = require "mod.phantom_file"
@@ -60,6 +61,13 @@ hud.on_draw(function()
             if x then hud.nametag(session.ghost.name, x, y, distance) end
         end
     end
+end)
+
+-- What happened to the run, until the pages with the results come.
+hud.on_draw(function()
+    local race, news = mhk2.race(), ghosts.news()
+    if not race or not news or race.phase > mhk2.phases.finished then return end
+    if mhk2.parameters().mode == mhk2.modes.time_trial then hud.write_news{news} end
 end)
 
 return trial

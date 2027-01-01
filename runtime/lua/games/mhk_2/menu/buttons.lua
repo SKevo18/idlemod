@@ -33,8 +33,9 @@ end
 
 local taken = {}                      -- by page
 
--- Takes over a button of the game on a page. label(menu) returns its text with tags, or nil while it stays as it is,
--- and press(menu) runs in place of what the game does.
+-- Takes over a button of the game on a page. label(menu) returns its text with tags, or nil while it stays as it is. If
+-- it also returns true, the button only informs, and the player cannot choose it. press(menu) runs in place of what the
+-- game does.
 function buttons.take_button(number, item, label, press) taken[number] = {item = item, label = label, press = press} end
 
 local function to_string(value)
@@ -43,8 +44,11 @@ end
 
 local function label_button(current)
     local button = taken[current.page]
-    local label = button and button.label(current)
+    if not button then return end
+    local label, only_informs = button.label(current)
     if not label or button.item >= current.items_end - current.items then return end
+    current.items[button.item].kind = only_informs and menu.LABEL or menu.BUTTON
+    if only_informs and current.selected == button.item then current.selected = 0 end
     local shown = current.items[button.item].text
     if to_string(shown) == label then return end
     local bytes = ffi.new("char[?]", #label + 1, label)
@@ -64,7 +68,7 @@ end)
 local selected, selected_page
 
 local function press_button(current, press)
-    if menu.is_pressed("menu select") then
+    if press and menu.is_pressed("menu select") then
         mhk2.play("MENU_click")
         press(current)
     end
@@ -75,14 +79,16 @@ restomod.hook(symbols.navigate, function(original, current, seconds)
     original(current, seconds)
     selected, selected_page = current.selected, current.page
     local button = taken[current.page]
+    local label, only_informs
+    if button and button.item == selected then label, only_informs = button.label(current) end
     if current.page == MAIN_PAGE and main_button and current == mhk2.menu() then
         if selected == MAIN_BUTTON then
             press_button(current, main_button.press)
         elseif selected > MAIN_BUTTON then
             current.selected = selected - 1
         end
-    elseif button and button.item == selected and button.label(current) then
-        press_button(current, button.press)
+    elseif label then
+        press_button(current, not only_informs and button.press or nil)
     else
         selected = nil
     end

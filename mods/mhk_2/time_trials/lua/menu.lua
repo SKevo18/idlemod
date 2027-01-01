@@ -7,12 +7,12 @@ local menu = require "games.mhk_2.menu"
 local game_texts = require "games.mhk_2.menu.texts"
 local buttons = require "games.mhk_2.menu.buttons"
 local pages = require "games.mhk_2.menu.pages"
+local finish = require "mod.finish"
 local mhk2 = restomod.game
 local text, heading, small, small_item = mhk2.to_text, game_texts.heading, game_texts.small, game_texts.small_item
 
 local TIMES, TIMES_CHANGED, RESULT = 0x17, 0x18, 0x0F -- pages of the game: the times of time trials, and after a race
 local LOAD_BUTTON, SEND_BUTTON = 2, 1                 -- their items for phantoms, from 0
-local GREY = "<color 128 128 128 255>%s</color>"
 local PALE = "<color 200 200 200 255>%s</color>"
 local LINES = 8                                       -- entries on each page of the leaderboard
 local SETTINGS_X, LIST_X = -235, 165                  -- the middle of both columns, from the middle of the picture
@@ -91,11 +91,12 @@ for _, number in ipairs{TIMES, TIMES_CHANGED} do
     end)
 end
 
--- After a time trial. The button also says how the last answer of the server was.
+-- After a time trial. It says what happened to the run, and it is a button while the player can submit it.
 buttons.take_button(RESULT, SEND_BUTTON, function()
     if mhk2.parameters().mode ~= mhk2.modes.time_trial then return end
-    local label = small_item(text(ghosts.message() or texts.submit), 0.8)
-    return ghosts.has_run() and label or GREY:format(label)
+    if finish.has_cheated() then return heading(small(text(texts.cheat), 0.8)), true end
+    if ghosts.has_run() then return small_item(text(ghosts.message() or texts.submit), 0.8) end
+    return heading(small(text(ghosts.message() or texts.broken), 0.8)), true
 end, ghosts.submit)
 
 local function show(view)

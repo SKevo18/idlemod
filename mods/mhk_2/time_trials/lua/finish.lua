@@ -1,10 +1,13 @@
--- Gives each time trial that the player finishes to the shared code, with the drive that the game has recorded.
+-- Tells the shared code when a time trial starts, and gives it each one that the player finishes, with the drive that
+-- the game has recorded.
 local ffi = require "ffi"
 local ghosts = require "online.ghosts"
 local mhk2 = restomod.game
 local symbols = mhk2.symbols
 
 local FRAME = ffi.sizeof("mhk2_phantom_frame")
+
+local finish = {}
 
 local recorder = restomod.func(symbols.recorder)
 
@@ -29,6 +32,15 @@ restomod.hook(symbols.has_typed, function(original, keyboard, word)
     local result = original(keyboard, word)
     if result then has_cheated = true end
     return result
+end)
+
+-- Whether the last time trial has no time for this reason.
+function finish.has_cheated() return has_cheated end
+
+-- The game does this after the loading and for "repeat the race", and it empties the recording here.
+restomod.hook(symbols.reset_race, function(original, race)
+    original(race)
+    if mhk2.parameters().mode == mhk2.modes.time_trial then ghosts.started() end
 end)
 
 local function milliseconds(seconds) return math.floor(seconds * 1000 + 0.5) end
@@ -56,3 +68,5 @@ restomod.hook(symbols.add_high_score, function(original, menu, number)
     if mhk2.parameters().mode == mhk2.modes.time_trial then ghosts.suggest_name(mhk2.from_text(menu.typed_name)) end
     original(menu, number)
 end)
+
+return finish

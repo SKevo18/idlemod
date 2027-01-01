@@ -18,7 +18,7 @@ local set_font, draw_text = restomod.func(symbols.set_font), restomod.func(symbo
 local drawer, width, height
 
 -- on_draw(function(width, height) ... end) runs while the game draws its numbers. The size is in pixels. Only then
--- write and nametag work.
+-- write, write_news and nametag work.
 local draw = restomod.event()
 hud.on_draw = draw.add
 
@@ -28,6 +28,11 @@ function hud.write(value, x, y, size, align, font)
     drawer.align = align
     if align == hud.MIDDLE then x = x - width / 2 elseif align == hud.RIGHT then x = x - width end
     draw_text(drawer, ("<scale %.2f>%s</scale>"):format(size, text(value)), x, y)
+end
+
+-- Writes texts below each other in the upper middle, for news that the player can read while driving.
+function hud.write_news(texts)
+    for i, value in ipairs(texts) do hud.write(value, width / 2, (100 + i * 28) * height / 600, 0.6, hud.MIDDLE) end
 end
 
 -- Where the name of a kart belongs: x, y in pixels and the distance, or nil if the kart is behind the camera.
