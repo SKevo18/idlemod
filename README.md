@@ -7,6 +7,7 @@ A mod loader for older games. Choose a game, turn on some mods and press Play. M
 - Finds installed games by itself, on Windows and in CrossOver bottles and Wine prefixes on macOS and Linux
 - Never changes the game folder, so there is nothing to back up or restore
 - Combines several mods in the order you choose, and shows where they get in each other's way
+- Has settings for many mods, such as sliders for the speed of a missile or the weight of the karts
 - Runs scripts inside the game that can change how it works, not only how it looks
 - Has a cheat menu for almost every game, in a console that opens with the key left of the 1
 - Adds online races to Moorhuhn Kart Extra, 2, 3 and Thunder
@@ -67,7 +68,7 @@ Scripts need the exact version of a game that [runtime/lua/games/index.lua](./ru
 
 The mod `multiplayer` for Moorhuhn Kart Extra, 2, 3 and Thunder adds a button "Multiplayer" to the main menu of the game. Choose a name and a driver, and then:
 
-- **Quick play** joins the public lobby. When it is full, the server opens another one.
+- **Quick play** joins the public lobby. When it is full, the server opens another one. It is only open without cheats and without mods whose changed values make the races unfair.
 - **A private room** has a code of 5 characters for your friends. Its host chooses the laps and the class, and starts each race. The host also chooses if the players vote for the tracks or if they come at random. At random, each track comes once before one comes again.
 
 A vote takes 10 seconds. If nobody votes or if there is a draw, chance decides.
