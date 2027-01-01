@@ -14,6 +14,11 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"golang.org/x/crypto/bcrypt"
+
+	"github.com/SKevo18/restomod/internal/accounts"
+	"github.com/SKevo18/restomod/internal/setup"
 )
 
 var testGame = &Game{ID: "test", Name: "Test Kart", Drivers: []string{"x", "y"}, Tracks: []string{"Hill", "Lake"},
@@ -22,9 +27,10 @@ var testGame = &Game{ID: "test", Name: "Test Kart", Drivers: []string{"x", "y"},
 const testBoard = "game=test&track=1&class=2&laps=3"
 
 type site struct {
-	t     *testing.T
-	url   string
-	store *Store
+	t        *testing.T
+	url      string
+	store    *Store
+	accounts *accounts.Accounts
 }
 
 func newSite(t *testing.T, folder string, maxBytes int64) *site {
@@ -33,12 +39,15 @@ func newSite(t *testing.T, folder string, maxBytes int64) *site {
 	if err != nil {
 		t.Fatal(err)
 	}
-	server := httptest.NewServer(NewServer(map[string]*Game{"test": testGame}, store, "X-Real-IP").Handler())
+	moderators := accounts.New(filepath.Join(folder, "accounts.json"))
+	moderators.Cost = bcrypt.MinCost
+	games := map[string]*Game{"test": testGame}
+	server := httptest.NewServer(NewServer(games, store, moderators, "X-Real-IP").Handler())
 	t.Cleanup(func() {
 		server.Close()
 		store.Close()
 	})
-	return &site{t, server.URL, store}
+	return &site{t, server.URL, store, moderators}
 }
 
 func (s *site) do(method, path, address string, body []byte) (int, string) {
@@ -164,6 +173,11 @@ func TestRefusedRuns(t *testing.T) {
 		{"text as time", strings.Replace(run, "time=60000", "time=NaN", 1), []byte("x"), 400, "run"},
 		{"empty name", strings.Replace(run, "name=A", "name=%20%00", 1), []byte("x"), 400, "run"},
 		{"no recording", run, nil, 400, "run"},
+		{"only a setup", run + "&setup=2", []byte("{}"), 400, "run"},
+		{"setup longer than the body", run + "&setup=99", []byte("{}x"), 400, "run"},
+		{"negative setup", run + "&setup=-1", []byte("{}x"), 400, "run"},
+		{"setup that is no JSON", run + "&setup=2", []byte("{x}"), 400, "run"},
+		{"large setup", run + fmt.Sprintf("&setup=%d", setup.MaxSize+1), make([]byte, setup.MaxSize+2), 400, "run"},
 		{"large recording", run, make([]byte, maxRecording+1), 413, "large"},
 		{"no space", run, make([]byte, 101), 507, "space"},
 	}

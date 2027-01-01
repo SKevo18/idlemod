@@ -1,0 +1,16 @@
+{{template "head" .}}
+<h2>Moderators</h2>
+{{with .Content}}{{if .Password}}<p>The password of <b>{{.Name}}</b> is <b><tt>{{.Password}}</tt></b><br>
+<small>It is only shown now. The moderator can change it after the login.</small></p>
+{{end}}<form method="post" action="/moderators">
+<table border="1" cellpadding="6" cellspacing="0" bgcolor="#FFFFFF">
+<tr bgcolor="#FFCC00"><th>Name</th><th>Since</th><th></th></tr>
+{{range .Accounts}}<tr><td>{{.Name}}</td><td nowrap>{{day .Created}}</td><td>{{if ne .Name "root"}}<button name="remove" value="{{.Name}}">Remove</button>{{end}}</td></tr>
+{{end}}</table>
+</form>
+<h3>Add a moderator</h3>
+{{with .Problem}}<p><font color="#CC0000"><b>{{.}}</b></font></p>
+{{end}}<form method="post" action="/moderators">
+<p><label><b>Name:</b> <input name="name" size="20" maxlength="20" pattern="[a-z0-9]{2,20}" title="2 to 20 small letters or digits" autocapitalize="none" autocomplete="off" required></label> <input type="submit" value="Add"></p>
+</form>
+{{end}}{{template "foot" .}}

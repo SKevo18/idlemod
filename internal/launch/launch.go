@@ -21,6 +21,7 @@ import (
 	"github.com/SKevo18/restomod/internal/archive"
 	"github.com/SKevo18/restomod/internal/game"
 	"github.com/SKevo18/restomod/internal/mod"
+	"github.com/SKevo18/restomod/internal/setup"
 )
 
 //go:embed all:runtime
@@ -106,7 +107,6 @@ type Plan struct {
 	Install   game.Install
 	Dir       string // holds the manifest, the settings, the new data and the log
 	Manifest  string // empty when no mod changes files
-	Settings  string // empty when no mod has changed values
 	Scripts   []string
 	Conflicts []mod.Conflict
 }
@@ -150,10 +150,15 @@ func Prepare(install game.Install, mods []mod.Mod, dir string) (*Plan, error) {
 	return plan, writeParts(parts, plan.Manifest, filepath.Join(dir, dataName))
 }
 
-// writeSettings writes the changed values of the mods for the scripts, if there are any.
+// writeSettings writes what the scripts need to know about the mods. The setup is a text, because scripts only pass it
+// on.
 func (p *Plan) writeSettings(mods []mod.Mod) error {
 	values, unfair := map[string]map[string]any{}, []string{}
+	var used []setup.Mod
 	for _, m := range mods {
+		used = append(used, setup.Mod{
+			ID: m.ID, Title: m.Title, Version: m.Version, Edited: m.Edited, Values: m.ValueTexts(),
+		})
 		if len(m.Values) > 0 {
 			values[m.ID] = m.Values
 		}
@@ -161,15 +166,15 @@ func (p *Plan) writeSettings(mods []mod.Mod) error {
 			unfair = append(unfair, m.Title)
 		}
 	}
-	if len(values) == 0 {
-		return nil
-	}
-	data, err := json.Marshal(map[string]any{"values": values, "unfair": unfair})
+	usedJSON, err := json.Marshal(setup.New(used))
 	if err != nil {
 		return err
 	}
-	p.Settings = filepath.Join(p.Dir, settingsName)
-	return os.WriteFile(p.Settings, data, 0o644)
+	data, err := json.Marshal(map[string]any{"values": values, "unfair": unfair, "setup": string(usedJSON)})
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(p.Dir, settingsName), data, 0o644)
 }
 
 // writeParts writes the new data into one file, and a manifest that says where each piece of the game's files is.
@@ -208,12 +213,10 @@ func (p *Plan) Command(launcher string, wine Wine) (*exec.Cmd, error) {
 	if err != nil {
 		return nil, err
 	}
-	args := []string{host.path(launcher), "--log", host.path(filepath.Join(p.Dir, logName))}
+	args := []string{host.path(launcher), "--log", host.path(filepath.Join(p.Dir, logName)),
+		"--settings", host.path(filepath.Join(p.Dir, settingsName))}
 	if p.Manifest != "" {
 		args = append(args, "--files", host.path(p.Manifest))
-	}
-	if p.Settings != "" {
-		args = append(args, "--settings", host.path(p.Settings))
 	}
 	args = append(args, host.path(p.Install.ExePath()))
 	for _, dir := range p.Scripts {

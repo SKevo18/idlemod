@@ -19,7 +19,8 @@ import (
 	"strings"
 	"sync"
 	"time"
-	"unicode"
+
+	"github.com/SKevo18/restomod/internal/cleantext"
 )
 
 const (
@@ -302,16 +303,7 @@ func (c *client) setProfile(r request) {
 }
 
 // CleanName keeps the letters of a name that every game can show. The result can be empty.
-func CleanName(name string) string {
-	name = strings.Map(func(r rune) rune {
-		if r == unicode.ReplacementChar || !unicode.IsPrint(r) {
-			return -1
-		}
-		return r
-	}, name)
-	letters := []rune(strings.Join(strings.Fields(name), " "))
-	return strings.TrimSpace(string(letters[:min(len(letters), maxNameLetters)]))
-}
+func CleanName(name string) string { return cleantext.Line(name, maxNameLetters) }
 
 // freeName adds a number to a name that somebody in the lobby has.
 func freeName(name string, others []*player) string {

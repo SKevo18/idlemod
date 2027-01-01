@@ -377,6 +377,9 @@ func (l *Library) Play(dir string) error {
 			return fmt.Errorf("%s is a script, which this version of the game does not support", mods[i].Title)
 		}
 	}
+	if err := l.identify(e.ID, mods); err != nil {
+		return err
+	}
 	launcher, err := launch.Extract(filepath.Join(l.dir, runtimeDir))
 	if err != nil {
 		return err

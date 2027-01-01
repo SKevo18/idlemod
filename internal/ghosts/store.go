@@ -1,8 +1,6 @@
 package ghosts
 
 import (
-	"bufio"
-	"bytes"
 	"cmp"
 	"crypto/hmac"
 	"crypto/rand"
@@ -19,6 +17,8 @@ import (
 	"strconv"
 	"sync"
 	"time"
+
+	"github.com/SKevo18/restomod/internal/setup"
 )
 
 // A Board is a leaderboard. Only runs with the same track, class and laps can be compared.
@@ -38,8 +38,9 @@ type Run struct {
 	Time    int       `json:"time"`    // milliseconds
 	Address string    `json:"address"` // see Store.HashAddress
 	Date    time.Time `json:"date"`
-	Size    int       `json:"size"` // of the recording
-	Sum     string    `json:"sum"`  // SHA-256 of the recording
+	Size    int       `json:"size"`           // of the recording
+	Sum     string    `json:"sum"`            // SHA-256 of the recording
+	Setup   int       `json:"setup,omitzero"` // size of the setup, or 0 if the game did not send one
 }
 
 // ShortAddress is the part of the hash that everybody can see.
@@ -49,8 +50,9 @@ type player struct{ name, address string }
 
 // A ranking has the runs of a board, the fastest first.
 type ranking struct {
-	all  []*Run
-	best []*Run // only the fastest one of each player
+	all    []*Run
+	best   []*Run // only the fastest one of each player
+	hidden []*Run // the ones that a moderator has hidden, which are not in the other lists
 }
 
 func compareRuns(a, b *Run) int { return cmp.Or(cmp.Compare(a.Time, b.Time), cmp.Compare(a.ID, b.ID)) }
@@ -73,35 +75,30 @@ func (b *ranking) add(r *Run) {
 	b.best = insertRun(b.best, r)
 }
 
-func (b *ranking) list(all bool) []*Run {
-	if all {
-		return b.all
-	}
-	return b.best
-}
-
 var errFull = errors.New("the server has no space for more ghosts")
 
-// A Store keeps the runs in a folder. The file runs.jsonl has a line for each run, the folder files has the recordings,
-// and the file secret has the key for the hashes of the addresses. To remove a run, delete its line while the server is
-// not running.
+// A Store keeps the runs in a folder. The file runs.jsonl has a line for each run, and flags.jsonl one for each change
+// of a flag. The folder files has the recordings and the setups, and the file secret has the key for the hashes of the
+// addresses. To remove a run, delete its line while the server is not running.
 type Store struct {
 	folder   string
 	maxBytes int64
 	secret   []byte
 
 	mu       sync.RWMutex
-	log      *os.File // runs.jsonl
-	logSize  int64
+	runLog   *journal
+	flagLog  *journal
 	runs     map[int]*Run
+	flags    map[int]*Flag // by the ID of the run
 	rankings map[Board]*ranking
 	lastID   int
-	bytes    int64 // of all recordings
+	bytes    int64 // of all recordings and setups
 }
 
-// Open reads the runs in a folder or starts a new one. maxBytes limits the size of all recordings.
+// Open reads the runs in a folder or starts a new one. maxBytes limits the size of all recordings and setups.
 func Open(folder string, maxBytes int64) (*Store, error) {
-	s := &Store{folder: folder, maxBytes: maxBytes, runs: map[int]*Run{}, rankings: map[Board]*ranking{}}
+	s := &Store{folder: folder, maxBytes: maxBytes, runs: map[int]*Run{}, flags: map[int]*Flag{},
+		rankings: map[Board]*ranking{}}
 	if err := os.MkdirAll(filepath.Join(folder, "files"), 0o700); err != nil {
 		return nil, err
 	}
@@ -109,36 +106,25 @@ func Open(folder string, maxBytes int64) (*Store, error) {
 	if s.secret, err = readSecret(filepath.Join(folder, "secret")); err != nil {
 		return nil, err
 	}
-	path := filepath.Join(folder, "runs.jsonl")
-	content, err := os.ReadFile(path)
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+	if s.flagLog, err = openJournal(filepath.Join(folder, "flags.jsonl"), s.readFlag); err != nil {
 		return nil, err
 	}
-	// The server can stop in the middle of a line. Its run was never confirmed to anybody.
-	whole := content[:bytes.LastIndexByte(content, '\n')+1]
-	lines := bufio.NewScanner(bytes.NewReader(whole))
-	for number := 1; lines.Scan(); number++ {
-		r := &Run{}
-		if err := json.Unmarshal(lines.Bytes(), r); err != nil {
-			return nil, fmt.Errorf("read line %d of %s: %w", number, path, err)
-		}
-		if len(r.Address) < 8 || s.runs[r.ID] != nil {
-			return nil, fmt.Errorf("read line %d of %s: the run is not complete or there twice", number, path)
-		}
-		s.keep(r)
-	}
-	if err := lines.Err(); err != nil {
-		return nil, fmt.Errorf("read %s: %w", path, err)
-	}
-	// Without O_APPEND, because Windows cannot shorten a file that is open for appending.
-	if s.log, err = os.OpenFile(path, os.O_CREATE|os.O_WRONLY, 0o600); err != nil {
-		return nil, err
-	}
-	s.logSize = int64(len(whole))
-	if err := s.log.Truncate(s.logSize); err != nil {
-		return nil, errors.Join(err, s.log.Close())
+	if s.runLog, err = openJournal(filepath.Join(folder, "runs.jsonl"), s.readRun); err != nil {
+		return nil, errors.Join(err, s.flagLog.file.Close())
 	}
 	return s, nil
+}
+
+func (s *Store) readRun(line []byte) error {
+	r := &Run{}
+	if err := json.Unmarshal(line, r); err != nil {
+		return err
+	}
+	if len(r.Address) < 8 || s.runs[r.ID] != nil {
+		return errors.New("the run is not complete or there twice")
+	}
+	s.keep(r)
+	return nil
 }
 
 func readSecret(path string) ([]byte, error) {
@@ -155,16 +141,26 @@ func readSecret(path string) ([]byte, error) {
 }
 
 // Close ends the writing.
-func (s *Store) Close() error { return s.log.Close() }
+func (s *Store) Close() error { return errors.Join(s.runLog.file.Close(), s.flagLog.file.Close()) }
 
 func (s *Store) keep(r *Run) {
 	s.runs[r.ID] = r
 	s.lastID = max(s.lastID, r.ID)
-	s.bytes += int64(r.Size)
+	s.bytes += int64(r.Size + r.Setup)
 	if s.rankings[r.Board] == nil {
 		s.rankings[r.Board] = &ranking{}
 	}
-	s.rankings[r.Board].add(r)
+	s.rank(r)
+}
+
+// rank puts a run into the ranking of its board.
+func (s *Store) rank(r *Run) {
+	board := s.rankings[r.Board]
+	if s.isHidden(r) {
+		board.hidden = insertRun(board.hidden, r)
+	} else {
+		board.add(r)
+	}
 }
 
 // HashAddress turns an IP address into a text that tells players apart. Without the secret, trying all addresses would
@@ -184,10 +180,21 @@ func (s *Store) filePath(id int) string {
 	return filepath.Join(s.folder, "files", strconv.Itoa(id))
 }
 
-// Add saves a run with its recording and returns it with its ID and date. The same run again gives the one that is there.
-func (s *Store) Add(r Run, recording []byte) (*Run, error) {
+func (s *Store) setupPath(id int) string { return s.filePath(id) + ".json" }
+
+// Add saves a run with its recording and its setup, which can be nil. It returns the run with its ID and date. The same
+// run again gives the one that is there.
+func (s *Store) Add(r Run, recording []byte, used *setup.Setup) (*Run, error) {
 	sum := sha256.Sum256(recording)
 	r.Sum, r.Size, r.Date = hex.EncodeToString(sum[:]), len(recording), time.Now().UTC().Truncate(time.Second)
+	var setupJSON []byte
+	if used != nil {
+		var err error
+		if setupJSON, err = json.Marshal(used); err != nil {
+			return nil, err
+		}
+		r.Setup = len(setupJSON)
+	}
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -195,53 +202,83 @@ func (s *Store) Add(r Run, recording []byte) (*Run, error) {
 		same := func(other *Run) bool {
 			return other.Time == r.Time && other.Sum == r.Sum && other.Name == r.Name && other.Address == r.Address
 		}
-		if i := slices.IndexFunc(known.all, same); i >= 0 {
-			return known.all[i], nil
+		for _, list := range [][]*Run{known.all, known.hidden} {
+			if i := slices.IndexFunc(list, same); i >= 0 {
+				return list[i], nil
+			}
 		}
 	}
-	if s.bytes+int64(r.Size) > s.maxBytes {
+	if s.bytes+int64(r.Size+r.Setup) > s.maxBytes {
 		return nil, errFull
 	}
 	r.ID = s.lastID + 1
-	line, err := json.Marshal(r)
-	if err != nil {
-		return nil, err
-	}
 	if err := os.WriteFile(s.filePath(r.ID), recording, 0o600); err != nil {
 		return nil, err
 	}
-	n, err := s.log.WriteAt(append(line, '\n'), s.logSize)
-	if err != nil {
-		return nil, errors.Join(err, s.log.Truncate(s.logSize))
+	if r.Setup > 0 {
+		if err := os.WriteFile(s.setupPath(r.ID), setupJSON, 0o600); err != nil {
+			return nil, err
+		}
 	}
-	s.logSize += int64(n)
+	if err := s.runLog.add(r); err != nil {
+		return nil, err
+	}
 	s.keep(&r)
 	return &r, nil
 }
 
-// Rank returns the place of a run, starting at 1. A slower run of the same player has no place among the best ones, so
-// it gets the one that it would have.
-func (s *Store) Rank(r *Run, all bool) int {
+// Rank returns the place of a run among the best ones of all players, starting at 1. A slower run of the same player
+// has no place there, and a hidden run has none at all, so they get the one that they would have.
+func (s *Store) Rank(r *Run) int {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	i, _ := slices.BinarySearchFunc(s.rankings[r.Board].list(all), r, compareRuns)
+	i, _ := slices.BinarySearchFunc(s.rankings[r.Board].best, r, compareRuns)
 	return i + 1
 }
 
-// Page returns up to limit runs of a board from a position on, and the number of all its runs.
-func (s *Store) Page(b Board, all bool, from, limit int) ([]*Run, int) {
+// Page returns up to limit runs of a board from a position on, and the number of all its runs. With hidden ones, these
+// are between the others but have no rank.
+func (s *Store) Page(b Board, all, withHidden bool, from, limit int) ([]Place, int) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	known := s.rankings[b]
 	if known == nil {
 		return nil, 0
 	}
-	list := known.list(all)
-	from = min(max(from, 0), len(list))
-	return slices.Clone(list[from:min(from+limit, len(list))]), len(list)
+	list := known.best
+	if all {
+		list = known.all
+	}
+	if withHidden {
+		list = slices.Concat(list, known.hidden)
+		slices.SortFunc(list, compareRuns)
+	}
+	var places []Place
+	rank := 0
+	for i, r := range list[:min(from+limit, len(list))] {
+		p := Place{Run: r, Flag: s.flags[r.ID]}
+		if !s.isHidden(r) {
+			rank++
+			p.Rank = rank
+		}
+		if i >= from {
+			places = append(places, p)
+		}
+	}
+	return places, len(list)
 }
 
-// Count returns the number of runs on the boards that a function chooses.
+// Hidden returns the number of hidden runs of a board.
+func (s *Store) Hidden(b Board) int {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	if known := s.rankings[b]; known != nil {
+		return len(known.hidden)
+	}
+	return 0
+}
+
+// Count returns the number of runs on the boards that a function chooses, without the hidden ones.
 func (s *Store) Count(counts func(Board) bool) int {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -263,4 +300,16 @@ func (s *Store) Recording(id int) ([]byte, error) {
 		return nil, fs.ErrNotExist
 	}
 	return os.ReadFile(s.filePath(id))
+}
+
+// Setup returns the setup of a run, or nil if the game did not send one.
+func (s *Store) Setup(r *Run) (*setup.Setup, error) {
+	if r.Setup == 0 {
+		return nil, nil
+	}
+	data, err := os.ReadFile(s.setupPath(r.ID))
+	if err != nil {
+		return nil, err
+	}
+	return setup.Parse(data)
 }

@@ -1,0 +1,9 @@
+{{template "head" .}}
+<h2>{{.Title}}</h2>
+{{with .Content}}{{if .Lines}}<table border="1" cellpadding="4" cellspacing="0" bgcolor="#FFFFFF">
+<tr bgcolor="#FFCC00"><th>Date</th><th>Game</th><th>Track</th><th>Name</th><th>Time</th><th>Rank</th><th>Mods</th><th>Flag</th></tr>
+{{range .Lines}}<tr{{if .Flag}} bgcolor="#FFDDDD"{{end}}><td nowrap>{{.Date}}</td><td nowrap>{{.Game.Name}}</td><td nowrap><a href="{{.Board}}">{{.Track}}</a><br><small>{{.Class}}, {{.Laps}} laps</small></td><td>{{template "player" .}}</td><td align="right"><b>{{clock .Time}}</b></td><td align="right">{{if .Rank}}{{.Rank}}{{end}}</td><td>{{template "mods" .}}</td><td><a href="/runs/{{.ID}}">{{if .Flag}}Change{{else}}Flag{{end}}</a></td></tr>
+{{end}}</table>
+<p>{{if .Before}}<a href="{{.Before}}">&lt;&lt; Newer</a> | {{end}}{{.First}} to {{.Last}} of {{.Total}}{{if .After}} | <a href="{{.After}}">Older &gt;&gt;</a>{{end}}</p>
+{{else}}<p><b>There are no runs here.</b></p>
+{{end}}{{end}}{{template "foot" .}}

@@ -1,8 +1,8 @@
-{{template "head" "Moorhuhn Kart Ghosts"}}
+{{template "head" .}}
 <p>The fastest time trials. Download the ghost of a run in the game and race against it.</p>
 <table border="1" cellpadding="6" cellspacing="0" bgcolor="#FFFFFF">
 <tr bgcolor="#FFCC00"><th>Game</th><th>Runs</th></tr>
-{{range .}}<tr><td><a href="/{{.ID}}">{{.Name}}</a></td><td align="right">{{.Runs}}</td></tr>
+{{range .Content}}<tr><td><a href="/{{.ID}}">{{.Name}}</a></td><td align="right">{{.Runs}}</td></tr>
 {{end}}</table>
 <br>
-{{template "foot"}}
+{{template "foot" .}}

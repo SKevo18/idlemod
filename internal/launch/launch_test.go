@@ -159,34 +159,36 @@ func TestPrepareWithoutFiles(t *testing.T) {
 
 func TestPrepareSettings(t *testing.T) {
 	install := installKart2(t, filepath.Join(t.TempDir(), "drive_c", "Kart 2"))
-	config := `{"unfair": true, "settings": [{"id": "on", "default": false}]}`
+	config := `{"unfair": true, "settings": [{"id": "speed", "default": 1, "min": 1, "max": 5000000, "step": 1}]}`
 	changed := loadMod(t, "changed", map[string]string{"README.md": "# Changed", "init.lua": "", "config.json": config})
-	same := loadMod(t, "same", map[string]string{"init.lua": "", "config.json": config})
-	wine := Wine{Program: "wine"}
+	same := loadMod(t, "same", map[string]string{"README.md": "# F\xfcr \"alle\"", "init.lua": "", "config.json": config})
+	same.Version, same.Edited = "12ab", true
 	for _, test := range []struct {
 		values map[string]any
 		want   string
 	}{
-		{map[string]any{"on": true}, `{"unfair":["Changed"],"values":{"changed":{"on":true}}}`},
-		{map[string]any{}, ""},
+		{map[string]any{"speed": 2500000.0}, `{"setup":"{\"mods\":[` +
+			`{\"id\":\"changed\",\"title\":\"Changed\",\"values\":{\"speed\":\"2500000\"}},` +
+			`{\"id\":\"same\",\"title\":\"Fr \\\"alle\\\"\",\"version\":\"12ab\",\"edited\":true}]}",` +
+			`"unfair":["Changed"],"values":{"changed":{"speed":2500000}}}`},
+		{map[string]any{}, `{"setup":"{\"mods\":[{\"id\":\"changed\",\"title\":\"Changed\"},` +
+			`{\"id\":\"same\",\"title\":\"Fr \\\"alle\\\"\",\"version\":\"12ab\",\"edited\":true}]}",` +
+			`"unfair":[],"values":{}}`},
 	} {
 		changed.Values = test.values
 		plan, err := Prepare(install, []mod.Mod{changed, same}, filepath.Join(t.TempDir(), "plan"))
 		if err != nil {
 			t.Fatal(err)
 		}
-		cmd, err := plan.Command("launch.exe", wine)
+		cmd, err := plan.Command("launch.exe", Wine{Program: "wine"})
 		if err != nil {
 			t.Fatal(err)
 		}
 		args := strings.Join(cmd.Args, " ")
-		if flag := strings.Index(args, "--settings"); (flag >= 0) != (test.want != "") || flag > strings.Index(args, "MHK2") {
-			t.Errorf("with the values %v, the command is %q", test.values, args)
+		if flag := strings.Index(args, "--settings"); flag < 0 || flag > strings.Index(args, "MHK2") {
+			t.Errorf("the command is %q; want the settings before the game", args)
 		}
-		if test.want == "" {
-			continue
-		}
-		if got, err := os.ReadFile(plan.Settings); err != nil || string(got) != test.want {
+		if got, err := os.ReadFile(filepath.Join(plan.Dir, settingsName)); err != nil || string(got) != test.want {
 			t.Errorf("settings %s, %v; want %s", got, err, test.want)
 		}
 	}
@@ -364,11 +366,10 @@ func TestRuntimeServesArchive(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	script := loadMod(t, "script", map[string]string{"init.lua": "", "config.json": `{"settings": [{"id": "fog", "default": true}]}`})
-	script.Values = map[string]any{"fog": false}
+	script := loadMod(t, "script", map[string]string{"init.lua": ""})
 	plan, err := Prepare(install, append(testMods(t), script), filepath.Join(temp, "план"))
-	if err != nil || plan.Settings == "" {
-		t.Fatalf("the settings are in %q, %v", plan.Settings, err)
+	if err != nil {
+		t.Fatal(err)
 	}
 	cmd, err := plan.Command(launcher, Wine{Program: os.Getenv("RESTOMOD_TEST_WINE")})
 	if err != nil {

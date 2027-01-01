@@ -5,14 +5,17 @@ import (
 	"context"
 	"errors"
 	"flag"
+	"fmt"
 	"log/slog"
 	"net"
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
+	"github.com/SKevo18/restomod/internal/accounts"
 	"github.com/SKevo18/restomod/internal/ghosts"
 )
 
@@ -28,8 +31,18 @@ func run() (err error) {
 	folder := flag.String("data", "ghosts", "folder for the runs")
 	ipHeader := flag.String("ip-header", "", "header with the address of the player, only behind a reverse proxy that sets it")
 	maxBytes := flag.Int64("max-bytes", 5<<30, "size of all recordings at which the server takes no more")
+	resetRoot := flag.Bool("reset-root", false, "give the account root a new random password, show it and end")
 	flag.Parse()
 
+	moderators := accounts.New(filepath.Join(*folder, "accounts.json"))
+	if *resetRoot {
+		password, err := moderators.Reset(accounts.Root)
+		if err != nil {
+			return err
+		}
+		fmt.Println(password)
+		return nil
+	}
 	games, err := ghosts.Games()
 	if err != nil {
 		return err
@@ -45,7 +58,7 @@ func run() (err error) {
 		return err
 	}
 	server := &http.Server{
-		Handler:           ghosts.NewServer(games, store, *ipHeader).Handler(),
+		Handler:           ghosts.NewServer(games, store, moderators, *ipHeader).Handler(),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       time.Minute,
 		WriteTimeout:      time.Minute,

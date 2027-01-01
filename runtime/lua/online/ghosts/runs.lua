@@ -4,6 +4,7 @@
 
 local default_name = require "online.default_name"
 local server = require "online.ghosts.server"
+local settings = require "restomod.settings"
 local unfair = require "online.unfair"
 
 local NEWS_TIME = 8 -- seconds that the track shows what happened to a run
@@ -33,8 +34,8 @@ return function(owner)
         is_sending = true
         tell(texts.sending)
         local values = {game = adapter.id, track = run.track, class = run.class, laps = run.laps, driver = run.driver,
-                        time = run.time, name = saved.name}
-        server.post("/api/runs", values, sent.recording, function(answer, problem)
+                        time = run.time, name = saved.name, setup = #settings.setup}
+        server.post("/api/runs", values, settings.setup .. sent.recording, function(answer, problem)
             is_sending = false
             tell(answer and texts.sent:format(tonumber(answer.rank) or 0) or owner.text_of(problem))
             if answer then

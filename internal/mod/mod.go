@@ -40,11 +40,25 @@ type Mod struct {
 	Icon        string // another text for each version of its picture, or empty without one
 	Config      Config
 	Values      map[string]any // the values that the user changed, as Config.Changed returns them
+	Version     string         // the hash of its folder in Git, for a mod from the app's list
+	Edited      bool           // its files are not the ones of the version
 	Problem     string         // why Merge refuses the mod, or empty
 }
 
 // Unfair tells whether the mod makes races against others unfair with its values.
 func (m Mod) Unfair() bool { return m.Config.Unfair && len(m.Values) > 0 }
+
+// ValueTexts returns the changed values as texts.
+func (m Mod) ValueTexts() map[string]string {
+	texts := make(map[string]string, len(m.Values))
+	for id, value := range m.Values {
+		if n, ok := value.(float64); ok {
+			value = number(n)
+		}
+		texts[id] = fmt.Sprint(value)
+	}
+	return texts
+}
 
 // Load reads the description of the mod in a folder. With an error, the mod has what could be read before it.
 func Load(dir string) (Mod, error) {

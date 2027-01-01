@@ -92,6 +92,8 @@ A leaderboard shows the best run of each player, or all runs. There are no accou
 
 The server believes the times. The mod does not submit a run if a cheat was on or if a mod with changed values makes the kart drive in another way.
 
+With each run, the mod also sends which mods were on, their versions and their changed settings. The website shows them next to the run, and the games do not. It marks the mods that are not from this repository and the ones whose files are changed. All of this comes from the computer of the player, so it is a hint and no proof.
+
 To run your own server, set its address in the console of the game with `ghost_server https://example.com`:
 
 ```bash
@@ -100,6 +102,16 @@ go build ./cmd/ghost-server
 ```
 
 The folder `ghosts` then has all the runs. To remove a run, stop the server and delete its line in `runs.jsonl`. Behind a reverse proxy, name the header that has the address of the player, for example `-ip-header X-Real-IP`.
+
+### Moderators
+
+Moderators log in with the link at the end of each page. They can flag a run with a reason, which everybody can see. They can also hide it. A hidden run is not on the leaderboard and not in the games, and the website only shows it with the filter "Hidden runs".
+
+The account `root` adds and removes moderators. Each one gets a random password and can change it. This command creates `root` or gives it a new password, also while the server runs:
+
+```bash
+./ghost-server -data ghosts -reset-root
+```
 
 ## Make mods
 

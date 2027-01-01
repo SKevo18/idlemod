@@ -1,17 +1,18 @@
 {{define "choices"}}{{range $i, $c := .}}{{if $i}} | {{end}}{{if .IsChosen}}<b>{{.Name}}</b>{{else}}<a href="{{.Link}}">{{.Name}}</a>{{end}}{{if .Runs}} <small>({{.Runs}})</small>{{end}}{{end}}{{end}}
-{{template "head" .Game.Name}}
-<h2>{{.Game.Name}}: {{.Track}}</h2>
-<table border="0" cellpadding="4" width="600">
+{{template "head" .}}
+{{with .Content}}<h2>{{.Game.Name}}: {{.Track}}</h2>
+<table border="0" cellpadding="4" width="700">
 <tr valign="top"><td><b>Track:</b></td><td>{{template "choices" .Tracks}}</td></tr>
 <tr valign="top"><td><b>Class:</b></td><td>{{template "choices" .Classes}}</td></tr>
 <tr valign="top"><td><b>Laps:</b></td><td>{{template "choices" .Laps}}</td></tr>
 <tr valign="top"><td><b>Show:</b></td><td>{{template "choices" .Lists}}</td></tr>
-</table>
-<br>
-{{if .Runs}}<table border="1" cellpadding="4" cellspacing="0" width="600" bgcolor="#FFFFFF">
-<tr bgcolor="#FFCC00"><th>Rank</th><th>Name</th><th>Time</th><th>Driver</th><th>Date</th></tr>
-{{range .Runs}}<tr><td align="right">{{.Rank}}</td><td>{{.Name}} <font color="#888888"><tt>#{{.Address}}</tt></font></td><td align="right"><b>{{clock .Time}}</b></td><td>{{.Driver}}</td><td>{{.Date}}</td></tr>
+{{if .Hidden}}<tr valign="top"><td nowrap><b>Hidden runs:</b></td><td>{{template "choices" .Hidden}}</td></tr>
 {{end}}</table>
-<p>{{if .Faster}}<a href="{{.Faster}}">&lt;&lt; Faster</a> | {{end}}{{.First}} to {{.Last}} of {{.Total}}{{if .Slower}} | <a href="{{.Slower}}">Slower &gt;&gt;</a>{{end}}</p>
+<br>
+{{with .Runs}}{{if .Lines}}<table border="1" cellpadding="4" cellspacing="0" width="700" bgcolor="#FFFFFF">
+<tr bgcolor="#FFCC00"><th>Rank</th><th>Name</th><th>Time</th><th>Driver</th><th>Date</th><th>Mods</th>{{if $.User}}<th>Flag</th>{{end}}</tr>
+{{range .Lines}}<tr{{if .Flag}} bgcolor="#FFDDDD"{{end}}><td align="right">{{if .Rank}}{{.Rank}}{{end}}</td><td>{{template "player" .}}</td><td align="right"><b>{{clock .Time}}</b></td><td>{{.Driver}}</td><td nowrap>{{.Date}}</td><td>{{template "mods" .}}</td>{{if $.User}}<td><a href="/runs/{{.ID}}">{{if .Flag}}Change{{else}}Flag{{end}}</a></td>{{end}}</tr>
+{{end}}</table>
+<p>{{if .Before}}<a href="{{.Before}}">&lt;&lt; Faster</a> | {{end}}{{.First}} to {{.Last}} of {{.Total}}{{if .After}} | <a href="{{.After}}">Slower &gt;&gt;</a>{{end}}</p>
 {{else}}<p><b>{{if .Total}}There are no more runs.{{else}}Nobody has submitted a run here yet. Be the first one!{{end}}</b></p>
-{{end}}{{template "foot" .Game.ID}}
+{{end}}{{end}}{{end}}{{template "foot" .}}

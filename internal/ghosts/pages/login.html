@@ -1,0 +1,12 @@
+{{template "head" .}}
+<h2>Login</h2>
+{{with .Content}}<p><font color="#CC0000"><b>{{.}}</b></font></p>
+{{end}}<form method="post" action="/login">
+<table border="0" cellpadding="4">
+<tr><td><label for="name"><b>Name:</b></label></td><td><input id="name" name="name" size="30" maxlength="20" autocomplete="username" autocapitalize="none" required autofocus></td></tr>
+<tr><td><label for="password"><b>Password:</b></label></td><td><input id="password" type="password" name="password" size="30" maxlength="72" autocomplete="current-password" required></td></tr>
+<tr><td></td><td><input type="submit" value="Login"></td></tr>
+</table>
+</form>
+<br>
+{{template "foot" .}}
